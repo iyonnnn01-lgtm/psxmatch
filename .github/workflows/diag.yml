@@ -13,6 +13,6 @@ jobs:
           enc() { sed ':a;N;$!ba;s/\n/%0A/g'; }
           sudo apt-get update -qq >/dev/null 2>&1
           sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip >/dev/null 2>&1
-          bash ci/install_blender.sh >/tmp/ib.log 2>&1; echo "install rc=$?"
+          bash ci/install_blender.sh >/tmp/ib.log 2>&1; irc=$?
           blender --background --python-exit-code 1 --python diag_probe.py > /tmp/bl.log 2>&1; rc=$?
-          echo "::error title=probe rc=$rc::$(grep -E 'PROBE|Error|Traceback|File \"/home|rror:' /tmp/bl.log | tail -c 3500 | enc)"
+          echo "::error title=probe irc=$irc rc=$rc::ls=$(ls diag_probe.py 2>&1) | $(grep -v '^$' /tmp/bl.log | tail -n 40 | tail -c 3600 | enc) | IB: $(tail -n 3 /tmp/ib.log | enc)"
