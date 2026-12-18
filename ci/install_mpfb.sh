@@ -3,11 +3,40 @@
 # Gives every character TRUE 1:7.8 adult human proportions with real 3D clothes (police/suits, shirts,
 # jeans, jackets, shoes, low-poly hair01, hats/caps, glasses, natural male/female skins).
 # Cached under ~/.config/blender on GitHub Actions so subsequent chunks & runs start instantly!
+#
+# Lookup order (installed ONCE, not once per video):
+#   1. ~/.config/blender already has MPFB + the CC0 packs (actions/cache hit)       -> nothing to do
+#   2. the repo's "engine" release: mpfb-config.tar.gz (built by engine.yml)         -> restore it
+#   3. extensions.blender.org + files.makehumancommunity.org                          -> last resort
+# Env: PSX_ENGINE_BASE_URL (see install_blender.sh), PSX_ENGINE_SOURCE=upstream skips step 2.
 set -uo pipefail
+
+SERIES="${BLENDER_SERIES:-5.2}"
+if [ -z "${PSX_ENGINE_BASE_URL:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+  PSX_ENGINE_BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/engine-blender-${SERIES}"
+fi
 
 if ! command -v blender >/dev/null 2>&1; then
   echo "[mpfb] blender binary not found yet; skipping."
   exit 0
+fi
+
+# 0. Restore the prebuilt MPFB2 + CC0 packs from the engine release (skipped when already present)
+mpfb_ready() {
+  local d
+  d="$(find "$HOME/.config/blender" -maxdepth 6 -type d -path "*/mpfb/data" 2>/dev/null | head -n1 || true)"
+  [ -n "$d" ] && [ -f "$d/.cc0_packs_v33_ready" ]
+}
+if ! mpfb_ready && [ "${PSX_ENGINE_SOURCE:-}" != "upstream" ] && [ -n "${PSX_ENGINE_BASE_URL:-}" ]; then
+  echo "[mpfb] Trying engine release: ${PSX_ENGINE_BASE_URL}/mpfb-config.tar.gz"
+  MPFB_TGZ="$(mktemp -t mpfb.XXXXXX.tar.gz)"
+  if curl -fsSL --retry 3 --retry-delay 3 -o "$MPFB_TGZ" "${PSX_ENGINE_BASE_URL}/mpfb-config.tar.gz" 2>/dev/null \
+     && mkdir -p "$HOME/.config" && tar -xzf "$MPFB_TGZ" -C "$HOME/.config"; then
+    echo "[mpfb] Restored MPFB2 + CC0 packs from the engine release."
+  else
+    echo "[mpfb] Engine release has no MPFB bundle (yet): falling back to upstream downloads."
+  fi
+  rm -f "$MPFB_TGZ"
 fi
 
 # 1. Install official MPFB2 extension from extensions.blender.org
