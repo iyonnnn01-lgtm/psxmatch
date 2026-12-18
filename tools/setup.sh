@@ -67,16 +67,38 @@ EOF
 
 # 4. Copy props, tools, audio synthesizer, fonts, & GitHub Actions CI
 cp "$KIT"/props/*.glb "$P/props/" 2>/dev/null || true
-cp "$KIT"/tools/audit_episode.py "$KIT"/tools/dna_pick.py "$KIT"/tools/psx_assets.py "$KIT"/tools/captions.py "$P/"
+mkdir -p "$P/tools" "$P/props/characters"
+cp "$KIT"/tools/audit_episode.py "$KIT"/tools/dna_pick.py "$KIT"/tools/psx_assets.py "$KIT"/tools/fetch_cc0_library.py "$KIT"/tools/captions.py "$P/"
+cp "$KIT"/tools/fetch_cc0_library.py "$P/tools/fetch_cc0_library.py"
+cp "$KIT"/tools/fetch_rocketbox.py "$P/tools/fetch_rocketbox.py"
+cp "$KIT"/tools/fetch_rocketbox.py "$P/fetch_rocketbox.py"
+mkdir -p "$P/props/animations"
 cp "$KIT"/tools/timing.py "$KIT"/tools/acts.py "$KIT"/tools/shots.py "$KIT"/tools/sheet.py "$KIT"/tools/fillcheck.py "$P/"
 cp "$KIT"/tools/motion_check.py "$KIT"/tools/shimmer.py "$KIT"/tools/gate.py "$KIT"/tools/camera_measure.py "$KIT"/tools/camera_compare.py "$KIT"/tools/cuts.py "$KIT"/tools/measure_shorts.py "$KIT"/tools/finish.sh "$KIT"/tools/preflight.sh "$P/"
 cp "$KIT"/tools/fonts/* "$P/fonts/"
 cp "$KIT"/audio/*.py "$P/audio/"
-cp "$KIT"/ci/plan.py "$KIT"/ci/install_blender.sh "$KIT"/ci/encode_chunk.sh "$KIT"/ci/stitch.sh "$P/ci/"
+cp "$KIT"/ci/plan.py "$KIT"/ci/install_blender.sh "$KIT"/ci/install_mpfb.sh "$KIT"/ci/encode_chunk.sh "$KIT"/ci/stitch.sh "$P/ci/"
 cp "$KIT"/ci/render.yml "$KIT"/ci/support.yml "$KIT"/ci/publish.yml "$KIT"/ci/psx_assets.yml "$KIT"/ci/ci_guard.yml "$P/.github/workflows/"
 mkdir -p "$P/.claude"; cp "$KIT"/.claude/settings.json "$P/.claude/settings.json"
 cp "$KIT"/CLAUDE.md "$P/CLAUDE.md"
 [ -f "$P/.gitignore" ] || cp "$KIT"/ci/gitignore.txt "$P/.gitignore"
 
-echo "ready (psxmatch v30 Blender CPU Animation Studio, ZERO templates): $P"
-echo "Video DNA -> $P/work/DNA.json"
+echo "ready (psxmatch v34 Smooth Hybrid PSX + Real Humanoid Blender Engine, ZERO templates): $P"
+cat > "$P/work/assets.json" <<EOF
+{
+  "slug": "$SLUG",
+  "rocketbox_characters": [
+    {"id": "hero", "role": "casual_man"},
+    {"id": "agent", "role": "fbi"},
+    {"id": "cop", "role": "police"}
+  ],
+  "rocketbox_animations": ["idle", "walk", "talk", "sit"],
+  "characters": [],
+  "props": [
+    {"id": "police_car", "query": "police"},
+    {"id": "sedan", "query": "sedan"},
+    {"id": "workbench", "query": "workbench"}
+  ]
+}
+EOF
+echo "Video DNA -> $P/work/DNA.json | CC0 Manifest -> $P/work/assets.json"

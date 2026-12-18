@@ -10,7 +10,7 @@ on:
     inputs:
       task:        { description: "stills | castsheet | anim_preview | timing", required: true }
       frames:      { description: "stills/anim_preview: frames or range, e.g. 30,200,500 or 0-180", default: "30,200,500,900" }
-      samples:     { description: "Cycles CPU samples (8 for anim_preview, 12-14 for stills/castsheet)", default: "14" }
+      samples:     { description: "Cycles CPU samples (8 for anim_preview, 12-14 for stills/castsheet)", default: "20" }
       allow_unwritten: { description: "kit self-test only (true/false)", default: "false" }
       voice:       { description: "timing: voice path in repo (espeak = synthetic self-test)", default: "voice.mp3" }
       script:      { description: "timing: script text path in repo", default: "work/script.txt" }
@@ -33,12 +33,20 @@ jobs:
       - name: Restore Blender LTS Cache
         uses: actions/cache@v4
         with:
-          path: ~/.cache/psxmatch-blender
-          key: blender-linux-x64-${{ env.BLENDER_SERIES }}-v1
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+            ~/.cache/psxmatch-cc0
+            ~/.cache/psxmatch-rocketbox
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v34
       - name: Install Blender & QA Tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip
           bash ci/install_blender.sh
+          bash ci/install_mpfb.sh
+          python3 tools/fetch_cc0_library.py sync-starter --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
       - name: Audit & Render QA Pack (Blender Cycles CPU)
         env:
           TASK: ${{ inputs.task }}

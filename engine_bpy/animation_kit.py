@@ -26,6 +26,118 @@ from .lighting_volumetric import spawn_light_cone, spawn_glow_halo
 from .rig_lowpoly import CharAppearance, build_lowpoly_character
 
 
+# Universal bone alias map so animations work identically on MPFB2 (game_engine / default_no_toes) & Sculpted Human rigs!
+_BONE_ALIASES = {
+    "pelvis":      ("Bip01 Pelvis", "Bip01_Pelvis", "pelvis", "root", "Hips", "hips", "mixamorig:Hips"),
+    "spine":       ("Bip01 Spine1", "Bip01_Spine1", "Bip01 Spine", "Bip01_Spine", "spine", "spine_02", "spine_01", "Spine", "mixamorig:Spine"),
+    "head":        ("Bip01 Head", "Bip01_Head", "head", "Head", "head.x", "mixamorig:Head"),
+    "upper_arm_L": ("Bip01 L UpperArm", "Bip01_L_UpperArm", "upper_arm_L", "upperarm_l", "UpperArm.L", "LeftArm", "mixamorig:LeftArm"),
+    "forearm_L":   ("Bip01 L Forearm", "Bip01_L_Forearm", "forearm_L", "lowerarm_l", "LowerArm.L", "LeftForeArm", "mixamorig:LeftForeArm"),
+    "upper_arm_R": ("Bip01 R UpperArm", "Bip01_R_UpperArm", "upper_arm_R", "upperarm_r", "UpperArm.R", "RightArm", "mixamorig:RightArm"),
+    "forearm_R":   ("Bip01 R Forearm", "Bip01_R_Forearm", "forearm_R", "lowerarm_r", "LowerArm.R", "RightForeArm", "mixamorig:RightForeArm"),
+    "thigh_L":     ("Bip01 L Thigh", "Bip01_L_Thigh", "thigh_L", "thigh_l", "UpperLeg.L", "LeftUpLeg", "mixamorig:LeftUpLeg"),
+    "shin_L":      ("Bip01 L Calf", "Bip01_L_Calf", "shin_L", "calf_l", "LowerLeg.L", "LeftLeg", "mixamorig:LeftLeg"),
+    "thigh_R":     ("Bip01 R Thigh", "Bip01_R_Thigh", "thigh_R", "thigh_r", "UpperLeg.R", "RightUpLeg", "mixamorig:RightUpLeg"),
+    "shin_R":      ("Bip01 R Calf", "Bip01_R_Calf", "shin_R", "calf_r", "LowerLeg.R", "RightLeg", "mixamorig:RightLeg"),
+}
+
+
+def _find_shape_key(rig: dict, *patterns: str):
+    """Find a Rocketbox Oculus (`AA_VI_*`) or ARKit (`AK_*` / `jawOpen` / `eyeBlink*`) shape key on the character."""
+    candidates = []
+    if rig.get("face_mesh") is not None:
+        candidates.append(rig["face_mesh"])
+    for p in rig.get("parts", []):
+        if p not in candidates:
+            candidates.append(p)
+    for obj in candidates:
+        if getattr(obj, "type", None) != "MESH" or not obj.data or not obj.data.shape_keys:
+            continue
+        kbs = obj.data.shape_keys.key_blocks
+        for pat in patterns:
+            low = pat.lower()
+            for kb in kbs:
+                if low in kb.name.lower():
+                    return kb
+    return None
+
+
+def apply_rocketbox_mocap(rig: dict, anim_path: str, frame_start: int = 0, repeat: float = 3.0) -> bool:
+    """Import a shared Microsoft Rocketbox .glb or .fbx mocap clip and apply its Action onto the character's Bip01 rig."""
+    if bpy is None:
+        return False
+    p = Path(anim_path)
+    if not p.exists():
+        return False
+    arm = rig["armature"]
+    before_objs = set(bpy.data.objects)
+    before_acts = set(bpy.data.actions)
+
+    if p.suffix.lower() == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=str(p), automatic_bone_orientation=True)
+    else:
+        bpy.ops.import_scene.gltf(filepath=str(p))
+
+    new_objs = [o for o in bpy.data.objects if o not in before_objs]
+    new_acts = [a for a in bpy.data.actions if a not in before_acts]
+
+    # Remove temporary imported skeleton/meshes; keep only the imported Action!
+    for o in new_objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+    if not new_acts:
+        return False
+    act = new_acts[0]
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    track = arm.animation_data.nla_tracks.new()
+    track.name = f"RB_Mocap_{p.stem}_{frame_start}"
+    strip = track.strips.new(act.name, int(frame_start), act)
+    strip.repeat = repeat
+    return True
+
+
+def play_glb_action(rig: dict, clip_substring: str, frame_start: int = 0, repeat: float = 4.0) -> bool:
+    """Play a built-in animation clip shipped inside a CC0 rigged .glb (e.g. 'walk', 'sprint', 'idle', 'sit')."""
+    if bpy is None:
+        return False
+    arm = rig["armature"]
+    low = clip_substring.lower()
+    chosen = next((a for a in bpy.data.actions if low in a.name.lower()), None)
+    if chosen is None:
+        return False
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    track = arm.animation_data.nla_tracks.new()
+    track.name = f"GLB_{chosen.name}_{frame_start}"
+    strip = track.strips.new(chosen.name, int(frame_start), chosen)
+    strip.repeat = repeat
+    return True
+
+
+def _pb(arm, canonical: str):
+    pb = arm.pose.bones
+    for cand in _BONE_ALIASES.get(canonical, (canonical,)):
+        if cand in pb:
+            return pb[cand]
+    return None
+
+
+def _set_rot(arm, canonical: str, x=None, y=None, z=None):
+    b = _pb(arm, canonical)
+    if b is None:
+        return
+    b.rotation_mode = "XYZ"
+    if x is not None: b.rotation_euler.x = x
+    if y is not None: b.rotation_euler.y = y
+    if z is not None: b.rotation_euler.z = z
+
+
+def _set_loc_z(arm, canonical: str, z: float):
+    b = _pb(arm, canonical)
+    if b is not None:
+        b.location.z = z
+
 # ---------------------------------------------------------------- 1. FACIAL ACTING & WORD-SYNCED LIP-SYNC
 def track_eyes_to(rig: dict, target_obj) -> None:
     """Aim the character's 3D eyeballs cleanly toward a camera or 3D prop target."""
@@ -72,11 +184,22 @@ def set_expression(rig: dict, expr: str, frame: int) -> None:
 
 
 def animate_blinks(rig: dict, frame_start: int, frame_end: int, period: int = 84, offset: int = 12) -> None:
-    """Insert crisp natural 4-frame eye blinks deterministically across the shot."""
+    """Insert crisp natural 4-frame eye blinks using Rocketbox ARKit blendshapes when present, or 3D eye scales."""
     if bpy is None:
         return
-    el, er = rig["eyes"]["L"], rig["eyes"]["R"]
+    sk_l = _find_shape_key(rig, "eyeBlinkLeft", "AK_01", "blink_l", "eyes_closed")
+    sk_r = _find_shape_key(rig, "eyeBlinkRight", "AK_02", "blink_r", "eyes_closed")
     f = frame_start + offset
+    if sk_l is not None:
+        while f < frame_end - 4:
+            for fr_i, val in ((f, 0.0), (f + 2, 0.95), (f + 4, 0.0)):
+                sk_l.value = val; sk_l.keyframe_insert(data_path="value", frame=fr_i)
+                if sk_r is not None and sk_r != sk_l:
+                    sk_r.value = val; sk_r.keyframe_insert(data_path="value", frame=fr_i)
+            f += period
+        return
+
+    el, er = rig["eyes"]["L"], rig["eyes"]["R"]
     while f < frame_end - 4:
         for fr_i, zs in ((f, 1.0), (f + 2, 0.08), (f + 4, 1.0)):
             el.scale.z = zs; er.scale.z = zs
@@ -103,7 +226,7 @@ def sync_lipsync_from_words(
     raw = json.loads(p.read_text(encoding="utf-8"))
     words = raw if isinstance(raw, list) else raw.get("words", [])
     mouth = rig["mouth"]
-    pb_head = rig["armature"].pose.bones.get("head")
+    pb_head = _pb(rig["armature"], "head")
 
     count = 0
     for idx, item in enumerate(words):
@@ -115,21 +238,27 @@ def sync_lipsync_from_words(
         if fb < frame_start or fa > frame_end:
             continue
 
-        # Vowel-driven mouth shape (O/U round, A/E wide open, I smile)
-        if any(v in w for v in ("o", "u")):
-            open_sc = (0.78, 1.0, 1.85)
-        elif any(v in w for v in ("a", "e")):
-            open_sc = (1.18, 1.0, 1.75)
-        else:
-            open_sc = (1.10, 1.0, 1.20)
-
         mid = (fa + fb) // 2
-        mouth.scale = (1.0, 1.0, 0.45)
-        mouth.keyframe_insert(data_path="scale", frame=max(frame_start, fa))
-        mouth.scale = open_sc
-        mouth.keyframe_insert(data_path="scale", frame=mid)
-        mouth.scale = (1.0, 1.0, 0.45)
-        mouth.keyframe_insert(data_path="scale", frame=min(frame_end, fb))
+        # Priority 1: Drive real Microsoft Rocketbox Oculus LipSync / ARKit facial shape keys!
+        sk_aa = _find_shape_key(rig, "AA_VI_aa", "viseme_aa", "jawOpen", "AK_17")
+        sk_oh = _find_shape_key(rig, "AA_VI_oh", "AA_VI_ou", "viseme_O", "mouthFunnel", "AK_22")
+        sk_ee = _find_shape_key(rig, "AA_VI_ee", "viseme_E", "mouthSmile", "AK_38")
+        if sk_aa is not None or sk_oh is not None:
+            target_sk = sk_oh if (any(v in w for v in ("o", "u")) and sk_oh is not None) else (sk_ee if (any(v in w for v in ("i", "e")) and sk_ee is not None) else (sk_aa or sk_oh))
+            for fr_i, val in ((max(frame_start, fa), 0.0), (mid, 0.78), (min(frame_end, fb), 0.0)):
+                target_sk.value = val
+                target_sk.keyframe_insert(data_path="value", frame=fr_i)
+        else:
+            # Fallback: 3D sculpted mouth pivot scale
+            if any(v in w for v in ("o", "u")):
+                open_sc = (0.78, 1.0, 1.85)
+            elif any(v in w for v in ("a", "e")):
+                open_sc = (1.18, 1.0, 1.75)
+            else:
+                open_sc = (1.10, 1.0, 1.20)
+            mouth.scale = (1.0, 1.0, 0.45); mouth.keyframe_insert(data_path="scale", frame=max(frame_start, fa))
+            mouth.scale = open_sc; mouth.keyframe_insert(data_path="scale", frame=mid)
+            mouth.scale = (1.0, 1.0, 0.45); mouth.keyframe_insert(data_path="scale", frame=min(frame_end, fb))
 
         if head_bob and pb_head is not None and idx % 3 == 0:
             pb_head.rotation_mode = "XYZ"
@@ -171,20 +300,19 @@ def animate_walk_path(
     sprint: bool = False,
     dust_puffs: bool = True,
 ) -> None:
-    """Zero-slide walk/sprint cycle matched to real world distance travelled + automatic heading rotation."""
+    """Zero-slide walk/sprint cycle compatible with both MPFB2 & Sculpted Human rigs."""
     if bpy is None or frame_b <= frame_a:
         return
     arm = rig["armature"]
     pb = arm.pose.bones
     dx, dy = end_xy[0] - start_xy[0], end_xy[1] - start_xy[1]
     dist = math.hypot(dx, dy)
-    # Character faces -Y locally -> atan2(dx, -dy) aligns -Y along movement vector (dx, dy)
     yaw = math.atan2(dx, -dy) if dist > 1e-4 else arm.rotation_euler.z
     arm.rotation_euler = (0.0, 0.0, yaw)
     arm.keyframe_insert(data_path="rotation_euler", frame=frame_a)
 
     stride_m = 0.95 if sprint else 0.72
-    amp = 0.82 if sprint else 0.46
+    amp = 0.78 if sprint else 0.44
     step = 3 if sprint else 4
     last_puff = -99
 
@@ -201,16 +329,16 @@ def animate_walk_path(
             b.rotation_euler = (0.0, 0.0, 0.0)
             b.location = (0.0, 0.0, 0.0)
 
-        pb["pelvis"].location.z = abs(math.sin(phase)) * (0.09 if sprint else 0.03)
-        pb["spine"].rotation_euler.x = 0.24 if sprint else 0.06
-        pb["thigh_L"].rotation_euler.x = math.sin(phase) * amp
-        pb["thigh_R"].rotation_euler.x = -math.sin(phase) * amp
-        pb["shin_L"].rotation_euler.x = max(0.0, -math.cos(phase)) * amp * 0.9
-        pb["shin_R"].rotation_euler.x = max(0.0, math.cos(phase)) * amp * 0.9
-        pb["upper_arm_L"].rotation_euler.x = -math.sin(phase) * amp * 0.85
-        pb["upper_arm_R"].rotation_euler.x = math.sin(phase) * amp * 0.85
-        pb["forearm_L"].rotation_euler.x = -0.65 if sprint else -0.28
-        pb["forearm_R"].rotation_euler.x = -0.65 if sprint else -0.28
+        _set_loc_z(arm, "pelvis", abs(math.sin(phase)) * (0.08 if sprint else 0.028))
+        _set_rot(arm, "spine", x=0.22 if sprint else 0.05)
+        _set_rot(arm, "thigh_L", x=math.sin(phase) * amp)
+        _set_rot(arm, "thigh_R", x=-math.sin(phase) * amp)
+        _set_rot(arm, "shin_L", x=max(0.0, -math.cos(phase)) * amp * 0.85)
+        _set_rot(arm, "shin_R", x=max(0.0, math.cos(phase)) * amp * 0.85)
+        _set_rot(arm, "upper_arm_L", x=-math.sin(phase) * amp * 0.80)
+        _set_rot(arm, "upper_arm_R", x=math.sin(phase) * amp * 0.80)
+        _set_rot(arm, "forearm_L", x=-0.62 if sprint else -0.26)
+        _set_rot(arm, "forearm_R", x=-0.62 if sprint else -0.26)
 
         for b in pb:
             b.keyframe_insert(data_path="rotation_euler", frame=f)
@@ -222,10 +350,11 @@ def animate_walk_path(
 
 
 def animate_act(rig: dict, act_name: str, frame_a: int, frame_b: int, fps: int = 30) -> None:
-    """Rich comedic & dramatic acting presets driven deterministically per frame."""
+    """Rich comedic & dramatic acting presets compatible with MPFB2 & Sculpted Human rigs."""
     if bpy is None or frame_b <= frame_a:
         return
-    pb = rig["armature"].pose.bones
+    arm = rig["armature"]
+    pb = arm.pose.bones
     step = 4 if act_name in ("sprint_in_place", "panic_flail", "cheer_jump", "brush_teeth") else 6
 
     for f in range(frame_a, frame_b + 1, step):
@@ -236,60 +365,59 @@ def animate_act(rig: dict, act_name: str, frame_a: int, frame_b: int, fps: int =
             b.location = (0.0, 0.0, 0.0)
 
         if act_name == "idle":
-            pb["spine"].rotation_euler.x = math.sin(t * 2.2) * 0.03
-            pb["head"].rotation_euler.z = math.sin(t * 1.4) * 0.08
+            _set_rot(arm, "spine", x=math.sin(t * 2.2) * 0.03)
+            _set_rot(arm, "head", z=math.sin(t * 1.4) * 0.08)
         elif act_name == "talk_gestures":
-            pb["spine"].rotation_euler.x = math.sin(t * 3.0) * 0.04
-            pb["upper_arm_R"].rotation_euler.x = -0.75 + math.sin(t * 5.2) * 0.25
-            pb["forearm_R"].rotation_euler.x = -0.55 + math.cos(t * 5.2) * 0.22
-            pb["upper_arm_L"].rotation_euler.x = -0.45 + math.cos(t * 3.8) * 0.18
-            pb["forearm_L"].rotation_euler.x = -0.45
+            _set_rot(arm, "spine", x=math.sin(t * 3.0) * 0.04)
+            _set_rot(arm, "upper_arm_R", x=-0.75 + math.sin(t * 5.2) * 0.24)
+            _set_rot(arm, "forearm_R", x=-0.52 + math.cos(t * 5.2) * 0.20)
+            _set_rot(arm, "upper_arm_L", x=-0.42 + math.cos(t * 3.8) * 0.16)
+            _set_rot(arm, "forearm_L", x=-0.42)
         elif act_name == "hold_up_clue":
-            pb["upper_arm_R"].rotation_euler.x = -1.35 + math.sin(t * 2.8) * 0.05
-            pb["forearm_R"].rotation_euler.x = -0.35
-            pb["head"].rotation_euler.x = 0.06
+            _set_rot(arm, "upper_arm_R", x=-1.32 + math.sin(t * 2.8) * 0.05)
+            _set_rot(arm, "forearm_R", x=-0.32)
+            _set_rot(arm, "head", x=0.06)
         elif act_name == "point_reveal":
-            pb["spine"].rotation_euler.x = 0.14
-            pb["upper_arm_R"].rotation_euler.x = -1.48
-            pb["forearm_R"].rotation_euler.x = -0.10
+            _set_rot(arm, "spine", x=0.14)
+            _set_rot(arm, "upper_arm_R", x=-1.45)
+            _set_rot(arm, "forearm_R", x=-0.10)
         elif act_name == "drive_steer":
-            pb["pelvis"].location.z = -0.35
-            pb["thigh_L"].rotation_euler.x = -1.45; pb["thigh_R"].rotation_euler.x = -1.45
-            pb["shin_L"].rotation_euler.x = 1.35; pb["shin_R"].rotation_euler.x = 1.35
+            _set_loc_z(arm, "pelvis", -0.35)
+            _set_rot(arm, "thigh_L", x=-1.45); _set_rot(arm, "thigh_R", x=-1.45)
+            _set_rot(arm, "shin_L", x=1.35); _set_rot(arm, "shin_R", x=1.35)
             steer = math.sin(t * 4.2) * 0.22
-            pb["upper_arm_L"].rotation_euler.x = -1.15 + steer
-            pb["upper_arm_R"].rotation_euler.x = -1.15 - steer
-            pb["forearm_L"].rotation_euler.x = -0.35; pb["forearm_R"].rotation_euler.x = -0.35
+            _set_rot(arm, "upper_arm_L", x=-1.15 + steer)
+            _set_rot(arm, "upper_arm_R", x=-1.15 - steer)
+            _set_rot(arm, "forearm_L", x=-0.35); _set_rot(arm, "forearm_R", x=-0.35)
         elif act_name == "brush_teeth":
-            pb["upper_arm_R"].rotation_euler.x = -1.35
-            pb["forearm_R"].rotation_euler.x = -0.95
-            pb["forearm_R"].rotation_euler.z = math.sin(t * 16.0) * 0.22
+            _set_rot(arm, "upper_arm_R", x=-1.35)
+            _set_rot(arm, "forearm_R", x=-0.95, z=math.sin(t * 16.0) * 0.22)
         elif act_name == "chill_chair":
-            pb["pelvis"].location.z = -0.42
-            pb["spine"].rotation_euler.x = -0.22
-            pb["thigh_L"].rotation_euler.x = -1.30; pb["thigh_R"].rotation_euler.x = -1.30
-            pb["shin_L"].rotation_euler.x = 1.15; pb["shin_R"].rotation_euler.x = 1.15
-            pb["upper_arm_R"].rotation_euler.x = -0.85 + math.sin(t * 2.0) * 0.15
-            pb["forearm_R"].rotation_euler.x = -0.65
+            _set_loc_z(arm, "pelvis", -0.42)
+            _set_rot(arm, "spine", x=-0.20)
+            _set_rot(arm, "thigh_L", x=-1.30); _set_rot(arm, "thigh_R", x=-1.30)
+            _set_rot(arm, "shin_L", x=1.15); _set_rot(arm, "shin_R", x=1.15)
+            _set_rot(arm, "upper_arm_R", x=-0.85 + math.sin(t * 2.0) * 0.14)
+            _set_rot(arm, "forearm_R", x=-0.62)
         elif act_name == "panic_flail":
-            pb["pelvis"].location.z = abs(math.sin(t * 11.0)) * 0.08
-            pb["upper_arm_L"].rotation_euler.z = 2.0 + math.sin(t * 14.0) * 0.35
-            pb["upper_arm_R"].rotation_euler.z = -2.0 - math.sin(t * 14.0) * 0.35
-            pb["head"].rotation_euler.z = math.sin(t * 10.0) * 0.25
+            _set_loc_z(arm, "pelvis", abs(math.sin(t * 11.0)) * 0.08)
+            _set_rot(arm, "upper_arm_L", z=1.9 + math.sin(t * 14.0) * 0.32)
+            _set_rot(arm, "upper_arm_R", z=-1.9 - math.sin(t * 14.0) * 0.32)
+            _set_rot(arm, "head", z=math.sin(t * 10.0) * 0.22)
         elif act_name == "cheer_jump":
-            pb["pelvis"].location.z = abs(math.sin(t * 7.5)) * 0.24
-            pb["upper_arm_L"].rotation_euler.z = 2.6 + math.sin(t * 9.0) * 0.18
-            pb["upper_arm_R"].rotation_euler.z = -2.6 - math.sin(t * 9.0) * 0.18
+            _set_loc_z(arm, "pelvis", abs(math.sin(t * 7.5)) * 0.22)
+            _set_rot(arm, "upper_arm_L", z=2.5 + math.sin(t * 9.0) * 0.16)
+            _set_rot(arm, "upper_arm_R", z=-2.5 - math.sin(t * 9.0) * 0.16)
         elif act_name == "sprint_in_place":
             ph = t * 10.5
-            pb["pelvis"].location.z = abs(math.sin(ph)) * 0.09
-            pb["spine"].rotation_euler.x = 0.24
-            pb["thigh_L"].rotation_euler.x = math.sin(ph) * 0.85
-            pb["thigh_R"].rotation_euler.x = -math.sin(ph) * 0.85
-            pb["shin_L"].rotation_euler.x = max(0.0, -math.cos(ph)) * 0.8
-            pb["shin_R"].rotation_euler.x = max(0.0, math.cos(ph)) * 0.8
-            pb["upper_arm_L"].rotation_euler.x = -math.sin(ph) * 0.75
-            pb["upper_arm_R"].rotation_euler.x = math.sin(ph) * 0.75
+            _set_loc_z(arm, "pelvis", abs(math.sin(ph)) * 0.08)
+            _set_rot(arm, "spine", x=0.22)
+            _set_rot(arm, "thigh_L", x=math.sin(ph) * 0.80)
+            _set_rot(arm, "thigh_R", x=-math.sin(ph) * 0.80)
+            _set_rot(arm, "shin_L", x=max(0.0, -math.cos(ph)) * 0.78)
+            _set_rot(arm, "shin_R", x=max(0.0, math.cos(ph)) * 0.78)
+            _set_rot(arm, "upper_arm_L", x=-math.sin(ph) * 0.72)
+            _set_rot(arm, "upper_arm_R", x=math.sin(ph) * 0.72)
 
         for b in pb:
             b.keyframe_insert(data_path="rotation_euler", frame=f)

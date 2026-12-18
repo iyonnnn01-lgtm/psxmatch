@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Headless installer for official CC0 MPFB2 (MakeHuman for Blender) + Realistic Human CC0 Asset Packs.
+# Gives every character TRUE 1:7.8 adult human proportions with real 3D clothes (police/suits, shirts,
+# jeans, jackets, shoes, low-poly hair01, hats/caps, glasses, natural male/female skins).
+# Cached under ~/.config/blender on GitHub Actions so subsequent chunks & runs start instantly!
+set -uo pipefail
+
+if ! command -v blender >/dev/null 2>&1; then
+  echo "[mpfb] blender binary not found yet; skipping."
+  exit 0
+fi
+
+# 1. Install official MPFB2 extension from extensions.blender.org
+if ! find "$HOME/.config/blender" -maxdepth 5 -type d -name "mpfb" 2>/dev/null | grep -q "mpfb"; then
+  echo "[mpfb] Installing official CC0 MPFB2 extension..."
+  blender --background --command extension repo-add \
+    --name extensions_blender_org \
+    https://extensions.blender.org/api/v1/extensions/ \
+    --enable >/dev/null 2>&1 || true
+  blender --background --command extension repo-sync --repo extensions_blender_org >/dev/null 2>&1 || true
+  blender --background --command extension install mpfb --repo extensions_blender_org --enable >/dev/null 2>&1 || true
+else
+  echo "[mpfb] Using cached MPFB2 Blender extension."
+fi
+
+# 2. Install official CC0 MakeHuman asset packs (verified URL structure: asset_packs/<pack>/<pack>_cc0.zip)
+MPFB_DATA="$(find "$HOME/.config/blender" -maxdepth 6 -type d -path "*/mpfb/data" 2>/dev/null | head -n1 || true)"
+if [ -n "$MPFB_DATA" ] && [ ! -f "$MPFB_DATA/.cc0_packs_v33_ready" ]; then
+  echo "[mpfb] Syncing official CC0 MakeHuman realistic-human packs into $MPFB_DATA..."
+  PACKS=(
+    "makehuman_system_assets"
+    "hair01"
+    "suits01"
+    "suits03"
+    "shirts01"
+    "shirts02"
+    "pants01"
+    "shoes01"
+    "hats01"
+    "hats02"
+    "glasses01"
+    "skins01"
+    "skins02"
+  )
+  INSTALLED=0
+  for p in "${PACKS[@]}"; do
+    Z="/tmp/${p}_cc0.zip"
+    rm -f "$Z"
+    for host in "https://files2.makehumancommunity.org" "https://files.makehumancommunity.org"; do
+      U="${host}/asset_packs/${p}/${p}_cc0.zip"
+      if curl -fsSL -A "Mozilla/5.0 (X11; Linux x86_64) psxmatch-blender" -m 60 "$U" -o "$Z" 2>/dev/null && [ -s "$Z" ]; then
+        TDIR="/tmp/unpack_${p}"
+        rm -rf "$TDIR" && mkdir -p "$TDIR"
+        if unzip -qo "$Z" -d "$TDIR" 2>/dev/null; then
+          rm -rf "$TDIR/__MACOSX"
+          # Flatten single nested folder if present
+          if [ -d "$TDIR/$p" ]; then
+            cp -rn "$TDIR/$p"/. "$MPFB_DATA"/ 2>/dev/null || true
+          elif [ -d "$TDIR/${p}_cc0" ]; then
+            cp -rn "$TDIR/${p}_cc0"/. "$MPFB_DATA"/ 2>/dev/null || true
+          else
+            cp -rn "$TDIR"/. "$MPFB_DATA"/ 2>/dev/null || true
+          fi
+          INSTALLED=$((INSTALLED + 1))
+          echo "[mpfb] Installed CC0 pack: $p"
+          rm -rf "$TDIR" "$Z"
+          break
+        fi
+        rm -rf "$TDIR" "$Z"
+      fi
+    done
+  done
+  echo "[mpfb] Synced $INSTALLED/${#PACKS[@]} CC0 MakeHuman packs."
+  [ "$INSTALLED" -gt 0 ] && touch "$MPFB_DATA/.cc0_packs_v33_ready"
+fi
+exit 0

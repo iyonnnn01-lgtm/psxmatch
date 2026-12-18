@@ -5,7 +5,7 @@ bad=0; no() { echo "FAIL: $*"; bad=1; }; ok() { echo "ok:   $*"; }
 
 python3 audit_episode.py . && ok "audit_episode.py passed" || no "audit_episode.py failed"
 
-for f in src/story.py src/world.py src/cast.py engine_bpy/render_worker.py ci/plan.py ci/install_blender.sh ci/encode_chunk.sh ci/stitch.sh; do
+for f in src/story.py src/world.py src/cast.py engine_bpy/render_worker.py ci/plan.py ci/install_blender.sh ci/install_mpfb.sh ci/encode_chunk.sh ci/stitch.sh; do
   [ -f "$f" ] && ok "$f" || no "missing $f"
 done
 

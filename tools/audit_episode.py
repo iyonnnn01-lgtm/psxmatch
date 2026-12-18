@@ -24,6 +24,7 @@ BANNED_PATTERNS = [
     (r"use_freestyle\s*=\s*True", "Style Violation: Freestyle ink outlines must stay OFF for Hybrid Early-2000s / Indie 3D."),
     (r"STORY_UNWRITTEN\s*=\s*True", "Project is still an unwritten stub (STORY_UNWRITTEN = True). Author unique story & cast from Pustaka PSX."),
     (r"\bTHREE\.WebGLRenderer\b|\bplaywright\b", "Legacy Three.js/Playwright code detected inside Blender CPU project."),
+    (r"mini-characters|character-male-|character-female-|chibi", "Style Violation: Mini/chibi characters are banned in v33. Use realistic 1:7.8 MPFB2 humans or realistic PSX human GLBs."),
 ]
 
 
@@ -79,6 +80,13 @@ def audit_project(project_dir: Path, allow_unwritten: bool = False) -> Tuple[Lis
         except Exception as exc:
             errors.append(f"Invalid work/DNA.json: {exc}")
 
+    # 3b. Block mini/chibi character references in work/assets.json
+    assets_p = project_dir / "work/assets.json"
+    if assets_p.exists():
+        atxt = assets_p.read_text(encoding="utf-8")
+        if re.search(r"mini-characters|character-male-|character-female-|chibi", atxt, re.I):
+            errors.append("work/assets.json: Mini/chibi characters are banned in v33. Use MPFB2 realistic 1:7.8 humans or realistic PSX human GLBs.")
+
     # 4. Check work/words.json if present
     words_p = project_dir / "work/words.json"
     if words_p.exists():
@@ -108,7 +116,7 @@ def main() -> int:
         for e in errs:
             print(f"  - {e}")
         return 1
-    print(f"[AUDIT PASSED] {args.project} complies with psxmatch v29 Blender CPU Hybrid standards.")
+    print(f"[AUDIT PASSED] {args.project} complies with psxmatch v33 Blender CPU Hybrid standards.")
     return 0
 
 

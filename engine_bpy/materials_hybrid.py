@@ -106,10 +106,11 @@ def _build_procedural_image(name: str, style: str, base_hex: str, size: int = 12
 def mat_solid(
     name: str,
     color_hex: str = "#e8c41c",
-    roughness: float = 0.88,
+    roughness: float = 0.80,
     emissive_hex: Optional[str] = None,
     emissive_strength: float = 0.0,
     unlit: bool = False,
+    rim_sheen: float = 0.14,
 ):
     """Tier 2: Clean untextured matte solid color (Hero/NPC clothes, vehicles, buildings, props)."""
     if bpy is None:
@@ -137,6 +138,21 @@ def mat_solid(
         bsdf.inputs["Emission Color"].default_value = (*hex_to_rgb(emissive_hex), 1.0)
         bsdf.inputs["Emission Strength"].default_value = emissive_strength
 
+    if rim_sheen > 0.0:
+        lw = nt.nodes.new("ShaderNodeLayerWeight")
+        lw.inputs["Blend"].default_value = 0.28
+        mix_col = nt.nodes.new("ShaderNodeMix")
+        mix_col.data_type = "RGBA"
+        base_lin = hex_to_rgb(color_hex)
+        rim_lin = tuple(min(1.0, c * 1.28 + 0.04) for c in base_lin)
+        mix_col.inputs["A"].default_value = (*base_lin, 1.0)
+        mix_col.inputs["B"].default_value = (*rim_lin, 1.0)
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        mul.inputs[1].default_value = rim_sheen
+        nt.links.new(lw.outputs["Fresnel"], mul.inputs[0])
+        nt.links.new(mul.outputs["Value"], mix_col.inputs["Factor"])
+        nt.links.new(mix_col.outputs["Result"], bsdf.inputs["Base Color"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -145,9 +161,10 @@ def mat_photo_bilinear(
     name: str,
     style: str = "dirt",
     base_hex: str = "#6b5039",
-    size: int = 128,
+    size: int = 256,
     tile: Tuple[float, float] = (2.0, 2.0),
-    roughness: float = 0.90,
+    roughness: float = 0.84,
+    subtle_bump: float = 0.07,
     seed: int = 1999,
     image_path: Optional[str] = None,
 ):
@@ -180,6 +197,12 @@ def mat_photo_bilinear(
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
     nt.links.new(mp.outputs["Vector"], tex.inputs["Vector"])
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    if subtle_bump > 0.0 and "Normal" in bsdf.inputs:
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = subtle_bump
+        bump.inputs["Distance"].default_value = 0.015
+        nt.links.new(tex.outputs["Color"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 

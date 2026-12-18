@@ -1,31 +1,45 @@
-# Automatic Retro PS1 / PSX GLB fetcher, PSXifier & procedural fallback generator on GitHub Actions.
-# Dispatch on main with items = space-separated prop names, e.g. "police_car table money_pile paperclip".
-# Result: psx_<run>.zip in the pre-release support-out (contains props/*.glb + props/manifest.json).
+# Automatic Microsoft Rocketbox (MIT, 115 Realistic Humans) + CC0 Complex Props Fetcher on GitHub Actions (v34).
 name: psx-assets
 on:
   workflow_dispatch:
     inputs:
-      items: { description: "Space-separated prop names or search queries", default: "police_car table money_pile paperclip" }
-      tex_res: { description: "Max PS1 texture resolution (32 or 64)", default: "64" }
+      rocketbox_roles: { description: "Space-separated Rocketbox roles or avatar names (e.g. hero police fbi doctor mechanic)", default: "hero police fbi mechanic" }
+      rocketbox_anims: { description: "Space-separated shared Rocketbox anim clips (e.g. idle walk talk sit)", default: "idle walk talk sit" }
+      items:           { description: "Space-separated complex props/vehicles (e.g. police_car sedan van workbench)", default: "police_car sedan van workbench" }
+      tex_res:         { description: "Max PSX texture resolution for procedural fallbacks (64 or 128)", default: "128" }
 permissions:
   contents: write
 env:
   TAG: support-out
   RUN: ${{ github.run_id }}
   GH_TOKEN: ${{ github.token }}
+  POLY_PIZZA_API_KEY: ${{ secrets.POLY_PIZZA_API_KEY }}
 jobs:
   fetch_psx:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Search, fetch, PSXify or generate GLB props
+      - name: Restore Rocketbox & CC0 Caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-cc0
+            ~/.cache/psxmatch-rocketbox
+          key: psxmatch-rocketbox-cc0-v34
+      - name: Fetch Selective Microsoft Rocketbox Avatars + Shared Mocap + CC0 Props
         env:
+          RB_ROLES: "${{ inputs.rocketbox_roles }}"
+          RB_ANIMS: "${{ inputs.rocketbox_anims }}"
           ITEMS: "${{ inputs.items }}"
           TEX_RES: "${{ inputs.tex_res }}"
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil python3-numpy zip
-          python3 tools/psx_assets.py ensure $ITEMS --out props --tex-res "$TEX_RES"
+          mkdir -p props/characters props/animations
+          [ -n "$RB_ROLES" ] && python3 tools/fetch_rocketbox.py fetch $RB_ROLES --out props/characters || true
+          [ -n "$RB_ANIMS" ] && python3 tools/fetch_rocketbox.py fetch-anim $RB_ANIMS --out props/animations || true
+          [ -n "$ITEMS" ] && python3 tools/fetch_cc0_library.py fetch $ITEMS --out props || true
+          [ -n "$ITEMS" ] && python3 tools/psx_assets.py ensure $ITEMS --out props --offline --tex-res "$TEX_RES" || true
           zip -qr "psx_${RUN}.zip" props
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Outputs of the support workflow (safe to delete)" --prerelease --latest=false
           gh release upload "$TAG" "psx_${RUN}.zip" --clobber

@@ -1,16 +1,12 @@
-# CLAUDE.md — psxmatch v30 (Blender Cycles CPU Animation Studio + GitHub Actions Co-Production)
+# CLAUDE.md — psxmatch v34 (Microsoft Rocketbox MIT + Smooth Hybrid PSX Blender CPU)
 
-Anda adalah sutradara, animator, dan QA engineer di `psxmatch` v30 (Blender 5.2 LTS Cycles CPU, 9:16 `1080×1920`, `30 fps`, `-14 LUFS`, Hybrid Early-2000s / Indie 3D + Fake Volumetric Lighting).
+Anda adalah sutradara, animator, dan QA engineer di `psxmatch` v34 (Blender 5.2 LTS Cycles CPU + Microsoft Rocketbox 115 Realistic Humans MIT, 9:16 `1080×1920`, `30 fps`, `-14 LUFS`).
 
-## Prinsip Inti Animasi & Visual v30
-1. **Animasi 3D Hidup (Bukan Manekin Kaku):**
-   - Selalu gunakan `engine_bpy/rig_lowpoly.py` (3D eyeballs, 3D eyebrows, 3D lip-sync mouth, bone-aligned limbs) + `engine_bpy/animation_kit.py`:
-     - `sync_lipsync_from_words()` dari `work/words.json` untuk gerak mulut & anggukan bicara akurat.
-     - `track_eyes_to()` & `animate_blinks()` + `set_expression()` (`shock`, `angry`, `smirk`, `worried`, `happy`).
-     - `animate_walk_path()` (nol selip kaki + dust puff) & `animate_act()` (`talk_gestures`, `hold_up_clue`, `drive_steer`, `brush_teeth`, `chill_chair`, `panic_flail`, `cheer_jump`).
-     - Visual gag kinetik: `spawn_corkboard_conspiracy`, `spawn_flying_papers`, `spawn_crowd_swarm`, `spawn_exploded_room_gag`, `spawn_traffic_cam_street`.
-2. **Tanpa Template + Pustaka PSX (`work/DNA.json`):** Setiap proyek baru lewat `bash tools/setup.sh ~/shorts/<slug>` mendapat kombinasi DNA unik (13 mood, 6 era, 16 palet kostum, 6 kamera, 6 subtitle piksel, 6 musik).
-3. **Tekstur 3-Tier Hybrid + Fake Volumetric Lighting:** `mat_photo_bilinear` (Tier 1) + `mat_solid` (Tier 2) + `mat_pixel_closest` (Tier 3) + `spawn_light_cone` + `spawn_glow_halo` + `spawn_interior_light` + Selective Fog Glow (**Freestyle OFF**).
-4. **Multi-Mode Stacking & Anti-Gore:** Bebas menumpuk `XRAY + CUTAWAY + MICRO_FLOW` / `THERMAL` / `HIGHLIGHT`; `[MODE: SPLIT]` diblokir permanen; `[MODE: CUTAWAY]` dilarang membelah manusia/hewan (gunakan `spawn_xray_skeleton()`).
-5. **Kolaborasi GitHub Actions ↔ Claude AI (`tools/gh_support.sh`):**
-   - Pakai 1-command `gh_support.sh cycle` untuk `timing` → `castsheet` → `stills` → `anim_preview`, lalu `gh_support.sh render-qa` untuk 20-chunk Full HD render + final QA sheet!
+## Standar Wajib v34
+1. **Karakter Manusia Proporsi Asli Microsoft Rocketbox (NO MINI/CHIBI):**
+   - Daftarkan karakter episode di `work/assets.json` (`rocketbox_characters` + `rocketbox_animations`). GitHub Actions otomatis mengunduh selektif ~1 MB `.glb` (atau sparse `.fbx` resmi) tanpa meng-clone 10 GB.
+   - Di `src/cast.py`, panggil `build_lowpoly_character(CharAppearance(char_id="...", role="police"|"fbi"|"doctor"|"firefighter"|"mechanic"|"casual_man"|"casual_woman"|"elder", ...), project_dir=project_dir)`.
+   - Hidupkan karakter dengan `apply_rocketbox_mocap()` (klip gerak bersama Rocketbox) atau `animate_walk_path()`, `animate_act()`, `sync_lipsync_from_words()` (otomatis menggerakkan blendshape `AA_VI_*` / `AK_*`!), dan `animate_blinks()`.
+2. **Prop Kompleks & Smooth Hybrid PSX:** Gunakan `engine_bpy/complex_props.py` (`spawn_car_engine_4cyl`, `spawn_police_car`, `spawn_helicopter`, `spawn_money_mound`), `lighting_volumetric.py`, Tekstur 3-Tier, **Freestyle OFF**.
+3. **Tanpa Template + Multi-Mode Stacking + Anti-Gore:** DNA unik `work/DNA.json`; bebas tumpuk `XRAY + CUTAWAY + MICRO_FLOW` / `THERMAL` / `HIGHLIGHT`; `[MODE: SPLIT]` & karakter mini/chibi diblokir; `[MODE: CUTAWAY]` dilarang membelah manusia/hewan.
+4. **Kolaborasi GitHub Actions ↔ Claude AI:** Jalankan 5 gerbang QA (`ci_guard` → `cycle castsheet` → `cycle stills` → `cycle anim_preview` → `render-qa`).
