@@ -14,7 +14,7 @@ Bridges the gap from "static low-poly figures" to lively animated storytelling:
 import json
 import math
 from pathlib import Path
-from typing import Tuple, Optional, List, Dict
+from typing import Tuple, List
 
 try:
     import bpy

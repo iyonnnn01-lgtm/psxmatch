@@ -9,7 +9,7 @@ try:
 except ImportError:
     bpy = None
 
-from .human_mpfb import HumanSpec, build_real_human, REAL_HUMAN_ROLES
+from .human_mpfb import HumanSpec, build_real_human
 
 
 @dataclass
@@ -38,6 +38,7 @@ class CharAppearance:
     badge_color: Optional[str] = None
     height: float = 1.76
     jacket_collar: bool = True
+    solid_clothes: bool = True
     prefer_custom_glb: bool = True
     prefer_mpfb: bool = True
     decimate_ratio: Optional[float] = None
@@ -74,6 +75,7 @@ def build_lowpoly_character(
         belt_color=spec.belt_color,
         badge_color=spec.badge_color,
         jacket_collar=spec.jacket_collar,
+        solid_clothes=spec.solid_clothes,
         prefer_custom_glb=spec.prefer_custom_glb,
         prefer_mpfb=spec.prefer_mpfb,
         decimate_ratio=spec.decimate_ratio,

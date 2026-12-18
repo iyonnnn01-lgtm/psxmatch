@@ -13,7 +13,7 @@ A phrase without any action verb is not allowed to be a still picture: the table
 sentence is spoken: react, move to the thing it talks about, hold and show it). The check at the end counts beats per second against `--density`
 (default one beat per 1.2 s of speech) and lists the phrases that fall short.
 """
-import argparse, json, os, re, sys
+import argparse, json, os, re
 
 # verb stem -> (action tag, beat that draws it, angles that suit it in order of preference)
 ID = [

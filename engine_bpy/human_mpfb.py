@@ -76,6 +76,7 @@ class HumanSpec:
     belt_color: Optional[str] = None
     badge_color: Optional[str] = None
     jacket_collar: bool = True
+    solid_clothes: bool = True      # Split Rocketbox: keep low-res photo face/hair + vibrant solid matte clothes!
     prefer_custom_glb: bool = True
     prefer_mpfb: bool = True
     decimate_ratio: Optional[float] = None
@@ -369,8 +370,13 @@ def _attach_human_face_and_accessories(
     return {"head_pivot": head_pivot, "eyes": eyes, "brows": brows, "mouth": mouth_pivot, "parts": parts, "sockets": sockets}
 
 
-def _fix_rocketbox_materials(meshes: List, is_hero: bool) -> None:
-    """Fix Microsoft Rocketbox Blender import quirks (Issue #2 opacity eyelash blocks + glossy hair cards + Hybrid PSX styling)."""
+def _fix_rocketbox_materials(meshes: List, spec: HumanSpec) -> None:
+    """Fix Microsoft Rocketbox Blender quirks + optional Hybrid Material Split (photo face/hair + bright solid clothes)."""
+    is_hero = spec.tier == "hero"
+    from .materials_hybrid import hex_to_rgb
+    body_rgb = (*hex_to_rgb(spec.body_color), 1.0)
+    legs_rgb = (*hex_to_rgb(spec.legs_color), 1.0)
+
     for m_obj in meshes:
         set_shade_smooth(m_obj, is_hero)
         for slot in m_obj.material_slots:
@@ -380,9 +386,8 @@ def _fix_rocketbox_materials(meshes: List, is_hero: bool) -> None:
             mname = mat.name.lower()
             nt = ensure_material_nodes(mat)
             bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
 
-            # Fix Rocketbox `*_opacity` eyelash/shadow overlay materials that render as solid dark blocks in Blender Cycles!
+            # Fix Rocketbox `*_opacity` eyelash/shadow overlay materials that render as dark blocks in Cycles
             if mname.endswith("opacity") or "_opacity" in mname:
                 nt.nodes.clear()
                 out_n = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -393,25 +398,33 @@ def _fix_rocketbox_materials(meshes: List, is_hero: bool) -> None:
             if bsdf is None:
                 continue
 
-            # Remove plastic/glass sheen on hair cards & clothes -> clean Smooth Hybrid PSX matte
             is_hair = "hair" in mname
-            bsdf.inputs["Roughness"].default_value = 0.88 if is_hair else 0.78
+            is_face_or_skin = any(k in mname for k in ("head", "face", "skin", "eye", "teeth", "mouth", "tongue", "hand"))
+            is_bottom = any(k in mname for k in ("pant", "jean", "trouser", "leg", "skirt", "short"))
+            is_top = any(k in mname for k in ("body", "shirt", "jacket", "suit", "coat", "top", "sweater", "cloth", "uniform", "vest"))
+
+            bsdf.inputs["Roughness"].default_value = 0.88 if is_hair else 0.82
             bsdf.inputs["Metallic"].default_value = 0.0
             if "Specular IOR Level" in bsdf.inputs:
-                bsdf.inputs["Specular IOR Level"].default_value = 0.12 if is_hair else 0.22
+                bsdf.inputs["Specular IOR Level"].default_value = 0.10 if is_hair else 0.18
             if "Alpha" in bsdf.inputs and not is_hair and not bsdf.inputs["Alpha"].is_linked:
-                bsdf.inputs["Alpha"].default_value = 1.0  # fix occasional Rocketbox body transparency bug
+                bsdf.inputs["Alpha"].default_value = 1.0
 
-            # Strip overly harsh PBR specular/normal maps while preserving clean albedo diffuse
+            # Strip heavy PBR normal/roughness/metallic maps for clean Early-2000s Hybrid look
             for sock_n in ("Normal", "Roughness", "Metallic"):
                 if sock_n in bsdf.inputs:
                     for lk in list(bsdf.inputs[sock_n].links):
                         nt.links.remove(lk)
 
-            for node in nt.nodes:
-                if node.type == "TEX_IMAGE":
-                    node.interpolation = "Linear" if is_hero else "Closest"
-            void_out = out
+            # Hybrid Material Split: keep authentic low-res photo face/skin/hair, convert clothes to crisp solid matte!
+            if spec.solid_clothes and not is_face_or_skin and not is_hair and (is_top or is_bottom):
+                for lk in list(bsdf.inputs["Base Color"].links):
+                    nt.links.remove(lk)
+                bsdf.inputs["Base Color"].default_value = legs_rgb if is_bottom else body_rgb
+            else:
+                for node in nt.nodes:
+                    if node.type == "TEX_IMAGE":
+                        node.interpolation = "Linear"
 
 
 def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple[float, float, float], rotation_z_deg: float) -> dict:
@@ -460,7 +473,7 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
     arm_obj.rotation_euler = (0.0, 0.0, math.radians(rotation_z_deg + yaw_offset))
 
     is_hero = spec.tier == "hero"
-    _fix_rocketbox_materials(meshes, is_hero=is_hero)
+    _fix_rocketbox_materials(meshes, spec=spec)
 
     # Find mesh carrying Rocketbox facial blendshapes (AA_VI_* / AK_01..AK_52) for real lip-sync & blinks!
     face_mesh = next((m for m in meshes if m.data and m.data.shape_keys and len(m.data.shape_keys.key_blocks) > 3), meshes[0] if meshes else arm_obj)

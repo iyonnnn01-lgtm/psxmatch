@@ -13,11 +13,10 @@ import functools
 import inspect
 import json
 import os
-import re
 import sys
 import zlib
 import numpy as np
-from dsp import SR, ns, dbg, hp, lp, fades, pan, st, place, momentary_max, integrated, make_ir, convolve_st, write_wav
+from dsp import SR, ns, dbg, hp, lp, fades, st, place, momentary_max, integrated, make_ir, convolve_st, write_wav
 import parallel as P
 import timeline as T
 import sfxlib

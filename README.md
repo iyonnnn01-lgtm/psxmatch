@@ -1,14 +1,15 @@
-# psxmatch v34 — Microsoft Rocketbox 115 MIT Humans + Smooth Hybrid PSX (Blender CPU)
+# psxmatch v35 — Clean Indie-Hybrid PSX + ZERO-HARDCUT SEMI ONE TAKE + Rocketbox 1:7,8 (Blender CPU)
 
-Mesin produksi animasi 3D vertikal **9:16 (`1080×1920`, `30 fps`, `-14 LUFS`)** di **Blender 5.2 LTS Cycles CPU** dengan **GitHub Actions (20-chunk paralel)** dan **5-Gate Visual/Motion QA oleh Claude AI**.
+Mesin produksi animasi 3D vertikal **9:16 (`1080×1920`, `30 fps`, `-14 LUFS`)** di **Blender 5.2 LTS Cycles CPU** dengan **GitHub Actions (20-chunk paralel)** dan **5-Gate Visual/Motion QA oleh Claude AI** — **tanpa template**, **nol hard cut**, dan berkarakter manusia realistis 1:7,8.
 
-## Pembaruan Utama v34 (Integrasi Penuh Microsoft Rocketbox MIT)
-1. **Selective Microsoft Rocketbox Downloader (`tools/fetch_rocketbox.py`):**
-   - Mengunduh hanya karakter & klip *mocap* yang dipakai episode (~1 MB `.glb` dari `ch-bas/rocketbox-threejs` atau `codepawl/rocketbox-avatars-glb` di Hugging Face, fallback sparse-checkout `.fbx` resmi dari `microsoft/Microsoft-Rocketbox` — **tidak pernah clone 10 GB**), ter-cache otomatis di `~/.cache/psxmatch-rocketbox`.
-   - 22 pemetaan peran (polisi, FBI/agen, dokter, pemadam kebakaran, mekanik, kurir, militer, sekuriti, pilot, dewasa pria/wanita, lansia, anak) dengan rotasi anti-duplikat berbasis `STORY_SLUG`.
-2. **Loader Blender Khusus Rocketbox (`engine_bpy/human_mpfb.py`):**
-   - Otomatis memperbaiki kendala impor Blender (relink `../Textures/*.tga`, menonaktifkan poligon blok `*_opacity`, menghilangkan kilap kaca kartu rambut, menormalisasi skala 0,01 cm → meter, dan menjaga penuh *shape keys* wajah).
-   - Fallback berlapis tetap tersedia: MPFB2 + 13 paket CC0 → Sculpted Continuous-Skin Human 1:7,8 (nol mini/chibi).
-3. **Animasi `Bip01` + Lip-Sync Blendshape Nyata (`engine_bpy/animation_kit.py`):**
-   - Mendukung penuh rig `Bip01` Rocketbox, pemutar klip *mocap* bersama `apply_rocketbox_mocap()`, serta `sync_lipsync_from_words()` & `animate_blinks()` yang langsung menggerakkan *shape keys* Oculus LipSync (`AA_VI_*`) dan ARKit (`AK_01`–`AK_52`)!
-4. **Prop Kompleks, Smooth Hybrid PSX & 5-Gate Claude QA:** `complex_props.py` (mesin mobil 4-silinder `XRAY + CUTAWAY`, mobil polisi, helikopter, gunungan uang), 3-Point + Fake Volumetric Lighting, 32 samples Cycles CPU + OIDN `ACCURATE`, 13 modul audio sintetis `-14 LUFS`, dan 1-command `gh_support.sh cycle` / `render-qa`.
+## Pembaruan Utama v35
+1. **Strict ZERO-HARDCUT SEMI ONE TAKE (`engine_bpy/onetake_cam.py` + `tools/audit_episode.py`):**
+   - Hard cut polos dihapus & diblokir otomatis oleh `audit_episode.py`.
+   - Setiap perpindahan lokasi/sudut wajib memakai pemicu nyata: `add_trigger_wipe_link()` (objek melintas depan lensa), `add_whip_pan_link()` (whip pan + motion blur), `add_sky_morph_link()` (tilt langit), `add_zoom_through_link()` (tembus layar/pintu/amplop), atau `add_impact_glitch_link()` (hentakan fisik/VHS rewind `<<`).
+2. **Clean Indie-Hybrid Lighting (`engine_bpy/config.py`):**
+   - Berpindah ke `Standard` view transform (cerah, jenuh, *punchy* seperti video referensi — bukan CGI gelap), 24 samples Cycles CPU + OIDN `ACCURATE` + Selective `FOG_GLOW` (**Freestyle OFF**), ~30% lebih cepat di 20 CPU runner.
+3. **Rocketbox Hybrid Material Split (`engine_bpy/human_mpfb.py`):**
+   - `solid_clothes=True`: mempertahankan wajah, kulit, & rambut foto low-res asli Microsoft Rocketbox (`Linear`), sambil otomatis mengubah pakaian menjadi warna solid matte cerah sesuai `work/DNA.json`.
+4. **Diegetic Viewfinders & Pixel Props (`engine_bpy/psx_overlays.py` + `psx_props.py`):**
+   - `spawn_thermal_viewfinder()`, `spawn_thermal_handprint()`, `spawn_target_lock_bracket()`, `spawn_rewind_glitch_overlay()`, `spawn_grass_patch()`, `spawn_pixel_sign()`, dan `spawn_phone_screen()`.
+5. **Zero Templates + Pustaka PSX + 115 Manusia Realistis Rocketbox MIT + 13 Modul Audio Sintetis.**
