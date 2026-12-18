@@ -159,6 +159,13 @@ def configure_hybrid_scene(
     cm.exposure = exposure_override if exposure_override is not None else profile.exposure
     cm.gamma = 1.0
 
+    # 3b. Blender 5.x: run the compositor on the CPU (no GPU/EGL context needed on GitHub Actions runners)
+    if hasattr(render, "compositor_device"):
+        try:
+            render.compositor_device = "CPU"
+        except Exception:
+            pass
+
     # 4. Selective Fog Glow for fake volumetric aura
     if profile.enable_bloom_glow:
         setup_selective_bloom(scene, threshold=profile.bloom_threshold, mix=profile.bloom_mix)
