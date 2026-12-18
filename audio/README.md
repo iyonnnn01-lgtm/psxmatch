@@ -1,2 +1,0 @@
-# Audio scripts (all synthesized, no third-party audio)
-`dsp.py` helpers, `instruments.py` + `voices.py` instruments, `music.py` mood-driven score (`score.json`), `sfxlib.py` ~80 sound recipes + `story_sfx.py` the story's own, `sfx.py` renders `cues.json` in parallel, `parallel.py` process pool + cache, `mix.py` masters, `timeline.py` reads TOTAL / shots / FLASH_AT from `src/story.ts`, `cuegen.py` scaffolds cues and score, `selftest.py` checks the kit. Procedure: `../docs/audio.md`.

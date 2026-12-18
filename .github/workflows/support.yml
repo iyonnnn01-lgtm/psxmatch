@@ -53,12 +53,12 @@ jobs:
 
           rm -rf stills anim_frames
           if [ "$TASK" = "castsheet" ]; then
-            blender --background --python engine_bpy/render_worker.py -- \
+            blender --background --python-exit-code 1 --python engine_bpy/render_worker.py -- \
               --project . --mode castsheet --out stills --samples "$SAMPLES"
             python3 sheet.py stills sheet.jpg 4
             echo "castsheet mode" > fill_report.txt
           elif [ "$TASK" = "anim_preview" ]; then
-            blender --background --python engine_bpy/render_worker.py -- \
+            blender --background --python-exit-code 1 --python engine_bpy/render_worker.py -- \
               --project . --mode anim_preview --out anim_frames --frames "$FRAMES" --step 2 --samples "$SAMPLES"
             ffmpeg -v error -y -framerate 15 -i anim_frames/p%04d.jpg \
               -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p preview.mp4
@@ -66,7 +66,7 @@ jobs:
               ffmpeg -v error -y -i anim_frames/p0000.jpg -vf "scale=270:-1" sheet.jpg
             python3 motion_check.py anim_frames > fill_report.txt 2>&1 || true
           else
-            blender --background --python engine_bpy/render_worker.py -- \
+            blender --background --python-exit-code 1 --python engine_bpy/render_worker.py -- \
               --project . --mode story --out stills --frames "$FRAMES" --samples "$SAMPLES"
             python3 sheet.py stills sheet.jpg 6
             python3 fillcheck.py stills > fill_report.txt || true

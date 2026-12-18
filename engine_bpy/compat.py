@@ -34,22 +34,25 @@ def ensure_world_nodes(world):
 
 
 def ensure_compositor_nodes(scene):
-    """Enable compositor and return node_tree safely across Blender 4.x and 5.x."""
+    """Enable compositor and return its node tree safely across Blender 4.x and 5.x.
+
+    Blender 5.x: the compositor is a node group (scene.compositing_node_group); Scene.use_nodes is deprecated.
+    Blender 4.x: scene.use_nodes + scene.node_tree.
+    """
+    if bpy is not None and hasattr(scene, "compositing_node_group"):
+        if scene.compositing_node_group is None:
+            try:
+                scene.compositing_node_group = bpy.data.node_groups.new("PSXMatchCompositor", "CompositorNodeTree")
+            except Exception:
+                pass
+        if scene.compositing_node_group is not None:
+            return scene.compositing_node_group
     if hasattr(scene, "use_nodes"):
         try:
             scene.use_nodes = True
         except Exception:
             pass
-    if hasattr(scene, "compositing_node_group") and scene.compositing_node_group is not None:
-        return scene.compositing_node_group
-    if getattr(scene, "node_tree", None) is not None:
-        return scene.node_tree
-    # Blender 5.x fallback: create compositing node tree if missing
-    if bpy is not None and hasattr(scene, "compositing_node_group"):
-        ng = bpy.data.node_groups.new("PSXMatchCompositor", "CompositorNodeTree")
-        scene.compositing_node_group = ng
-        return ng
-    return None
+    return getattr(scene, "node_tree", None)
 
 
 def set_shade_smooth(obj, smooth: bool = True) -> None:

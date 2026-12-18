@@ -105,7 +105,7 @@ jobs:
         env:
           SAMPLES: ${{ inputs.samples }}
         run: |
-          blender --background --python engine_bpy/render_worker.py -- \
+          blender --background --python-exit-code 1 --python engine_bpy/render_worker.py -- \
             --project . \
             --mode story \
             --out frames \

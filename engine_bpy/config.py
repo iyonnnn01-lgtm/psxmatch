@@ -38,8 +38,38 @@ class RenderProfile:
 DEFAULT_PROFILE = RenderProfile()
 
 
+def _set_socket(node, names, value) -> bool:
+    """Set the first existing input socket of `node` named in `names` (Blender 5.x moved node settings to sockets)."""
+    for n in names:
+        sock = node.inputs.get(n)
+        if sock is None:
+            continue
+        try:
+            sock.default_value = value
+            return True
+        except Exception:
+            continue
+    return False
+
+
+def _composite_output(nt):
+    """Return the node that feeds the render result: Composite (4.x) or Group Output with an Image socket (5.x)."""
+    try:
+        return nt.nodes.new("CompositorNodeComposite")
+    except RuntimeError:
+        pass
+    out = nt.nodes.new("NodeGroupOutput")
+    iface = getattr(nt, "interface", None)
+    if iface is not None and not any(getattr(i, "in_out", "") == "OUTPUT" for i in iface.items_tree):
+        iface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    return out
+
+
 def setup_selective_bloom(scene, threshold: float = 1.05, mix: float = -0.58) -> None:
-    """Attach lightweight Compositor Fog Glow so only emissive lights/cones/props bloom gently."""
+    """Attach lightweight Compositor Fog Glow so only emissive lights/cones/props bloom gently.
+
+    Works on Blender 4.x (node properties) and 5.x (node sockets: Type / Quality / Threshold / Strength / Size).
+    """
     nt = ensure_compositor_nodes(scene)
     if nt is None:
         return
@@ -47,20 +77,22 @@ def setup_selective_bloom(scene, threshold: float = 1.05, mix: float = -0.58) ->
 
     rl = nt.nodes.new("CompositorNodeRLayers")
     glare = nt.nodes.new("CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.quality = "MEDIUM"
-    glare.threshold = threshold
-    if hasattr(glare, "mix"):
-        glare.mix = mix
-    if hasattr(glare, "size"):
-        glare.size = 7
+    if hasattr(glare, "glare_type"):          # Blender 4.x
+        glare.glare_type = "FOG_GLOW"
+        glare.quality = "MEDIUM"
+        glare.threshold = threshold
+        if hasattr(glare, "mix"):
+            glare.mix = mix
+        if hasattr(glare, "size"):
+            glare.size = 7
+    else:                                      # Blender 5.x
+        _set_socket(glare, ("Type",), "Fog Glow")
+        _set_socket(glare, ("Quality",), "Medium")
+        _set_socket(glare, ("Threshold",), float(threshold))
+        _set_socket(glare, ("Strength",), max(0.0, min(1.0, (float(mix) + 1.0) / 2.0)))   # mix -0.58 -> ~0.21 (subtle)
+        _set_socket(glare, ("Size",), 7.0 / 16.0)
 
-    # Output node (Blender 4.x uses CompositorNodeComposite; 5.x supports GroupOutput or Composite)
-    try:
-        comp = nt.nodes.new("CompositorNodeComposite")
-    except RuntimeError:
-        comp = nt.nodes.new("NodeGroupOutput")
-
+    comp = _composite_output(nt)
     nt.links.new(rl.outputs["Image"], glare.inputs["Image"])
     nt.links.new(glare.outputs["Image"], comp.inputs[0])
 
@@ -126,6 +158,13 @@ def configure_hybrid_scene(
             pass
     cm.exposure = exposure_override if exposure_override is not None else profile.exposure
     cm.gamma = 1.0
+
+    # 3b. Blender 5.x: run the compositor on the CPU (no GPU/EGL context needed on GitHub Actions runners)
+    if hasattr(render, "compositor_device"):
+        try:
+            render.compositor_device = "CPU"
+        except Exception:
+            pass
 
     # 4. Selective Fog Glow for fake volumetric aura
     if profile.enable_bloom_glow:
