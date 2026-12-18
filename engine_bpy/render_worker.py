@@ -39,11 +39,11 @@ def parse_frame_spec(spec: str, total_frames: int, step: int = 1) -> List[int]:
 def parse_args():
     argv = sys.argv
     argv = argv[argv.index("--") + 1:] if "--" in argv else argv[1:]
-    p = argparse.ArgumentParser(description="psxmatch v30 Blender CPU renderer")
+    p = argparse.ArgumentParser(description="psxmatch v35 Blender CPU renderer")
     p.add_argument("--project", default=".", help="Project root containing src/story.py & src/world.py")
     p.add_argument("--out", default="frames", help="Output directory for f%04d.jpg")
     p.add_argument("--frames", default="", help="Comma-separated frames or a-b ranges")
-    p.add_argument("--samples", type=int, default=32, help="Cycles CPU samples (Smooth Hybrid PSX)")
+    p.add_argument("--samples", type=int, default=24, help="Cycles CPU samples (Smooth Hybrid PSX)")
     p.add_argument("--step", type=int, default=1, help="Frame step (e.g. 2 for 15fps anim_preview)")
     p.add_argument("--mode", default="story", choices=["story", "castsheet", "anim_preview"])
     return p.parse_args(argv)
@@ -76,7 +76,7 @@ def main() -> int:
 
     if args.mode == "anim_preview":
         # Fast 480x854 Cycles CPU motion preview so Claude & user can verify animation feel in ~1-2 min!
-        configure_hybrid_scene(RenderProfile(width=480, height=854, samples=min(12, args.samples)))
+        configure_hybrid_scene(RenderProfile(width=480, height=854, samples=min(10, args.samples)))
     else:
         configure_hybrid_scene(RenderProfile(samples=args.samples))
 

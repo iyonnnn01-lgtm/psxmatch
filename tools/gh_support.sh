@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# GitHub Actions <-> Claude AI Co-Production Orchestrator for psxmatch v34 (Blender Cycles CPU).
+# GitHub Actions <-> Claude AI Co-Production Orchestrator for psxmatch v35 (Blender Cycles CPU).
 # Token: env GH_TOKEN only (fine-grained PAT: Contents + Actions + Workflows read/write). Never written to files/URLs.
 # Repo:  env GH_REPO (default basedmaxs/render-release).
 #
 # Combined 1-Command Loops (Best Practice for Claude):
 #   gh_support.sh cycle <project_dir> <branch> <castsheet|stills|anim_preview|timing> '<extra json>'
 #       -> Local audit -> push branch -> dispatch support.yml -> wait -> pull small QA pack into qa_out/<task>_<run>/
-#   gh_support.sh render-qa <project_dir> <branch> "<Title>" [samples=32] [chunk=90]
+#   gh_support.sh render-qa <project_dir> <branch> "<Title>" [samples=24] [chunk=90]
 #       -> Local preflight -> push -> dispatch 20-chunk render.yml -> wait -> pull qa_<run>_sheet.jpg & qa_<run>_report.txt -> print direct MP4 link
 #
 # Atomic Commands:
@@ -100,7 +100,7 @@ case "$cmd" in
     [ -f "$OUT/${TASK}_${RID}_fill.txt" ] && { echo "--- REPORT ---"; head -n 40 "$OUT/${TASK}_${RID}_fill.txt"; }
     ;;
   render-qa)
-    P="${1:?project dir}"; BR="${2:?branch}"; TITLE="${3:?title}"; SAMPLES="${4:-32}"; CHUNK="${5:-90}"
+    P="${1:?project dir}"; BR="${2:?branch}"; TITLE="${3:?title}"; SAMPLES="${4:-24}"; CHUNK="${5:-90}"
     (cd "$P" && bash preflight.sh)
     do_push "$P" "$BR"
     PAYLOAD="$(python3 -c 'import json,sys; print(json.dumps({"title":sys.argv[1],"samples":sys.argv[2],"chunk":sys.argv[3]}))' "$TITLE" "$SAMPLES" "$CHUNK")"
@@ -128,7 +128,7 @@ case "$cmd" in
     for w in render support publish psx_assets ci_guard; do cp "$K/ci/$w.yml" ".github/workflows/$w.yml"; done
     cp "$K/ci/install_blender.sh" "$K/ci/install_mpfb.sh" "$K/ci/plan.py" ci/
     cp "$K/tools/psx_assets.py" "$K/tools/fetch_cc0_library.py" "$K/tools/fetch_rocketbox.py" "$K/tools/dna_pick.py" "$K/tools/audit_episode.py" tools/
-    git add -A; git commit -q -m "psxmatch v34 Blender CPU + Claude QA workflows" || echo "workflows already up to date"
+    git add -A; git commit -q -m "psxmatch v35 Blender CPU + Claude QA workflows" || echo "workflows already up to date"
     git_ push -q origin HEAD:"$(git rev-parse --abbrev-ref HEAD)"
     api GET "/repos/$R/releases/tags/videos" | python3 -c 'import sys,json;sys.exit(0 if json.load(sys.stdin).get("tag_name")=="videos" else 1)' && echo "release videos exists" || {
       api POST "/repos/$R/releases" '{"tag_name":"videos","name":"Final videos","body":"Finished videos, one file per video.","prerelease":true,"make_latest":"false"}' >/dev/null && echo "created release videos"

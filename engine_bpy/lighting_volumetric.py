@@ -8,7 +8,7 @@ Recreates the Hybrid Early-2000s / Indie 3D volumetric atmosphere fast on Cycles
 """
 
 import math
-from typing import Dict, Any, Tuple, Optional
+from typing import Dict, Any, Tuple
 
 try:
     import bpy

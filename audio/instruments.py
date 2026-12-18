@@ -4,7 +4,7 @@
 # warm pad, plucked strings, brushes.
 import numpy as np
 from scipy import signal
-from dsp import SR, TAU, ns, tt, rng, lp, hp, bp, reson, peq, colored, smooth_noise, ramp, fades, shape, phase, modal
+from dsp import SR, TAU, ns, tt, rng, lp, hp, bp, reson, peq, smooth_noise, ramp, fades, shape, phase, modal
 
 
 def m2f(m):

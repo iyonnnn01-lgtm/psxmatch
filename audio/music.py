@@ -16,7 +16,7 @@ import os
 import re
 import sys
 import numpy as np
-from dsp import SR, ns, rng, pan, place, fades, dbg, make_ir, convolve_st, integrated, hp, st, write_wav
+from dsp import ns, rng, pan, place, fades, dbg, make_ir, convolve_st, integrated, hp
 import instruments as I
 import voices as V
 import sfxlib

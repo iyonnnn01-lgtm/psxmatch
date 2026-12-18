@@ -7,7 +7,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import parallel as P
-from dsp import SR, integrated, true_peak, write_wav, hp
+from dsp import SR, integrated, write_wav, hp
 
 
 def _sfx_one(name):

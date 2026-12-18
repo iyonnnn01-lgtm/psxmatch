@@ -8,10 +8,9 @@ Tier 3 (`mat_pixel_closest`): Closest (NearestFilter) 16-64px sharp pixel art
   -> LED signs, dollar bills, WANTED posters, envelopes/stamps, alpha-card grass.
 """
 
-import hashlib
 import math
 from pathlib import Path
-from typing import Tuple, Optional, List
+from typing import Tuple, Optional
 
 try:
     import bpy
@@ -110,7 +109,7 @@ def mat_solid(
     emissive_hex: Optional[str] = None,
     emissive_strength: float = 0.0,
     unlit: bool = False,
-    rim_sheen: float = 0.14,
+    rim_sheen: float = 0.08,
 ):
     """Tier 2: Clean untextured matte solid color (Hero/NPC clothes, vehicles, buildings, props)."""
     if bpy is None:
@@ -164,7 +163,7 @@ def mat_photo_bilinear(
     size: int = 256,
     tile: Tuple[float, float] = (2.0, 2.0),
     roughness: float = 0.84,
-    subtle_bump: float = 0.07,
+    subtle_bump: float = 0.0,
     seed: int = 1999,
     image_path: Optional[str] = None,
 ):

@@ -12,3 +12,4 @@ tools/fetch_cc0_library.py tools/fetch_cc0_library.py
 tools/fetch_rocketbox.py   tools/fetch_rocketbox.py
 tools/dna_pick.py          tools/dna_pick.py
 tools/audit_episode.py     tools/audit_episode.py
+ci/engine.yml              .github/workflows/engine.yml

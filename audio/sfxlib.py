@@ -7,8 +7,7 @@
 # Story-specific sounds do NOT go here: write them in audio/story_sfx.py with the same decorator (docs/audio.md).
 # `python3 audio/sfx.py --list` prints every recipe with its parameters.
 import numpy as np
-from scipy import signal
-from dsp import (SR, TAU, ns, tt, rng, lp, hp, bp, reson, peq, colored, smooth_noise, ramp, fades, shape, phase, modal, widen)
+from dsp import (SR, TAU, ns, rng, lp, hp, bp, reson, colored, smooth_noise, fades, shape, phase, modal)
 import instruments as I
 
 REG = {}

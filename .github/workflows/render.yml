@@ -6,7 +6,7 @@ on:
     inputs:
       title:   { description: "Output file title", default: "short" }
       chunk:   { description: "Target frames per chunk (auto-capped at 20 parallel jobs)", default: "90" }
-      samples: { description: "Cycles CPU samples (16=fast, 20=standard, 28=high)", default: "32" }
+      samples: { description: "Cycles CPU samples (16=fast, 20=standard, 28=high)", default: "24" }
       total:   { description: "Frames to render (empty = whole story)", default: "" }
 
 permissions:
@@ -50,8 +50,10 @@ jobs:
             ~/.config/blender
             ~/.cache/psxmatch-cc0
             ~/.cache/psxmatch-rocketbox
-          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v34
-      - run: bash ci/install_blender.sh
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
+      - name: Install Blender, MPFB & asset manifests
+        run: |
+          bash ci/install_blender.sh
           bash ci/install_mpfb.sh
           python3 tools/fetch_cc0_library.py sync-starter --out props || true
           [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
@@ -106,7 +108,7 @@ jobs:
             ~/.config/blender
             ~/.cache/psxmatch-cc0
             ~/.cache/psxmatch-rocketbox
-          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v34
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
 
       - name: Install Blender & Encode Tools
         run: |

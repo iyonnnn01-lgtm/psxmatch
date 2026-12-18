@@ -7,13 +7,12 @@
 # Writes mix.wav + stem_voice/music/sfx.wav (at mix gain, pre-limiter), cues.md (every SFX event, music map,
 # loudness report). Every sound / music chunk is cached in _cache/ (a rerun after a small change renders only what changed).
 import os
-import sys
 import time
 import json
 import subprocess
 import numpy as np
 from scipy import ndimage, signal
-from dsp import (SR, ns, st, dbg, read_wav, write_wav, integrated, momentary, momentary_max, short_term, lra, true_peak, fades)
+from dsp import (SR, ns, st, dbg, read_wav, write_wav, integrated, momentary, short_term, lra, true_peak, fades)
 import timeline as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))

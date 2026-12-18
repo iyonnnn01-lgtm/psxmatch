@@ -1,14 +1,14 @@
 """Iconic Hybrid Early-2000s / Indie 3D Props (LED Billboard, Money Mound, X-Ray Skeleton, Subsurface Strata)."""
 
 import math
-from typing import Tuple, List, Optional
+from typing import Tuple, List
 
 try:
     import bpy
 except ImportError:
     bpy = None
 
-from .materials_hybrid import mat_solid, mat_photo_bilinear, mat_pixel_closest, hex_to_rgb
+from .materials_hybrid import mat_solid, mat_photo_bilinear, mat_pixel_closest
 from .lighting_volumetric import spawn_glow_halo
 
 GLYPH_5X7 = {
@@ -246,3 +246,143 @@ def spawn_retro_rain(
             d.keyframe_insert(data_path="location", frame=f)
         drops.append(d)
     return drops
+
+
+def spawn_grass_patch(
+    name: str = "PSX_Grass",
+    center: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    count: int = 24,
+    radius: float = 4.5,
+    blade_hex: str = "#5e7a34",
+) -> List:
+    """Tier-3 crossed alpha-card pixel grass tufts scattered on Tier-1 dirt ground (matches 00:00 ground look)."""
+    if bpy is None:
+        return []
+    s = 24
+    img = bpy.data.images.get(f"TEX_GRASS_{blade_hex}")
+    if img is None:
+        img = bpy.data.images.new(f"TEX_GRASS_{blade_hex}", width=s, height=s, alpha=True)
+        buf = [0.0] * (s * s * 4)
+        cr, cg, cb = [int(blade_hex.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+        blades = [(4, 12), (7, 17), (10, 20), (13, 18), (16, 15), (19, 11)]
+        for bx, bh in blades:
+            for y in range(bh):
+                tip_shift = (y // 5) * (1 if bx > s // 2 else -1)
+                for dx in (0, 1):
+                    px = min(s - 1, max(0, bx + tip_shift + dx))
+                    shade = 0.72 + 0.35 * (y / float(max(1, bh)))
+                    i = (y * s + px) * 4
+                    buf[i], buf[i+1], buf[i+2], buf[i+3] = min(1.0, cr * shade), min(1.0, cg * shade), min(1.0, cb * shade), 1.0
+        img.pixels.foreach_set(buf)
+        img.pack()
+
+    mat = mat_pixel_closest(f"MAT_{name}", img, unlit=False, alpha_clip=True)
+    tufts = []
+    for i in range(count):
+        ang = i * 2.39996
+        r = radius * math.sqrt((i + 0.5) / float(count))
+        x = center[0] + math.cos(ang) * r
+        y = center[1] + math.sin(ang) * r
+        for rot_z in (0.0, math.radians(90)):
+            bpy.ops.mesh.primitive_plane_add(size=0.45, location=(x, y, center[2] + 0.21), rotation=(math.radians(90), 0.0, ang + rot_z))
+            p = bpy.context.active_object
+            p.name = f"{name}_{i:02d}_{int(rot_z)}"
+            p.data.materials.append(mat)
+            if hasattr(p, "visible_shadow"):
+                p.visible_shadow = False
+            tufts.append(p)
+    return tufts
+
+
+def spawn_pixel_sign(
+    name: str,
+    title: str,
+    subtitle: str = "",
+    location: Tuple[float, float, float] = (0.0, 0.0, 1.5),
+    rotation_deg: Tuple[float, float, float] = (90.0, 0.0, 0.0),
+    size_wh: Tuple[float, float] = (1.6, 0.8),
+    bg_hex: str = "#f2ede2",
+    fg_hex: str = "#161820",
+    border_hex: str = "#222630",
+    emissive_strength: float = 0.0,
+):
+    """Tier-3 crisp `Closest` pixel sign, license plate (`NOT ME`), WANTED poster, or envelope label (`JOHN SMITH`)."""
+    if bpy is None:
+        return None
+    w, h = 96, max(32, int(96 * (size_wh[1] / max(0.1, size_wh[0]))))
+    img = bpy.data.images.new(f"SIGN_{name}", width=w, height=h, alpha=True)
+    buf = [0.0] * (w * h * 4)
+    c_bg = [int(bg_hex.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+    c_fg = [int(fg_hex.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+    c_bd = [int(border_hex.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+
+    for y in range(h):
+        for x in range(w):
+            is_bd = (x < 2 or x >= w - 2 or y < 2 or y >= h - 2)
+            c = c_bd if is_bd else c_bg
+            i = (y * w + x) * 4
+            buf[i], buf[i+1], buf[i+2], buf[i+3] = c[0], c[1], c[2], 1.0
+
+    def draw_text(txt: str, y_top: int, scale: int = 1):
+        up = txt.upper()
+        tw = max(1, len(up) * 6 - 1) * scale
+        x0 = max(3, (w - tw) // 2)
+        for idx, ch in enumerate(up):
+            pat = GLYPH_5X7.get(ch, GLYPH_5X7[" "])
+            for r, row in enumerate(pat):
+                for ci, bit in enumerate(row):
+                    if bit != "1":
+                        continue
+                    for dy in range(scale):
+                        for dx in range(scale):
+                            px = x0 + (idx * 6 + ci) * scale + dx
+                            py = h - 1 - (y_top + r * scale + dy)
+                            if 0 <= px < w and 0 <= py < h:
+                                i = (py * w + px) * 4
+                                buf[i], buf[i+1], buf[i+2], buf[i+3] = c_fg[0], c_fg[1], c_fg[2], 1.0
+
+    sc_t = 2 if len(title) * 12 <= w - 8 and h >= 28 else 1
+    draw_text(title, (h // 2 - 7) if not subtitle else max(5, h // 4 - 4), scale=sc_t)
+    if subtitle:
+        draw_text(subtitle, min(h - 10, (h * 2) // 3 - 3), scale=1)
+
+    img.pixels.foreach_set(buf)
+    img.pack()
+
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=location, rotation=tuple(math.radians(a) for a in rotation_deg))
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = (size_wh[0], size_wh[1], 1.0)
+    o.data.materials.append(mat_pixel_closest(f"MAT_{name}", img, unlit=(emissive_strength > 0), emissive_strength=emissive_strength))
+    return o
+
+
+def spawn_phone_screen(
+    name: str = "HeroPhone",
+    label: str = "DAY FIVE",
+    location: Tuple[float, float, float] = (0.0, 0.0, 1.2),
+    rotation_deg: Tuple[float, float, float] = (80.0, 0.0, 0.0),
+    scale: float = 1.0,
+):
+    """3D low-poly smartphone with glowing dark-blue pixel rain screen & pixel status text (matches 01:35 beat)."""
+    if bpy is None:
+        return None
+    root = bpy.data.objects.new(name, None)
+    root.location = location
+    root.rotation_euler = tuple(math.radians(a) for a in rotation_deg)
+    root.scale = (scale, scale, scale)
+    bpy.context.scene.collection.objects.link(root)
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0))
+    body = bpy.context.active_object; body.scale = (0.14, 0.28, 0.016)
+    body.data.materials.append(mat_solid(f"MAT_{name}_Body", "#181b22", roughness=0.45))
+    body.parent = root
+
+    scr = spawn_pixel_sign(
+        f"{name}_Screen", title=label, subtitle="LIVE FEED",
+        location=(0.0, 0.0, 0.009), rotation_deg=(0.0, 0.0, 0.0),
+        size_wh=(0.125, 0.25), bg_hex="#13294b", fg_hex="#ffdd55", border_hex="#2f70a8",
+        emissive_strength=1.7,
+    )
+    scr.parent = root
+    return root
