@@ -95,3 +95,24 @@ jobs:
             ~/.cache/psxmatch-cc0
             ~/.cache/psxmatch-rocketbox
           key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
+
+  # Proves the point of this workflow: on a FRESH runner the install scripts take Blender + MPFB from the
+  # release above and never contact blender.org / extensions.blender.org.
+  restore-check:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exactly like render.yml does (no cache, no upstream)
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          bash ci/install_blender.sh 2>&1 | tee install.log
+          bash ci/install_mpfb.sh 2>&1 | tee -a install.log
+          echo "restore took $(( $(date +%s) - start )) s"
+          grep -q "Blender from engine release" install.log || { echo "::error::Blender did not come from the engine release"; exit 1; }
+          grep -q "Restored MPFB2 + CC0 packs from the engine release" install.log || { echo "::error::MPFB did not come from the engine release"; exit 1; }
+          ! grep -q "download.blender.org\|Installing official CC0 MPFB2" install.log || { echo "::error::upstream was contacted"; exit 1; }
+          blender -b --python-expr "import bpy; print('bpy', bpy.app.version_string)" | grep -E '^bpy [45]\.'
+
