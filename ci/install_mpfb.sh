@@ -41,10 +41,11 @@ fi
 
 # 1. Install official MPFB2 extension from extensions.blender.org.
 #    The remote repo "blender_org" is built into Blender, so no repo-add is needed: sync, then install.
+#    Blender blocks network access by default: --online-mode is required in background mode.
 #    (The old `repo-add --enable <url>` call was invalid, failed silently, and MPFB never got installed.)
 if ! find "$HOME/.config/blender" -maxdepth 6 -type d -name "mpfb" 2>/dev/null | grep -q "mpfb"; then
   echo "[mpfb] Installing official CC0 MPFB2 extension..."
-  ext() { blender --background --command extension "$@" 2>&1 | tail -n 12; return "${PIPESTATUS[0]}"; }
+  ext() { blender --background --online-mode --command extension "$@" 2>&1 | tail -n 12; return "${PIPESTATUS[0]}"; }
   ext sync || true
   ext install --sync --enable blender_org:mpfb \
     || ext install --sync --enable mpfb \
