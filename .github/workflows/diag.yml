@@ -1,0 +1,20 @@
+name: diag
+on:
+  push:
+    branches: ["proj-diag"]
+jobs:
+  d:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          set +e
+          enc() { sed ':a;N;$!ba;s/\n/%0A/g'; }
+          sudo apt-get update -qq >/dev/null 2>&1
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip >/dev/null 2>&1
+          bash ci/install_blender.sh >/tmp/ib.log 2>&1; echo "install rc=$?"
+          rm -rf stills
+          blender --background --python engine_bpy/render_worker.py -- --project . --mode castsheet --out stills --samples 8 > /tmp/bl.log 2>&1; rc=$?
+          echo "::error title=castsheet rc=$rc::$(grep -v '^$' /tmp/bl.log | tail -n 28 | tail -c 2200 | enc)"
+          ls stills 2>&1 | head -3 | enc | xargs -I{} echo "::notice title=stills::{}"
