@@ -49,9 +49,9 @@ jobs:
       - name: Diagnostics - Blender extension CLI and what MPFB left on disk
         if: always()
         run: |
-          for c in "" "install" "repo-add" "repo-list" "sync"; do echo "=== extension $c --help"; blender -b --command extension $c --help 2>&1 | head -40 || true; done
-          echo "=== repo-list"; blender -b --command extension repo-list 2>&1 | head -20 || true
-          echo "=== config tree"; find "$HOME/.config/blender" -maxdepth 6 2>/dev/null | head -60 || true
+          echo "=== extension list"; blender -b --command extension list 2>&1 | head -20 || true
+          echo "=== config tree"; find "$HOME/.config/blender" -maxdepth 7 -type d 2>/dev/null | head -60 || true
+          echo "=== packs"; find "$HOME/.config/blender" -name ".cc0_packs_v33_ready" 2>/dev/null || true
 
       - name: Verify the engine really works (fail loudly, never publish a broken bundle)
         run: |

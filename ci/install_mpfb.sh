@@ -39,15 +39,16 @@ if ! mpfb_ready && [ "${PSX_ENGINE_SOURCE:-}" != "upstream" ] && [ -n "${PSX_ENG
   rm -f "$MPFB_TGZ"
 fi
 
-# 1. Install official MPFB2 extension from extensions.blender.org
-if ! find "$HOME/.config/blender" -maxdepth 5 -type d -name "mpfb" 2>/dev/null | grep -q "mpfb"; then
+# 1. Install official MPFB2 extension from extensions.blender.org.
+#    The remote repo "blender_org" is built into Blender, so no repo-add is needed: sync, then install.
+#    (The old `repo-add --enable <url>` call was invalid, failed silently, and MPFB never got installed.)
+if ! find "$HOME/.config/blender" -maxdepth 6 -type d -name "mpfb" 2>/dev/null | grep -q "mpfb"; then
   echo "[mpfb] Installing official CC0 MPFB2 extension..."
-  blender --background --command extension repo-add \
-    --name extensions_blender_org \
-    https://extensions.blender.org/api/v1/extensions/ \
-    --enable >/dev/null 2>&1 || true
-  blender --background --command extension repo-sync --repo extensions_blender_org >/dev/null 2>&1 || true
-  blender --background --command extension install mpfb --repo extensions_blender_org --enable >/dev/null 2>&1 || true
+  ext() { blender --background --command extension "$@" 2>&1 | tail -n 12; return "${PIPESTATUS[0]}"; }
+  ext sync || true
+  ext install --sync --enable blender_org:mpfb \
+    || ext install --sync --enable mpfb \
+    || echo "[mpfb] WARNING: extension install failed (output above)."
 else
   echo "[mpfb] Using cached MPFB2 Blender extension."
 fi
