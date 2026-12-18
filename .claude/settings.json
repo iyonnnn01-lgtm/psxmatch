@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f audit_episode.py ] && [ -d src ]; then python3 audit_episode.py . || true; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
