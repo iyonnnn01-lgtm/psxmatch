@@ -14,5 +14,7 @@ jobs:
           sudo apt-get update -qq >/dev/null 2>&1
           sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip >/dev/null 2>&1
           bash ci/install_blender.sh >/tmp/ib.log 2>&1; irc=$?
-          blender --background --python-exit-code 1 --python diag_probe.py > /tmp/bl.log 2>&1; rc=$?
-          echo "::error title=probe irc=$irc rc=$rc::ls=$(ls diag_probe.py 2>&1) | $(grep -v '^$' /tmp/bl.log | tail -n 40 | tail -c 3600 | enc) | IB: $(tail -n 3 /tmp/ib.log | enc)"
+          rm -rf stills; blender --background --python-exit-code 1 --python engine_bpy/render_worker.py -- --project . --mode castsheet --out stills --samples 8 > /tmp/c.log 2>&1; rc1=$?
+          echo "::error title=castsheet irc=$irc rc=$rc1 files=$(ls stills 2>&1 | tr '\n' ' ')::$(grep -v '^$' /tmp/c.log | tail -n 30 | tail -c 2600 | enc)"
+          rm -rf st2; blender --background --python-exit-code 1 --python engine_bpy/render_worker.py -- --project . --mode story --out st2 --frames 0 --samples 8 > /tmp/s.log 2>&1; rc2=$?
+          echo "::error title=story-still rc=$rc2 files=$(ls st2 2>&1 | tr '\n' ' ')::$(grep -v '^$' /tmp/s.log | tail -n 30 | tail -c 2600 | enc)"
