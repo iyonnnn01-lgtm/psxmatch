@@ -60,9 +60,13 @@ def _build_procedural_image(name: str, style: str, base_hex: str, size: int = 12
             r, g, b, a = br, bg, bb, 1.0
             n = (rnd() - 0.5) * 0.14
             if style == "wood":
-                grain = math.sin(y * 0.45 + math.sin(x * 0.08) * 1.8) * 0.08
-                plank = -0.18 if (y % max(8, size // 4) == 0) else 0.0
-                r, g, b = br + grain + plank + n * 0.5, bg + grain + plank + n * 0.5, bb + grain * 0.7 + plank
+                plank_h = max(8, size // 8)
+                row = y // plank_h
+                joint = ((x + row * 97) % (size // 2)) < 2          # staggered end joints
+                tone = ((row * 37) % 11) / 11.0 * 0.07 - 0.035      # per-plank colour variation
+                grain = math.sin(y * 2.3 + math.sin(x * 0.035 + row) * 1.4) * 0.028 + n * 0.25
+                seam = -0.20 if (y % plank_h in (0, 1)) or joint else 0.0
+                r, g, b = br + tone + grain + seam, bg + tone * 0.9 + grain + seam, bb + tone * 0.7 + grain * 0.8 + seam
             elif style == "brick":
                 row_h = max(8, size // 8)
                 col_w = max(16, size // 4)

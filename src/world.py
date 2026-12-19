@@ -12,7 +12,7 @@ from src.cast import build_cast
 
 def build_world(project_dir: Path, story) -> dict:
     dna = load_dna(project_dir)
-    apply_psx_mood("stormy_dusk", enable_world_haze=False)
+    apply_psx_mood("suburb_noon", enable_world_haze=False)
     cast = build_cast(project_dir)
 
     office = build_room_shell("Office", size_xyz=(7.0, 6.0, 3.2), location=(0, 0, 0))
@@ -21,6 +21,13 @@ def build_world(project_dir: Path, story) -> dict:
     phone = spawn_phone_screen(label="DAY FIVE", location=(0.0, -0.3, 1.2))
 
     street_objs = []
+    from engine_bpy.materials_hybrid import mat_photo_bilinear
+    bpy.ops.mesh.primitive_plane_add(size=80.0, location=(30.0, 0.0, 0.0))
+    ground = bpy.context.active_object; ground.name = "STREET_Ground"
+    ground.data.materials.append(mat_photo_bilinear("MAT_Street_Ground", style="dirt", base_hex="#5d7a3f", tile=(40.0, 40.0), roughness=0.9))
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(30.0, 0.0, 0.004))
+    road = bpy.context.active_object; road.name = "STREET_Road"; road.scale = (80.0, 6.0, 1.0)
+    road.data.materials.append(mat_photo_bilinear("MAT_Street_Road", style="tile", base_hex="#3b3d42", tile=(60.0, 3.0), roughness=0.85))
     street_objs.append(spawn_grass_patch(center=(30.0, 0.0, 0.0), count=40, radius=5.0))
     street_objs.append(spawn_police_car(location=(30.0, 1.5, 0.0), rotation_z_deg=30))
     street_objs.append(spawn_money_mound(location=(33.0, 4.0, 0.0), radius=1.2, height=1.2))

@@ -98,11 +98,24 @@ def main() -> int:
             # Do NOT move/rotate the armature: the body mesh is parented with a parent-inverse + Armature
             # modifier, so transforming the armature after build double-transforms the skin (torso/head detach).
             # Orbit the camera around the character's build location instead.
-            base = arm.matrix_world.translation.copy()
-            tgt.location = (base.x, base.y, base.z + 1.05)
+            # Frame from the real mesh bounds (the armature origin is not always at the feet).
+            from mathutils import Vector
+            bpy.context.view_layer.update()
+            pts = [o.matrix_world @ Vector(c) for o in rig.get("parts", []) if o.type == "MESH" for c in o.bound_box]
+            if pts:
+                z_lo = min(p.z for p in pts); z_hi = max(p.z for p in pts)
+                cx = (min(p.x for p in pts) + max(p.x for p in pts)) / 2.0
+                cy = (min(p.y for p in pts) + max(p.y for p in pts)) / 2.0
+                from mathutils import Vector as _V
+                base = _V((cx, cy, z_lo))
+                h_char = max(1.0, z_hi - z_lo)
+            else:
+                base = arm.matrix_world.translation.copy(); h_char = 1.76
+            dist = max(3.2, h_char * 1.9)
+            tgt.location = (base.x, base.y, base.z + h_char * 0.5)
             for yaw in (0.0, 38.0):
                 a = yaw * 3.14159265 / 180.0
-                cam.location = (base.x + 3.2 * math.sin(a), base.y - 3.2 * math.cos(a), base.z + 1.15)
+                cam.location = (base.x + dist * math.sin(a), base.y - dist * math.cos(a), base.z + h_char * 0.55)
                 scene.frame_set(1)
                 scene.render.filepath = str(out_dir / f"f{idx:04d}.jpg")
                 bpy.ops.render.render(write_still=True)
