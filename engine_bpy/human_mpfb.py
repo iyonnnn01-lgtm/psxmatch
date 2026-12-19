@@ -510,10 +510,10 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
     # Importers add custom bone-shape helpers (e.g. "Icosphere") that are not part of the character: drop them,
     # otherwise they inflate the bounding box (and falsely trip the chibi check / height normalisation).
     meshes = [o for o in all_meshes if o.vertex_groups or any(m.type == "ARMATURE" for m in o.modifiers)] or all_meshes
-    for o in all_meshes:
-        if o not in meshes:
-            bpy.data.objects.remove(o, do_unlink=True)
-    imported = [o for o in imported if o.name in bpy.data.objects]
+    removed = [o for o in all_meshes if o not in meshes]
+    imported = [o for o in imported if o not in removed]
+    for o in removed:
+        bpy.data.objects.remove(o, do_unlink=True)
     bpy.context.view_layer.update()
 
     trusted_rig = arm_obj is not None and any(b.startswith("Bip01") for b in arm_obj.data.bones.keys())
@@ -711,12 +711,9 @@ def _try_dress_mpfb_mhclo(basemesh, spec: HumanSpec, mpfb_api: dict) -> List:
         except Exception:
             return None
         paths = [str(k) for k in (assets.keys() if isinstance(assets, dict) else assets)]
-        for pth in paths:
-            if ".user" in pth:
-                continue
-            if Path(pth).stem == stem:
-                return pth
-        return None
+        hits = [pth for pth in paths if Path(pth).stem == stem]
+        hits.sort(key=lambda q: (".user" in q, q))  # prefer the primary data dir, accept the .user mirror
+        return hits[0] if hits else None
 
     def add(section: str, stem: str, kind: str, tint: Optional[str] = None, strength: float = 0.0):
         pth = find_asset(section, stem)

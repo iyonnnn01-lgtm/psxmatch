@@ -30,7 +30,7 @@ class RenderProfile:
     seed: int = 202635
     view_transform: str = "AgX"        # Filmic-style tone mapping: natural highlight roll-off, realistic skin & light falloff
     look: str = "None"
-    exposure: float = 0.35
+    exposure: float = -0.1
     enable_bloom_glow: bool = True
     bloom_threshold: float = 1.25
     bloom_mix: float = -0.72     # Subtle lens glow on emissives only

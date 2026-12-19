@@ -359,7 +359,7 @@ def hybridize_imported_glb(
                 bsdf.inputs["Roughness"].default_value = 0.90
                 bsdf.inputs["Metallic"].default_value = 0.0
                 if "Specular IOR Level" in bsdf.inputs:
-                    bsdf.inputs["Specular IOR Level"].default_value = 0.45 if roughness < 0.6 else 0.25
+                    bsdf.inputs["Specular IOR Level"].default_value = 0.18
                 # Unlink heavy PBR normal/roughness/metallic maps
                 for sock_name in ("Normal", "Roughness", "Metallic"):
                     if sock_name in bsdf.inputs:
