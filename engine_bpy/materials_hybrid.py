@@ -360,10 +360,11 @@ def hybridize_imported_glb(
                 bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
                 if bsdf is None:
                     continue
-                bsdf.inputs["Roughness"].default_value = 0.90
+                # Satin paint-like finish instead of fully matte chalk
+                bsdf.inputs["Roughness"].default_value = 0.55 if tier == "solid" else 0.80
                 bsdf.inputs["Metallic"].default_value = 0.0
                 if "Specular IOR Level" in bsdf.inputs:
-                    bsdf.inputs["Specular IOR Level"].default_value = 0.18
+                    bsdf.inputs["Specular IOR Level"].default_value = 0.4
                 # Unlink heavy PBR normal/roughness/metallic maps
                 for sock_name in ("Normal", "Roughness", "Metallic"):
                     if sock_name in bsdf.inputs:
@@ -372,11 +373,9 @@ def hybridize_imported_glb(
                 # Set image texture interpolation per tier
                 for node in nt.nodes:
                     if node.type == "TEX_IMAGE":
-                        if tier == "solid":
-                            for lk in list(bsdf.inputs["Base Color"].links):
-                                nt.links.remove(lk)
-                        else:
-                            node.interpolation = "Closest" if tier == "pixel" else "Linear"
+                        # Keep the colour texture in every tier (unlinking it turned
+                        # colormap-based CC0 models such as cars plain white).
+                        node.interpolation = "Closest" if tier in ("pixel", "solid") else "Cubic"
 
     bpy.context.view_layer.update()
 

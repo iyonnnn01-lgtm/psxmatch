@@ -72,17 +72,17 @@ def apply_psx_mood(mood_key: str = "stormy_dusk", enable_world_haze: bool = Fals
 
     # Stretched bilinear Early-2000s clouds
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (2.6, 5.2, 1.0)
+    mp.inputs["Scale"].default_value = (3.0, 3.0, 9.0)  # squash clouds into horizontal banks (no vertical streaks)
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 3.2
+    noise.inputs["Scale"].default_value = 2.2
     noise.inputs["Detail"].default_value = 5.0
     noise.inputs["Roughness"].default_value = 0.62
 
     cloud_ramp = nt.nodes.new("ShaderNodeValToRGB")
-    cloud_ramp.color_ramp.elements[0].position = 0.40
+    cloud_ramp.color_ramp.elements[0].position = 0.46
     cloud_ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
-    cloud_ramp.color_ramp.elements[1].position = 0.78
-    cloud_ramp.color_ramp.elements[1].color = (0.85, 0.85, 0.85, 1.0)
+    cloud_ramp.color_ramp.elements[1].position = 0.82
+    cloud_ramp.color_ramp.elements[1].color = (0.75, 0.75, 0.75, 1.0)
 
     mix_sky = nt.nodes.new("ShaderNodeMix")
     mix_sky.data_type = "RGBA"
