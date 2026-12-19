@@ -61,9 +61,8 @@ jobs:
 
           rm -rf stills anim_frames
           if [ "$TASK" = "diag" ]; then
-            blender --background --python diag_mpfb.py 2>&1 | grep -E "DIAG|Error|Traceback" | head -400 | tee fill_report.txt || true
-            ls -la props/characters 2>&1 | tee -a fill_report.txt || true
-            python3 -c "from PIL import Image; Image.new('RGB',(8,8)).save('sheet.jpg')"
+            blender --background --python diag_gallery.py 2>&1 | grep -E "GALLERY|Error|Traceback" | head -200 | tee fill_report.txt || true
+            python3 gallery_sheet.py
           elif [ "$TASK" = "castsheet" ]; then
             blender --background --python engine_bpy/render_worker.py -- \
               --project . --mode castsheet --out stills --samples "$SAMPLES"
