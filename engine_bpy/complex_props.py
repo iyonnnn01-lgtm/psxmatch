@@ -18,6 +18,7 @@ except ImportError:
 from .compat import set_shade_smooth
 from .materials_hybrid import mat_solid, mat_photo_bilinear, mat_pixel_closest, hybridize_imported_glb
 from .lighting_volumetric import spawn_light_cone, spawn_glow_halo
+from .world_realism import build_realistic_sedan, polish_object
 
 
 def _find_glb(project_dir: Optional[Path], *candidates: str) -> Optional[Path]:
@@ -80,6 +81,8 @@ def spawn_car_engine_4cyl(
         o.scale = scl
         o.data.materials.append(mat)
         set_shade_smooth(o, smooth)
+        if not smooth:
+            polish_object(o, 0.01, 2)
         o.parent = root
         (shell_objs if is_shell else internal_objs).append(o)
         return o
@@ -90,14 +93,14 @@ def spawn_car_engine_4cyl(
     mk_mesh(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "OilPanShell", (0.0, 0.0, 0.05), (0.82, 0.38, 0.10), m_dark_steel, is_shell=True)
 
     # 2. Rotating Crankshaft + Flywheel + Overhead Camshaft
-    crank = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.042, depth=0.92, **k), "Crankshaft", (0.0, 0.0, 0.14), (1, 1, 1), m_dark_steel, rot=(0, math.radians(90), 0), smooth=True)
-    flywheel = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.18, depth=0.05, **k), "Flywheel", (0.48, 0.0, 0.14), (1, 1, 1), m_dark_steel, rot=(0, math.radians(90), 0))
-    cam = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.030, depth=0.86, **k), "Camshaft", (0.0, 0.0, 0.54), (1, 1, 1), m_piston, rot=(0, math.radians(90), 0), smooth=True)
+    crank = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.042, depth=0.92, **k), "Crankshaft", (0.0, 0.0, 0.14), (1, 1, 1), m_dark_steel, rot=(0, math.radians(90), 0), smooth=True)
+    flywheel = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.18, depth=0.05, **k), "Flywheel", (0.48, 0.0, 0.14), (1, 1, 1), m_dark_steel, rot=(0, math.radians(90), 0))
+    cam = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.030, depth=0.86, **k), "Camshaft", (0.0, 0.0, 0.54), (1, 1, 1), m_piston, rot=(0, math.radians(90), 0), smooth=True)
 
     # 3. Front Timing Pulleys & Belt (iconic silhouette from the workshop concept render!)
-    pulley_lo = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.11, depth=0.055, **k), "PulleyCrank", (-0.47, 0.0, 0.14), (1, 1, 1), m_dark_steel, rot=(0, math.radians(90), 0))
-    pulley_hi_a = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.095, depth=0.055, **k), "PulleyCamA", (-0.47, -0.09, 0.54), (1, 1, 1), m_piston, rot=(0, math.radians(90), 0))
-    pulley_hi_b = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.095, depth=0.055, **k), "PulleyCamB", (-0.47, 0.09, 0.54), (1, 1, 1), m_piston, rot=(0, math.radians(90), 0))
+    pulley_lo = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.11, depth=0.055, **k), "PulleyCrank", (-0.47, 0.0, 0.14), (1, 1, 1), m_dark_steel, rot=(0, math.radians(90), 0))
+    pulley_hi_a = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.095, depth=0.055, **k), "PulleyCamA", (-0.47, -0.09, 0.54), (1, 1, 1), m_piston, rot=(0, math.radians(90), 0))
+    pulley_hi_b = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.095, depth=0.055, **k), "PulleyCamB", (-0.47, 0.09, 0.54), (1, 1, 1), m_piston, rot=(0, math.radians(90), 0))
     # Timing belt straps
     mk_mesh(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "BeltL", (-0.47, -0.10, 0.34), (0.045, 0.02, 0.42), m_belt, rot=(math.radians(8), 0, 0))
     mk_mesh(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "BeltR", (-0.47, 0.10, 0.34), (0.045, 0.02, 0.42), m_belt, rot=(math.radians(-8), 0, 0))
@@ -108,11 +111,11 @@ def spawn_car_engine_4cyl(
     spark_points = []
     for i, ph in enumerate(phases):
         px = -0.28 + i * 0.185
-        p_obj = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.068, depth=0.10, **k), f"Piston{i+1}", (px, 0.0, 0.32), (1, 1, 1), m_piston, smooth=True)
+        p_obj = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.068, depth=0.10, **k), f"Piston{i+1}", (px, 0.0, 0.32), (1, 1, 1), m_piston, smooth=True)
         r_obj = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), f"Conrod{i+1}", (px, 0.0, 0.22), (0.024, 0.024, 0.18), m_dark_steel)
         s_obj = mk_mesh(lambda **k: bpy.ops.mesh.primitive_cube_add(size=0.085, **k), f"Combust{i+1}", (px, 0.0, 0.44), (1, 1, 1), m_spark)
         # Side exhaust runner pipe
-        mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.028, depth=0.22, **k), f"Exhaust{i+1}", (px, 0.24, 0.48), (1, 1, 1), m_exhaust, rot=(math.radians(72), 0, 0), smooth=True)
+        mk_mesh(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.028, depth=0.22, **k), f"Exhaust{i+1}", (px, 0.24, 0.48), (1, 1, 1), m_exhaust, rot=(math.radians(72), 0, 0), smooth=True)
         pistons.append((p_obj, ph, px))
         rods.append((r_obj, ph, px))
         sparks.append((s_obj, ph))
@@ -150,12 +153,16 @@ def spawn_police_car(
     frame_end: int = 180,
     project_dir: Optional[Path] = None,
     camera_obj=None,
+    prefer_glb: bool = False,
 ) -> dict:
-    """Load CC0 police_car.glb if downloaded, else build a multi-part low-poly police cruiser with flashing sirens."""
+    """Realistic procedural police sedan (clear-coat two-tone paint, tinted glass, wheels, light bar) with flashing sirens.
+
+    The low-poly CC0 `police_car.glb` (Kenney) clashes with the photo-faced Rocketbox/MPFB characters, so it is only
+    used when `prefer_glb=True`."""
     if bpy is None:
         raise RuntimeError("spawn_police_car must run inside Blender.")
 
-    glb = _find_glb(project_dir, "police_car", "police")
+    glb = _find_glb(project_dir, "police_car", "police") if prefer_glb else None
     if glb:
         root = hybridize_imported_glb(str(glb), name_prefix=name, tier="solid", target_height=1.55 * scale, location=location, rotation_z_deg=rotation_z_deg, smooth_shading=False, missing_tex_colors=("#eef1f6", "#1b1f29"))
         halo_r = spawn_glow_halo(f"{name}_SirenR", location=(location[0] - 0.35, location[1], location[2] + 1.62 * scale), color_hex="#ff2a2a", size=0.85, strength=3.0, camera_obj=camera_obj)
@@ -167,39 +174,9 @@ def spawn_police_car(
         root.scale = (scale, scale, scale)
         bpy.context.scene.collection.objects.link(root)
 
-        m_body = mat_solid(f"MAT_{name}_Body", "#1d222e", roughness=0.55)
-        m_doors = mat_solid(f"MAT_{name}_Doors", "#eef1f6", roughness=0.60)
-        m_glass = mat_solid(f"MAT_{name}_Glass", "#3b526b", roughness=0.22)
-        m_tire = mat_solid(f"MAT_{name}_Tire", "#14161a", roughness=0.90)
-        m_rim = mat_solid(f"MAT_{name}_Rim", "#b8c0cc", roughness=0.40)
-        m_head = mat_solid(f"MAT_{name}_Head", "#fff2cc", unlit=True, emissive_hex="#fff2cc", emissive_strength=2.8)
-        m_red = mat_solid(f"MAT_{name}_Red", "#ff2a2a", unlit=True, emissive_hex="#ff2a2a", emissive_strength=3.5)
-        m_blue = mat_solid(f"MAT_{name}_Blue", "#2a8cff", unlit=True, emissive_hex="#2a8cff", emissive_strength=3.5)
-
-        def part(fn, pname, loc, scl, mat, rot=(0, 0, 0)):
-            fn(location=loc, rotation=rot)
-            o = bpy.context.active_object; o.name = f"{name}_{pname}"; o.scale = scl; o.data.materials.append(mat); o.parent = root
-            return o
-
-        # Multi-part sedan chassis (hood, white mid-body, trunk, tapered cabin, bumpers)
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "LowerBody", (0, 0, 0.52), (1.82, 4.35, 0.56), m_body)
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "DoorBand", (0, 0.05, 0.54), (1.85, 1.85, 0.52), m_doors)
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "Cabin", (0, 0.15, 1.04), (1.58, 2.05, 0.54), m_doors)
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "Windshield", (0, -0.82, 1.02), (1.52, 0.12, 0.48), m_glass, rot=(math.radians(-26), 0, 0))
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "SideGlass", (0, 0.15, 1.04), (1.60, 1.72, 0.36), m_glass)
-        # Headlights
-        for sx in (-0.64, 0.64):
-            part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), f"HeadL_{sx}", (sx, -2.18, 0.58), (0.34, 0.06, 0.16), m_head)
-        # 4 wheels
-        for sx in (-0.90, 0.90):
-            for sy in (-1.32, 1.32):
-                part(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.34, depth=0.22, **k), f"Tire_{sx}_{sy}", (sx, sy, 0.34), (1, 1, 1), m_tire, rot=(0, math.radians(90), 0))
-                part(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.18, depth=0.24, **k), f"Rim_{sx}_{sy}", (sx, sy, 0.34), (1, 1, 1), m_rim, rot=(0, math.radians(90), 0))
-        # Roof lightbar
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "BarR", (-0.32, 0.05, 1.38), (0.48, 0.22, 0.14), m_red)
-        part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "BarB", (0.32, 0.05, 1.38), (0.48, 0.22, 0.14), m_blue)
-        halo_r = spawn_glow_halo(f"{name}_SirenR", location=(-0.32, 0.05, 1.44), color_hex="#ff2a2a", size=0.9, strength=3.0, camera_obj=camera_obj)
-        halo_b = spawn_glow_halo(f"{name}_SirenB", location=(0.32, 0.05, 1.44), color_hex="#2a8cff", size=0.9, strength=3.0, camera_obj=camera_obj)
+        _objs, bar_z = build_realistic_sedan(root, name=name)
+        halo_r = spawn_glow_halo(f"{name}_SirenR", location=(-0.30, 0.35, bar_z + 0.05), color_hex="#ff2a2a", size=0.9, strength=3.0, camera_obj=camera_obj)
+        halo_b = spawn_glow_halo(f"{name}_SirenB", location=(0.30, 0.35, bar_z + 0.05), color_hex="#2a8cff", size=0.9, strength=3.0, camera_obj=camera_obj)
         halo_r.parent = root; halo_b.parent = root
 
     # Alternate red/blue siren flash every 6 frames!
@@ -247,18 +224,19 @@ def spawn_helicopter(
         def part(fn, pname, loc, scl, mat, rot=(0, 0, 0)):
             fn(location=loc, rotation=rot)
             o = bpy.context.active_object; o.name = f"{name}_{pname}"; o.scale = scl; o.data.materials.append(mat); o.parent = root
+            polish_object(o, 0.012, 2)
             return o
 
         # Fuselage + cockpit + tail boom + fin + skids
-        part(lambda **k: bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0, **k), "Fuselage", (0, 0, 0), (0.85, 1.65, 0.78), m_hull)
-        part(lambda **k: bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.95, **k), "Canopy", (0, -0.58, 0.08), (0.76, 0.92, 0.62), m_glass)
-        part(lambda **k: bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.35, radius2=0.12, depth=3.2, **k), "TailBoom", (0, 2.4, 0.12), (1, 1, 1), m_hull, rot=(math.radians(-90), 0, 0))
+        part(lambda **k: bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1.0, **k), "Fuselage", (0, 0, 0), (0.85, 1.65, 0.78), m_hull)
+        part(lambda **k: bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=0.95, **k), "Canopy", (0, -0.58, 0.08), (0.76, 0.92, 0.62), m_glass)
+        part(lambda **k: bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.35, radius2=0.12, depth=3.2, **k), "TailBoom", (0, 2.4, 0.12), (1, 1, 1), m_hull, rot=(math.radians(-90), 0, 0))
         part(lambda **k: bpy.ops.mesh.primitive_cube_add(size=1.0, **k), "TailFin", (0, 3.85, 0.45), (0.08, 0.55, 0.95), m_hull)
-        part(lambda **k: bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.16, **k), "SearchLamp", (0, -1.25, -0.45), (1, 1, 1), m_lamp)
+        part(lambda **k: bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=0.16, **k), "SearchLamp", (0, -1.25, -0.45), (1, 1, 1), m_lamp)
         for sx in (-0.68, 0.68):
-            part(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.045, depth=2.6, **k), f"Skid_{sx}", (sx, -0.1, -0.95), (1, 1, 1), m_metal, rot=(math.radians(90), 0, 0))
+            part(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.045, depth=2.6, **k), f"Skid_{sx}", (sx, -0.1, -0.95), (1, 1, 1), m_metal, rot=(math.radians(90), 0, 0))
             for sy in (-0.55, 0.45):
-                part(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.035, depth=0.55, **k), f"Strut_{sx}_{sy}", (sx * 0.85, sy, -0.70), (1, 1, 1), m_metal)
+                part(lambda **k: bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.035, depth=0.55, **k), f"Strut_{sx}_{sy}", (sx * 0.85, sy, -0.70), (1, 1, 1), m_metal)
 
         # Spinning main rotor hub + 4 blades
         rotor_main = bpy.data.objects.new(f"{name}_MainRotor", None)
@@ -266,7 +244,7 @@ def spawn_helicopter(
         bpy.context.scene.collection.objects.link(rotor_main)
         for ang_deg in (0, 90):
             bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, 0), rotation=(0, 0, math.radians(ang_deg)))
-            bl = bpy.context.active_object; bl.scale = (5.4, 0.16, 0.03); bl.data.materials.append(m_metal); bl.parent = rotor_main
+            bl = bpy.context.active_object; bl.scale = (5.4, 0.16, 0.03); bl.data.materials.append(m_metal); polish_object(bl, 0.006, 2); bl.parent = rotor_main
 
         for f in range(frame_start, frame_end + 1, 2):
             rotor_main.rotation_euler.z = (f - frame_start) * 1.15
@@ -300,33 +278,41 @@ def spawn_money_mound(
     root.location = location
     bpy.context.scene.collection.objects.link(root)
 
-    # Build crisp 64x32 Closest dollar-bill pixel texture
-    w, h = 64, 32
+    # Soft-filtered dollar-bill texture (256x128): engraved border, oval portrait, paper strap
+    w, h = 256, 128
     img = bpy.data.images.new(f"TEX_DOLLAR_{name}", width=w, height=h, alpha=True)
     buf = [0.0] * (w * h * 4)
     for y in range(h):
         for x in range(w):
-            border = (x < 3 or x >= w - 3 or y < 3 or y >= h - 3)
-            band = (w // 2 - 4 <= x <= w // 2 + 4)
-            oval = ((x - w / 2) ** 2 / 75.0 + (y - h / 2) ** 2 / 42.0) < 1.0
+            border = (x < 10 or x >= w - 10 or y < 10 or y >= h - 10)
+            inner = (x < 18 or x >= w - 18 or y < 18 or y >= h - 18)
+            band = (w // 2 - 16 <= x <= w // 2 + 16)
+            oval = ((x - w / 2) ** 2 / 1200.0 + (y - h / 2) ** 2 / 672.0) < 1.0
+            ring = oval and ((x - w / 2) ** 2 / 1200.0 + (y - h / 2) ** 2 / 672.0) > 0.78
+            hatch = ((x + y) // 3) % 2 == 0
             if band:
-                c = (0.86, 0.78, 0.52)  # paper cash strap
+                c = (0.82, 0.74, 0.50)  # paper cash strap
             elif border:
-                c = (0.28, 0.45, 0.26)
+                c = (0.22, 0.38, 0.22)
+            elif inner:
+                c = (0.58, 0.72, 0.52)
+            elif ring:
+                c = (0.30, 0.46, 0.28)
             elif oval:
-                c = (0.48, 0.64, 0.42)
+                c = (0.44, 0.60, 0.40) if hatch else (0.50, 0.66, 0.45)
             else:
-                c = (0.64, 0.78, 0.56)
+                c = (0.62, 0.76, 0.56) if hatch else (0.66, 0.79, 0.59)
             i = (y * w + x) * 4
             buf[i], buf[i+1], buf[i+2], buf[i+3] = c[0], c[1], c[2], 1.0
     img.pixels.foreach_set(buf)
     img.pack()
 
-    m_bill = mat_pixel_closest(f"MAT_{name}_Bill", img, unlit=False)
+    from .world_realism import mat_image_soft
+    m_bill = mat_image_soft(f"MAT_{name}_Bill", img, roughness=0.72)
 
     # Core dome + concentric stacked brick bundles so silhouette has real 3D blocky dollar stacks!
     bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=radius, radius2=radius * 0.25, depth=height, location=(0, 0, height / 2.0))
-    core = bpy.context.active_object; core.name = f"{name}_Core"; core.data.materials.append(m_bill); core.parent = root
+    core = bpy.context.active_object; core.name = f"{name}_Core"; core.data.materials.append(m_bill); core.parent = root; polish_object(core, 0.02, 2)
 
     for ring_i in range(4):
         rz = 0.25 + ring_i * (height * 0.21)
@@ -343,6 +329,7 @@ def spawn_money_mound(
             b.name = f"{name}_Stack_{ring_i}_{j}"
             b.scale = (0.58, 0.28, 0.22)
             b.data.materials.append(m_bill)
+            polish_object(b, 0.012, 2)
             b.parent = root
 
     return root
