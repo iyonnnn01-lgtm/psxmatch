@@ -157,7 +157,7 @@ def spawn_police_car(
 
     glb = _find_glb(project_dir, "police_car", "police")
     if glb:
-        root = hybridize_imported_glb(str(glb), name_prefix=name, tier="solid", target_height=1.55 * scale, location=location, rotation_z_deg=rotation_z_deg, smooth_shading=False)
+        root = hybridize_imported_glb(str(glb), name_prefix=name, tier="solid", target_height=1.55 * scale, location=location, rotation_z_deg=rotation_z_deg, smooth_shading=False, missing_tex_colors=("#eef1f6", "#1b1f29"))
         halo_r = spawn_glow_halo(f"{name}_SirenR", location=(location[0] - 0.35, location[1], location[2] + 1.62 * scale), color_hex="#ff2a2a", size=0.85, strength=3.0, camera_obj=camera_obj)
         halo_b = spawn_glow_halo(f"{name}_SirenB", location=(location[0] + 0.35, location[1], location[2] + 1.62 * scale), color_hex="#2a8cff", size=0.85, strength=3.0, camera_obj=camera_obj)
     else:

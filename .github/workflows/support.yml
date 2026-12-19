@@ -61,7 +61,7 @@ jobs:
 
           rm -rf stills anim_frames
           if [ "$TASK" = "diag" ]; then
-            blender --background --python diag_glb.py 2>&1 | grep -E "GALLERY|Error|Traceback" | head -200 | tee fill_report.txt || true
+            blender --background --python diag_gallery.py 2>&1 | grep -E "GALLERY|Error|Traceback" | head -200 | tee fill_report.txt || true
             python3 gallery_sheet.py
           elif [ "$TASK" = "castsheet" ]; then
             blender --background --python engine_bpy/render_worker.py -- \

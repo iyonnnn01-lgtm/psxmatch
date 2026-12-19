@@ -313,6 +313,36 @@ def decimate_character_safe(mesh_obj, ratio: float = 0.25, protect_vertex_group:
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
 
+def _fallback_missing_texture(obj, nt, bsdf, colors: Optional[Tuple[str, str]]) -> None:
+    """External texture file missing -> Cycles would paint the model magenta. Use a clean
+    two-tone (body / trim by object height) or a neutral grey instead."""
+    for lk in list(bsdf.inputs["Base Color"].links):
+        nt.links.remove(lk)
+    if not colors:
+        bsdf.inputs["Base Color"].default_value = (0.42, 0.44, 0.47, 1.0)
+        return
+    body, trim = colors
+    zs = [c[2] for c in obj.bound_box]
+    z0, h = min(zs), max(0.001, max(zs) - min(zs))
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = z0
+    mr.inputs["From Max"].default_value = z0 + h
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (*hex_to_rgb(trim), 1.0)
+    ramp.color_ramp.elements[1].position = 0.30
+    ramp.color_ramp.elements[1].color = (*hex_to_rgb(body), 1.0)
+    e = ramp.color_ramp.elements.new(0.72)
+    e.color = (*hex_to_rgb(trim), 1.0)
+    nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+
 def hybridize_imported_glb(
     filepath: str,
     name_prefix: str = "Prop",
@@ -322,6 +352,7 @@ def hybridize_imported_glb(
     rotation_z_deg: float = 0.0,
     smooth_shading: Optional[bool] = None,
     decimate_ratio: Optional[float] = None,
+    missing_tex_colors: Optional[Tuple[str, str]] = None,
 ) -> object:
     """Import any .glb (psx_assets.py, Poly Pizza, Quaternius, MPFB2, Mixamo) & unify into Hybrid 3-Tier style."""
     if bpy is None:
@@ -371,11 +402,17 @@ def hybridize_imported_glb(
                         for lk in list(bsdf.inputs[sock_name].links):
                             nt.links.remove(lk)
                 # Set image texture interpolation per tier
-                for node in nt.nodes:
+                for node in list(nt.nodes):
                     if node.type == "TEX_IMAGE":
                         # Keep the colour texture in every tier (unlinking it turned
                         # colormap-based CC0 models such as cars plain white).
                         node.interpolation = "Closest" if tier in ("pixel", "solid") else "Cubic"
+                        img = node.image
+                        missing = img is None or not (
+                            img.packed_file or Path(bpy.path.abspath(img.filepath)).is_file()
+                        )
+                        if missing:
+                            _fallback_missing_texture(obj, nt, bsdf, missing_tex_colors)
 
     bpy.context.view_layer.update()
 
