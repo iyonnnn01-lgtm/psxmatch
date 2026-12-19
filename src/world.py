@@ -25,7 +25,7 @@ def build_world(project_dir: Path, story) -> dict:
     street_objs.append(spawn_police_car(location=(30.0, 1.5, 0.0), rotation_z_deg=30))
     street_objs.append(spawn_money_mound(location=(33.0, 4.0, 0.0), radius=1.2, height=1.2))
 
-    cam, tgt = create_narrative_camera(location=(0.0, -3.4, 1.5), target=(0.0, 0.0, 1.2), lens_mm=32)
+    cam, tgt = create_narrative_camera(location=(0.0, -3.4, 1.5), target=(0.0, 0.0, 1.2), lens_mm=26)
     keyframe_leg_beat(cam, tgt, 0, 25, 59, (0.0, -3.4, 1.5), (0.4, -2.8, 1.5), (0.6, -2.5, 1.5),
                       (0.0, 0.0, 1.2), (0.2, 0.0, 1.3), None)
     add_trigger_wipe_link(cam, tgt, 52, 68, (0.6, -2.5, 1.5), (0.0, 0.0, 1.2),

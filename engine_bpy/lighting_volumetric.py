@@ -110,7 +110,7 @@ def apply_psx_mood(mood_key: str = "stormy_dusk", enable_world_haze: bool = Fals
     sun_data = bpy.data.lights.new("PSX_LIGHT_SUN_Data", type="SUN")
     sun_data.color = hex_to_rgb(m["sun_col"])
     sun_data.energy = m["sun_e"]
-    sun_data.angle = math.radians(8.0)
+    sun_data.angle = math.radians(2.5)
     sun_obj = bpy.data.objects.new("PSX_LIGHT_SUN", sun_data)
     sun_obj.rotation_euler = tuple(math.radians(a) for a in m["sun_deg"])
     scene.collection.objects.link(sun_obj)
@@ -118,9 +118,9 @@ def apply_psx_mood(mood_key: str = "stormy_dusk", enable_world_haze: bool = Fals
     # 2. Soft Overhead Sky Fill Area Light (keeps human facial anatomy clean without muddy black shadows)
     fill_data = bpy.data.lights.new("PSX_LIGHT_FILL_Data", type="AREA")
     fill_data.shape = "DISK"
-    fill_data.size = 9.0
+    fill_data.size = 12.0
     fill_data.color = hex_to_rgb(m["sky_horizon"])
-    fill_data.energy = 110.0 * m["world_e"]
+    fill_data.energy = 180.0 * m["world_e"]
     fill_obj = bpy.data.objects.new("PSX_LIGHT_FILL", fill_data)
     fill_obj.location = (-3.5, -5.5, 6.0)
     fill_obj.rotation_euler = (math.radians(48), math.radians(-18), math.radians(-24))
@@ -132,7 +132,7 @@ def apply_psx_mood(mood_key: str = "stormy_dusk", enable_world_haze: bool = Fals
     rim_data.size = 5.5
     rim_data.size_y = 2.4
     rim_data.color = hex_to_rgb(m["sun_col"])
-    rim_data.energy = 160.0
+    rim_data.energy = 120.0
     rim_obj = bpy.data.objects.new("PSX_LIGHT_RIM", rim_data)
     rim_obj.location = (2.8, 5.2, 3.8)
     rim_obj.rotation_euler = (math.radians(-125), math.radians(15), math.radians(22))

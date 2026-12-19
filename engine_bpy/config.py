@@ -24,16 +24,16 @@ class RenderProfile:
     width: int = 1080
     height: int = 1920
     fps: int = 30
-    samples: int = 24            # Fast & silky clean on 20 CPU runners with OIDN ACCURATE
+    samples: int = 32            # Realistic GI quality on 20 CPU runners with OIDN ACCURATE
     adaptive_threshold: float = 0.025
     use_denoising: bool = True
     seed: int = 202635
-    view_transform: str = "Standard"   # Bright punchy Indie-Hybrid colors matching reference video!
+    view_transform: str = "AgX"        # Filmic-style tone mapping: natural highlight roll-off, realistic skin & light falloff
     look: str = "None"
-    exposure: float = 0.05
+    exposure: float = 0.35
     enable_bloom_glow: bool = True
-    bloom_threshold: float = 1.08
-    bloom_mix: float = -0.60     # Localized volumetric glow on emissives without washing out solid colors
+    bloom_threshold: float = 1.25
+    bloom_mix: float = -0.72     # Subtle lens glow on emissives only
     jpeg_quality: int = 97
 
 
@@ -134,24 +134,39 @@ def configure_hybrid_scene(
     scene.cycles.seed = profile.seed
     scene.cycles.use_animated_seed = False
 
-    # Fast clean bounce budget: crisp indie 3D look + ~30% faster CPU chunks
-    scene.cycles.max_bounces = 4
-    scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 1
-    scene.cycles.transmission_bounces = 2
+    # Realistic light transport: proper multi-bounce GI, soft contact shadows, tamed fireflies
+    scene.cycles.max_bounces = 8
+    scene.cycles.diffuse_bounces = 4
+    scene.cycles.glossy_bounces = 3
+    scene.cycles.transmission_bounces = 4
     scene.cycles.volume_bounces = 0
-    scene.cycles.transparent_max_bounces = 10
+    scene.cycles.transparent_max_bounces = 12
+    scene.cycles.sample_clamp_indirect = 8.0
+    scene.cycles.caustics_reflective = False
+    scene.cycles.caustics_refractive = False
+    if hasattr(scene.cycles, "use_light_tree"):
+        scene.cycles.use_light_tree = True
 
     cm = scene.view_settings
     vt = view_transform_override or profile.view_transform
     try:
         cm.view_transform = vt
     except TypeError:
-        cm.view_transform = "Standard"
+        for fallback in ("Filmic", "Standard"):
+            try:
+                cm.view_transform = fallback
+                break
+            except TypeError:
+                continue
     try:
         cm.look = profile.look if vt == profile.view_transform else "None"
     except TypeError:
         pass
+    if vt == "AgX" and cm.view_transform == "AgX":
+        try:
+            cm.look = "AgX - Medium High Contrast"
+        except TypeError:
+            pass
     cm.exposure = exposure_override if exposure_override is not None else profile.exposure
     cm.gamma = 1.0
 

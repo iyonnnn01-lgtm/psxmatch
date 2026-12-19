@@ -133,6 +133,21 @@ def mat_solid(
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = 0.22
+    if roughness >= 0.6:
+        # Fabric/matte realism: soft sheen + microscopic weave bump
+        if "Sheen Weight" in bsdf.inputs:
+            bsdf.inputs["Sheen Weight"].default_value = 0.35
+            bsdf.inputs["Sheen Roughness"].default_value = 0.45
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 420.0
+        noise.inputs["Detail"].default_value = 3.0
+        tcw = nt.nodes.new("ShaderNodeTexCoord")
+        bmp = nt.nodes.new("ShaderNodeBump")
+        bmp.inputs["Strength"].default_value = 0.12
+        bmp.inputs["Distance"].default_value = 0.002
+        nt.links.new(tcw.outputs["Object"], noise.inputs["Vector"])
+        nt.links.new(noise.outputs["Fac"], bmp.inputs["Height"])
+        nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
     if emissive_hex and emissive_strength > 0.0:
         bsdf.inputs["Emission Color"].default_value = (*hex_to_rgb(emissive_hex), 1.0)
         bsdf.inputs["Emission Strength"].default_value = emissive_strength
@@ -160,10 +175,10 @@ def mat_photo_bilinear(
     name: str,
     style: str = "dirt",
     base_hex: str = "#6b5039",
-    size: int = 256,
+    size: int = 512,
     tile: Tuple[float, float] = (2.0, 2.0),
-    roughness: float = 0.84,
-    subtle_bump: float = 0.0,
+    roughness: Optional[float] = None,
+    subtle_bump: Optional[float] = None,
     seed: int = 1999,
     image_path: Optional[str] = None,
 ):
@@ -171,6 +186,10 @@ def mat_photo_bilinear(
     if bpy is None:
         raise RuntimeError("mat_photo_bilinear must run inside Blender.")
 
+    if roughness is None:
+        roughness = {"wood": 0.48, "tile": 0.34, "metal": 0.42, "brick": 0.86, "strata": 0.9}.get(style, 0.8)
+    if subtle_bump is None:
+        subtle_bump = {"wood": 0.30, "tile": 0.20, "metal": 0.25, "brick": 0.65, "strata": 0.5}.get(style, 0.35)
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     nt = ensure_material_nodes(mat)
     nt.nodes.clear()
@@ -180,14 +199,14 @@ def mat_photo_bilinear(
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+        bsdf.inputs["Specular IOR Level"].default_value = 0.45 if roughness < 0.6 else 0.25
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = (tile[0], tile[1], 1.0)
 
     tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.interpolation = "Linear"  # Tier 1 signature: soft Early-2000s bilinear filtering!
+    tex.interpolation = "Cubic"  # smooth high-quality filtering (realistic surfaces)
     if image_path and Path(image_path).exists():
         tex.image = bpy.data.images.load(str(image_path), check_existing=True)
     else:
@@ -199,7 +218,7 @@ def mat_photo_bilinear(
     if subtle_bump > 0.0 and "Normal" in bsdf.inputs:
         bump = nt.nodes.new("ShaderNodeBump")
         bump.inputs["Strength"].default_value = subtle_bump
-        bump.inputs["Distance"].default_value = 0.015
+        bump.inputs["Distance"].default_value = 0.02
         nt.links.new(tex.outputs["Color"], bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
@@ -340,7 +359,7 @@ def hybridize_imported_glb(
                 bsdf.inputs["Roughness"].default_value = 0.90
                 bsdf.inputs["Metallic"].default_value = 0.0
                 if "Specular IOR Level" in bsdf.inputs:
-                    bsdf.inputs["Specular IOR Level"].default_value = 0.18
+                    bsdf.inputs["Specular IOR Level"].default_value = 0.45 if roughness < 0.6 else 0.25
                 # Unlink heavy PBR normal/roughness/metallic maps
                 for sock_name in ("Normal", "Roughness", "Metallic"):
                     if sock_name in bsdf.inputs:

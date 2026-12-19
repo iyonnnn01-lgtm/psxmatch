@@ -187,7 +187,7 @@ def _try_import_mpfb():
 
 def make_smooth_human_skin_mat(name: str, skin_hex: str, is_hero: bool = True):
     """Smooth Hybrid PSX human skin: 256px bilinear warmth + subtle subsurface scattering."""
-    size = 256 if is_hero else 128
+    size = 512 if is_hero else 256
     key = f"HUM_SKIN_{name}_{size}"
     img = bpy.data.images.get(key)
     if img is None:
@@ -212,18 +212,32 @@ def make_smooth_human_skin_mat(name: str, skin_hex: str, is_hero: bool = True):
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.76
+    bsdf.inputs["Roughness"].default_value = 0.52
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.22
+        bsdf.inputs["Specular IOR Level"].default_value = 0.4
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.12 if is_hero else 0.05
+        bsdf.inputs["Subsurface Weight"].default_value = 0.28 if is_hero else 0.2
     if "Subsurface Scale" in bsdf.inputs:
-        bsdf.inputs["Subsurface Scale"].default_value = 0.014
+        bsdf.inputs["Subsurface Scale"].default_value = 0.02
+    if "Subsurface Radius" in bsdf.inputs:
+        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.34, 0.18)  # red-shifted skin scattering
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.15  # peach-fuzz rim
 
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img
-    tex.interpolation = "Linear"
+    tex.interpolation = "Cubic"
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    pores = nt.nodes.new("ShaderNodeTexNoise")
+    pores.inputs["Scale"].default_value = 900.0
+    pores.inputs["Detail"].default_value = 4.0
+    pcoord = nt.nodes.new("ShaderNodeTexCoord")
+    pbump = nt.nodes.new("ShaderNodeBump")
+    pbump.inputs["Strength"].default_value = 0.08
+    pbump.inputs["Distance"].default_value = 0.0008
+    nt.links.new(pcoord.outputs["Object"], pores.inputs["Vector"])
+    nt.links.new(pores.outputs["Fac"], pbump.inputs["Height"])
+    nt.links.new(pbump.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -236,6 +250,44 @@ def _find_head_bone(arm_obj) -> str:
     return bnames[-1]
 
 
+def _place_head_pivot_geometric(head_pivot, meshes: List, spec: HumanSpec, yaw_deg: float) -> bool:
+    """Place the face/accessory pivot from the real head geometry (rig-agnostic).
+
+    Bone-parented children sit at the bone TAIL (= top of the skull on MPFB/Rocketbox rigs), which made eyes,
+    shades and hats float above the head. Here the pivot is set from the mesh itself: head centre below the
+    crown, face plane taken from the actual skin surface at eye height. Character forward = world -Y rotated by yaw.
+    """
+    from mathutils import Matrix
+    bpy.context.view_layer.update()
+    verts = []
+    for o in meshes:
+        if o is None or o.type != "MESH":
+            continue
+        mw = o.matrix_world
+        verts.extend(mw @ v.co for v in o.data.vertices)
+    if not verts:
+        return False
+    yaw = math.radians(yaw_deg)
+    cx = sum(v.x for v in verts) / len(verts)
+    cy = sum(v.y for v in verts) / len(verts)
+    rot_inv = Matrix.Rotation(-yaw, 3, "Z")
+    local = [rot_inv @ Vector((v.x - cx, v.y - cy, v.z)) for v in verts]
+    z_top = max(p.z for p in local)
+    z_bot = min(p.z for p in local)
+    s = max(0.2, (z_top - z_bot) / 1.76)
+    zc = z_top - 0.123 * s
+    z_eye = zc + 0.014 * s
+    head = [p for p in local if p.z > z_top - 0.22 * s]
+    face = [p for p in head if abs(p.x) < 0.05 * s and abs(p.z - z_eye) < 0.022 * s]
+    front_y = min((p.y for p in face), default=min(p.y for p in head))
+    px = 0.0
+    py = front_y - 0.003 * s + 0.1055 * s  # eye front protrudes ~3 mm from the skin surface
+    pivot_local = Vector((px, py, zc))
+    world = Matrix.Rotation(yaw, 3, "Z") @ pivot_local + Vector((cx, cy, 0.0))
+    head_pivot.matrix_world = Matrix.Translation(world) @ Matrix.Rotation(yaw, 4, "Z")
+    return True
+
+
 def _attach_human_face_and_accessories(
     arm_obj,
     head_bone_name: str,
@@ -244,6 +296,7 @@ def _attach_human_face_and_accessories(
     sc: float,
     add_face_rig: bool = True,
     add_hair: bool = True,
+    skip_hat: bool = False,
 ) -> dict:
     """Attach realistically scaled 1:7.8 adult 3D eyes/brows/mouth, faceted hair, cap/helmet, shades & hand sockets."""
     is_hero = spec.tier == "hero"
@@ -301,7 +354,7 @@ def _attach_human_face_and_accessories(
         for side, sx in (("L", -0.032 * sc), ("R", 0.032 * sc)):
             bpy.ops.mesh.primitive_cube_add(size=1.0)
             br = bpy.context.active_object; br.name = f"{spec.char_id}_Brow_{side}"
-            br.scale = (0.034 * sc, 0.010 * sc, 0.009 * sc); br.data.materials.append(m_hair); set_shade_smooth(br, True); _tag_char(br)
+            br.scale = (0.036 * sc, 0.006 * sc, 0.0055 * sc); br.data.materials.append(m_hair); set_shade_smooth(br, True); _tag_char(br)
             br.parent = head_pivot; br.location = (sx, -0.098 * sc, 0.036 * sc)
             parts.append(br); brows[side] = br
 
@@ -334,7 +387,7 @@ def _attach_human_face_and_accessories(
             tuft.rotation_euler = (math.radians(118), 0.0, math.radians(rot_z))
             parts.append(tuft)
 
-    if spec.hat:
+    if spec.hat and not skip_hat:
         m_hat = mat_solid(f"MAT_{spec.char_id}_Hat", spec.hat_color, roughness=0.78)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.104 * sc)
         hat_o = bpy.context.active_object; hat_o.name = f"{spec.char_id}_Hat"
@@ -410,8 +463,17 @@ def _fix_rocketbox_materials(meshes: List, spec: HumanSpec) -> None:
             if "Alpha" in bsdf.inputs and not is_hair and not bsdf.inputs["Alpha"].is_linked:
                 bsdf.inputs["Alpha"].default_value = 1.0
 
-            # Strip heavy PBR normal/roughness/metallic maps for clean Early-2000s Hybrid look
-            for sock_n in ("Normal", "Roughness", "Metallic"):
+            # Realistic skin: softer roughness + subsurface; keep authored normal maps for fabric/skin detail
+            if is_face_or_skin and not is_hair:
+                bsdf.inputs["Roughness"].default_value = 0.52
+                if "Subsurface Weight" in bsdf.inputs:
+                    bsdf.inputs["Subsurface Weight"].default_value = 0.25
+                    bsdf.inputs["Subsurface Scale"].default_value = 0.02
+                    if "Subsurface Radius" in bsdf.inputs:
+                        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.34, 0.18)
+                if "Specular IOR Level" in bsdf.inputs:
+                    bsdf.inputs["Specular IOR Level"].default_value = 0.4
+            for sock_n in ("Metallic",):
                 if sock_n in bsdf.inputs:
                     for lk in list(bsdf.inputs[sock_n].links):
                         nt.links.remove(lk)
@@ -424,7 +486,7 @@ def _fix_rocketbox_materials(meshes: List, spec: HumanSpec) -> None:
             else:
                 for node in nt.nodes:
                     if node.type == "TEX_IMAGE":
-                        node.interpolation = "Linear"
+                        node.interpolation = "Cubic"
 
 
 def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple[float, float, float], rotation_z_deg: float) -> dict:
@@ -444,11 +506,19 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
 
     imported = [o for o in bpy.data.objects if o not in before]
     arm_obj = next((o for o in imported if o.type == "ARMATURE"), None)
-    meshes = [o for o in imported if o.type == "MESH"]
+    all_meshes = [o for o in imported if o.type == "MESH"]
+    # Importers add custom bone-shape helpers (e.g. "Icosphere") that are not part of the character: drop them,
+    # otherwise they inflate the bounding box (and falsely trip the chibi check / height normalisation).
+    meshes = [o for o in all_meshes if o.vertex_groups or any(m.type == "ARMATURE" for m in o.modifiers)] or all_meshes
+    for o in all_meshes:
+        if o not in meshes:
+            bpy.data.objects.remove(o, do_unlink=True)
+    imported = [o for o in imported if o.name in bpy.data.objects]
     bpy.context.view_layer.update()
 
-    # Enforce strict adult human proportion check — reject stubby mini/chibi assets!
-    if arm_obj is None or not _is_realistic_human_proportion(meshes):
+    trusted_rig = arm_obj is not None and any(b.startswith("Bip01") for b in arm_obj.data.bones.keys())
+    # Enforce strict adult human proportion check — reject stubby mini/chibi assets (Rocketbox rigs are trusted)!
+    if arm_obj is None or not meshes or (not trusted_rig and not _is_realistic_human_proportion(meshes)):
         for o in imported:
             bpy.data.objects.remove(o, do_unlink=True)
         raise RuntimeError(f"Asset {glb_path.name} failed realistic human armature/proportion check.")
@@ -483,6 +553,7 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
         arm_obj, head_bone, spec, head_center_local=(0.0, 0.0, 0.0), sc=spec.height / 1.76,
         add_face_rig=False, add_hair=False,
     )
+    _place_head_pivot_geometric(acc["head_pivot"], meshes, spec, rotation_z_deg)
 
     # Also update hand sockets to prefer Bip01 L/R Hand when Rocketbox skeleton is present
     bnames = set(arm_obj.data.bones.keys())
@@ -511,85 +582,179 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
 
 
 def _apply_clothing_zones_to_human(mesh_obj, spec: HumanSpec) -> None:
-    """Clean Tier-2 clothing zones fallback when .mhclo packs are absent."""
-    m_skin = make_smooth_human_skin_mat(spec.char_id, spec.skin_color, is_hero=(spec.tier == "hero"))
-    m_shirt = mat_solid(f"MAT_{spec.char_id}_Shirt", spec.body_color, roughness=0.80, rim_sheen=0.16)
-    m_pants = mat_solid(f"MAT_{spec.char_id}_Pants", spec.legs_color, roughness=0.84, rim_sheen=0.12)
-    m_shoes = mat_solid(f"MAT_{spec.char_id}_Shoes", spec.shoes_color, roughness=0.70, rim_sheen=0.10)
+    """Clothing zones for the sculpted/bare body, painted in the SHADER (object-space masks).
 
+    Per-polygon material zones produced a zig-zag hem/neckline on the skinned mesh. Shader masks give clean
+    straight hems, a curved neckline and sleeves ending at the wrists, on a single realistic skin+fabric material.
+    """
+    from .materials_hybrid import hex_to_rgb
+    mat = make_smooth_human_skin_mat(spec.char_id, spec.skin_color, is_hero=(spec.tier == "hero"))
+    mat.name = f"MAT_{spec.char_id}_BodyZones"
     mesh = mesh_obj.data
     mesh.materials.clear()
-    mesh.materials.append(m_skin); mesh.materials.append(m_shirt); mesh.materials.append(m_pants); mesh.materials.append(m_shoes)
-
+    mesh.materials.append(mat)
     zs = [v.co.z for v in mesh.vertices]
     if not zs:
         return
     z_min, z_max = min(zs), max(zs)
     h = max(0.001, z_max - z_min)
-    for poly in mesh.polygons:
-        c = poly.center
-        zf = (c.z - z_min) / h
-        ax = abs(c.x)
-        if zf < 0.068:
-            poly.material_index = 3
-        elif zf < 0.53 and ax < h * 0.16:
-            poly.material_index = 2
-        elif 0.53 <= zf <= 0.83:
-            sleeve_reach = h * (0.36 if (spec.shades or spec.tie_color or spec.hat or spec.jacket_collar) else 0.24)
-            poly.material_index = 1 if ax <= sleeve_reach else 0
+
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    base_sock = bsdf.inputs["Base Color"]
+    skin_src = base_sock.links[0].from_socket if base_sock.is_linked else None
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+
+    def math_node(op, a=None, b=None):
+        n = nt.nodes.new("ShaderNodeMath"); n.operation = op
+        if a is not None:
+            if hasattr(a, "node"): nt.links.new(a, n.inputs[0])
+            else: n.inputs[0].default_value = a
+        if b is not None:
+            if hasattr(b, "node"): nt.links.new(b, n.inputs[1])
+            else: n.inputs[1].default_value = b
+        return n.outputs[0]
+
+    zf = math_node("DIVIDE", math_node("SUBTRACT", sep.outputs["Z"], z_min), h)          # 0..1 height fraction
+    ax = math_node("ABSOLUTE", sep.outputs["X"])                                         # |x| in metres
+    sleeve = h * (0.36 if (spec.shades or spec.tie_color or spec.hat or spec.jacket_collar) else 0.24)
+    neck = math_node("ADD", 0.80, math_node("MULTIPLY", math_node("MINIMUM", math_node("DIVIDE", ax, h), 0.07), 0.9))  # curved neckline
+
+    shoe_m = math_node("LESS_THAN", zf, 0.068)
+    pants_m = math_node("MULTIPLY", math_node("LESS_THAN", zf, 0.53), math_node("LESS_THAN", ax, h * 0.16))
+    shirt_m = math_node("MULTIPLY",
+                        math_node("MULTIPLY", math_node("GREATER_THAN", zf, 0.50), math_node("LESS_THAN", zf, neck)),
+                        math_node("LESS_THAN", ax, sleeve))
+    pants_m = math_node("MULTIPLY", pants_m, math_node("SUBTRACT", 1.0, shirt_m))
+    shoe_m = math_node("MULTIPLY", shoe_m, math_node("LESS_THAN", ax, h * 0.16))
+
+    def mix_in(prev, color_hex, mask):
+        m = nt.nodes.new("ShaderNodeMix"); m.data_type = "RGBA"
+        nt.links.new(mask, m.inputs["Factor"])
+        if hasattr(prev, "node"): nt.links.new(prev, m.inputs["A"])
+        else: m.inputs["A"].default_value = prev
+        m.inputs["B"].default_value = (*hex_to_rgb(color_hex), 1.0)
+        return m.outputs["Result"]
+
+    col = skin_src if skin_src is not None else base_sock.default_value
+    col = mix_in(col, spec.body_color, shirt_m)
+    col = mix_in(col, spec.legs_color, pants_m)
+    col = mix_in(col, spec.shoes_color, shoe_m)
+    nt.links.new(col, base_sock)
+
+    cloth = math_node("MINIMUM", math_node("ADD", math_node("ADD", shirt_m, pants_m), shoe_m), 1.0)
+    rough = math_node("ADD", 0.52, math_node("MULTIPLY", cloth, 0.30))
+    nt.links.new(rough, bsdf.inputs["Roughness"])
+    if "Subsurface Weight" in bsdf.inputs:
+        nt.links.new(math_node("MULTIPLY", math_node("SUBTRACT", 1.0, cloth), 0.2), bsdf.inputs["Subsurface Weight"])
+    if "Sheen Weight" in bsdf.inputs:
+        nt.links.new(math_node("MULTIPLY", cloth, 0.35), bsdf.inputs["Sheen Weight"])
+
+
+# Curated MPFB2 CC0 wardrobe (verified in the CI wardrobe gallery). Suits are full outfits (top + trousers).
+UNIFORM_ROLES = {"police", "fbi", "swat", "firefighter", "hazmat", "mechanic", "ranger"}
+ROLE_WARDROBE: Dict[str, Dict] = {
+    "police":       {"suit": "male_elegantsuit01", "shoes": "shoes03"},
+    "fbi":          {"suit": "toigo_male_suit_3", "shoes": "shoes03", "hat_asset": "fedora_cocked"},
+    "swat":         {"suit": "male_worksuit01", "shoes": "culturalibre_male_boots"},
+    "firefighter":  {"suit": "male_worksuit01", "shoes": "culturalibre_male_boots"},
+    "hazmat":       {"suit": "male_worksuit01", "shoes": "culturalibre_male_boots"},
+    "mechanic":     {"suit": "male_worksuit01", "shoes": "shoes03"},
+    "ranger":       {"suit": "male_casualsuit05", "shoes": "culturalibre_male_boots"},
+    "doctor":       {"suit": "male_casualsuit06", "shoes": "shoes02"},
+    "elder":        {"suit": "male_casualsuit03", "shoes": "shoes02"},
+    "casual_man":   {"suit": "male_casualsuit01", "shoes": "shoes03"},
+    "casual_woman": {"suit": "female_casualsuit01", "shoes": "shoes06"},
+}
+
+
+def _tint_asset_materials(obj, color_hex: str, strength: float) -> None:
+    """Multiply-tint an asset's own textured materials (keeps fabric detail, recolours uniforms)."""
+    if strength <= 0.0:
+        return
+    from .materials_hybrid import hex_to_rgb
+    tint = (*hex_to_rgb(color_hex), 1.0)
+    for mat in obj.data.materials:
+        if mat is None or not mat.use_nodes:
+            continue
+        nt = mat.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bsdf is None:
+            continue
+        sock = bsdf.inputs["Base Color"]
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Factor"].default_value = strength
+        mix.inputs["B"].default_value = tint
+        if sock.is_linked:
+            src = sock.links[0].from_socket
+            nt.links.new(src, mix.inputs["A"])
         else:
-            poly.material_index = 0
+            mix.inputs["A"].default_value = sock.default_value
+        nt.links.new(mix.outputs["Result"], sock)
 
 
 def _try_dress_mpfb_mhclo(basemesh, spec: HumanSpec, mpfb_api: dict) -> List:
-    """Dress MPFB2 realistic human with REAL 3D .mhclo clothes/hair/shoes/hats/glasses BEFORE rigging & decimate!"""
+    """Dress the MPFB2 human with a CURATED real 3D .mhclo wardrobe (own fabric textures) BEFORE rigging."""
     HS = mpfb_api["HumanService"]
     AS = mpfb_api["AssetService"]
-    role_cfg = REAL_HUMAN_ROLES.get(spec.role or "", {})
-    dressed = []
+    dressed: List = []
+    is_female = spec.gender < 0.45
 
-    def try_add(section: str, keywords: List[str], color_hex: Optional[str] = None):
+    def find_asset(section: str, stem: str) -> Optional[str]:
         try:
             assets = AS.list_mhclo_assets(section)
         except Exception:
             return None
-        if not assets:
-            return None
-        chosen = None
-        items = list(assets.items()) if isinstance(assets, dict) else [(str(a), str(a)) for a in assets]
-        for kw in keywords:
-            for label, path in items:
-                if kw.lower() in label.lower() or kw.lower() in str(path).lower():
-                    chosen = path
-                    break
-            if chosen:
-                break
-        if chosen is None:
-            chosen = items[0][1]
-        try:
-            obj = HS.add_mhclo_asset(str(chosen), basemesh, asset_type=section, set_up_rigging=False, interpolate_weights=False)
-            if obj is not None:
-                _tag_char(obj)
-                if color_hex:
-                    obj.data.materials.clear()
-                    obj.data.materials.append(mat_solid(f"MAT_{spec.char_id}_{section}", color_hex, roughness=0.80, rim_sheen=0.16))
-                dressed.append(obj)
-                return obj
-        except Exception:
-            return None
+        paths = [str(k) for k in (assets.keys() if isinstance(assets, dict) else assets)]
+        for pth in paths:
+            if ".user" in pth:
+                continue
+            if Path(pth).stem == stem:
+                return pth
         return None
 
-    top_kw = role_cfg.get("mhclo_top", ["jacket", "shirt", "sweater", "tshirt"])
-    bot_kw = role_cfg.get("mhclo_bot", ["jean", "pant", "trouser"])
-    try_add("clothes", top_kw, spec.body_color)
-    try_add("clothes", bot_kw, spec.legs_color)
-    try_add("clothes", ["shoe", "sneaker", "boot"], spec.shoes_color)
+    def add(section: str, stem: str, kind: str, tint: Optional[str] = None, strength: float = 0.0):
+        pth = find_asset(section, stem)
+        if pth is None:
+            print(f"[psxmatch] MPFB asset '{stem}' not found in '{section}' - skipped")
+            return None
+        try:
+            obj = HS.add_mhclo_asset(pth, basemesh, asset_type=section, set_up_rigging=False, interpolate_weights=False)
+        except Exception as exc:
+            print(f"[psxmatch] MPFB asset '{stem}' failed: {exc}")
+            return None
+        if obj is None:
+            return None
+        _tag_char(obj)
+        obj["psx_kind"] = kind
+        if tint:
+            _tint_asset_materials(obj, tint, strength)
+        dressed.append(obj)
+        return obj
+
+    wr = dict(ROLE_WARDROBE.get(spec.role or "", {}))
+    if not wr.get("suit"):
+        wr["suit"] = "female_casualsuit01" if is_female else "male_casualsuit02"
+    if is_female and wr["suit"].startswith("male_"):
+        wr["suit"] = "female_elegantsuit01"
+    if not wr.get("shoes"):
+        wr["shoes"] = "shoes06" if is_female else "shoes03"
+
+    uniform = (spec.role or "") in UNIFORM_ROLES
+    add("clothes", wr["suit"], "suit", spec.body_color, 0.85 if uniform else 0.0)
+    add("clothes", wr["shoes"], "shoes", spec.shoes_color, 0.55 if uniform else 0.0)
     if spec.hair_style != "none" and not spec.hat:
-        try_add("hair", [spec.hair_style, "short", "bob", "hair"], spec.hair_color)
-    if spec.hat:
-        try_add("clothes", [spec.hat, "cap", "hat", "helmet"], spec.hat_color)
-    if spec.shades:
-        try_add("clothes", ["glass", "shade"], "#0b0d12")
+        hair = {"bob": "bob01", "long": "long01"}.get(spec.hair_style, "short04" if not is_female else "bob01")
+        if spec.age >= 0.7:
+            hair = "short04"
+        add("hair", hair, "hair")
+    if wr.get("hat_asset") and spec.hat:
+        add("clothes", wr["hat_asset"], "hat", spec.hat_color, 0.35)
     return dressed
 
 
@@ -650,12 +815,16 @@ def _build_mpfb_human(spec: HumanSpec, mpfb_api: dict, location: Tuple[float, fl
     rig_obj.rotation_euler = (0.0, 0.0, math.radians(rotation_z_deg))
 
     # Controlled decimate -> ~2.0k-3.4k tris clean PSX/PS2 low-poly realistic human (matches user's T-pose reference!)
-    ratio = spec.decimate_ratio if spec.decimate_ratio is not None else (0.30 if spec.tier == "hero" else 0.18)
-    decimate_character_safe(basemesh, ratio=ratio)
-    set_shade_smooth(basemesh, spec.tier == "hero")
+    # Realistic detail: keep full MPFB topology for heroes, only a light cut for background NPCs.
+    # (Independent heavy decimation of body vs clothes made skin poke through the garments.)
+    ratio = spec.decimate_ratio if spec.decimate_ratio is not None else (1.0 if spec.tier == "hero" else 0.7)
+    if ratio < 0.999:
+        decimate_character_safe(basemesh, ratio=ratio)
+        for cl in mhclo_parts:
+            decimate_character_safe(cl, ratio=min(1.0, ratio + 0.1))
+    set_shade_smooth(basemesh, True)
     for cl in mhclo_parts:
-        decimate_character_safe(cl, ratio=0.38)
-        set_shade_smooth(cl, spec.tier == "hero")
+        set_shade_smooth(cl, True)
 
     if mhclo_parts:
         basemesh.data.materials.clear()
@@ -664,10 +833,13 @@ def _build_mpfb_human(spec: HumanSpec, mpfb_api: dict, location: Tuple[float, fl
         _apply_clothing_zones_to_human(basemesh, spec)
 
     head_bone = _find_head_bone(rig_obj)
+    has_hair = any(o.get("psx_kind") == "hair" for o in mhclo_parts)
+    has_hat = any(o.get("psx_kind") == "hat" for o in mhclo_parts)
     acc = _attach_human_face_and_accessories(
         rig_obj, head_bone, spec, head_center_local=(0.0, -0.055, 0.0), sc=spec.height / 1.76,
-        add_face_rig=True, add_hair=(len(mhclo_parts) == 0),
+        add_face_rig=True, add_hair=not has_hair, skip_hat=has_hat,
     )
+    _place_head_pivot_geometric(acc["head_pivot"], [basemesh], spec, rotation_z_deg)
     return {
         "backend": "MPFB2_REAL_CLOTHED" if mhclo_parts else "MPFB2_REAL",
         "armature": rig_obj,
@@ -828,7 +1000,7 @@ def _build_sculpted_realistic_human(spec: HumanSpec, location: Tuple[float, floa
         belt.location = (0.0, 0.01 * sc, 0.0)
         extra_clothes.append(belt)
 
-    m_skin = body_obj.data.materials[0]
+    m_skin = make_smooth_human_skin_mat(f"{spec.char_id}_hands", spec.skin_color, is_hero=is_hero)
     for side in ("L", "R"):
         for fi in range(4):
             bpy.ops.mesh.primitive_cube_add(size=1.0)

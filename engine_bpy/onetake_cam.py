@@ -45,6 +45,10 @@ def create_narrative_camera(
     cdata.sensor_width = 36.0
     cdata.clip_start = 0.05
     cdata.clip_end = 450.0
+    # Real-lens depth of field: subject (look-at target) sharp, background softly defocused
+    cdata.dof.use_dof = True
+    cdata.dof.focus_object = tgt
+    cdata.dof.aperture_fstop = 4.0
 
     cam = bpy.data.objects.new(name, cdata)
     cam.location = location
