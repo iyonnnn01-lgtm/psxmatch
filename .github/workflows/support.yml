@@ -25,7 +25,7 @@ env:
   BLENDER_SERIES: "5.2"
 jobs:
   visual_qa:
-    if: inputs.task == 'stills' || inputs.task == 'castsheet' || inputs.task == 'anim_preview'
+    if: inputs.task == 'stills' || inputs.task == 'castsheet' || inputs.task == 'anim_preview' || inputs.task == 'diag'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -60,7 +60,11 @@ jobs:
           python3 audit_episode.py . "${AUDIT_ARGS[@]}" 2>&1 | tee audit_report.txt
 
           rm -rf stills anim_frames
-          if [ "$TASK" = "castsheet" ]; then
+          if [ "$TASK" = "diag" ]; then
+            blender --background --python diag_mpfb.py 2>&1 | grep -E "DIAG|Error|Traceback" | head -400 | tee fill_report.txt || true
+            ls -la props/characters 2>&1 | tee -a fill_report.txt || true
+            python3 -c "from PIL import Image; Image.new('RGB',(8,8)).save('sheet.jpg')"
+          elif [ "$TASK" = "castsheet" ]; then
             blender --background --python engine_bpy/render_worker.py -- \
               --project . --mode castsheet --out stills --samples "$SAMPLES"
             python3 sheet.py stills sheet.jpg 4
