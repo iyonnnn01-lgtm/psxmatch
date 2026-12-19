@@ -76,7 +76,7 @@ class HumanSpec:
     belt_color: Optional[str] = None
     badge_color: Optional[str] = None
     jacket_collar: bool = True
-    solid_clothes: bool = True      # Split Rocketbox: keep low-res photo face/hair + vibrant solid matte clothes!
+    solid_clothes: bool = False     # False = keep authentic photo-textured Rocketbox clothes (realistic). True = flat solid-colour clothes
     prefer_custom_glb: bool = True
     prefer_mpfb: bool = True
     decimate_ratio: Optional[float] = None
@@ -528,15 +528,19 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
     for o in imported:
         _tag_char(o)
 
-    # Normalize real height to spec.height & place feet cleanly on ground z = 0
-    pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
-    if pts:
-        z_lo, z_hi = min(p.z for p in pts), max(p.z for p in pts)
-        sc = spec.height / max(0.01, z_hi - z_lo)
-        arm_obj.scale = (arm_obj.scale.x * sc, arm_obj.scale.y * sc, arm_obj.scale.z * sc)
-        arm_obj.location = (location[0], location[1], location[2] - z_lo * sc)
-    else:
-        arm_obj.location = location
+    # Normalize real height to spec.height & place feet cleanly on ground (measure, scale, re-measure, shift)
+    def _z_extent():
+        bpy.context.view_layer.update()
+        zs = [(o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box]
+        return (min(zs), max(zs)) if zs else (0.0, 1.0)
+
+    z_lo, z_hi = _z_extent()
+    sc = spec.height / max(0.01, z_hi - z_lo)
+    arm_obj.scale = (arm_obj.scale.x * sc, arm_obj.scale.y * sc, arm_obj.scale.z * sc)
+    arm_obj.location = (location[0], location[1], arm_obj.location.z)
+    z_lo, z_hi = _z_extent()
+    arm_obj.location = (location[0], location[1], arm_obj.location.z + (location[2] - z_lo))
+    print(f"[psxmatch] glb '{spec.char_id}': height {z_hi - z_lo:.2f} m, feet placed at z={location[2]:.2f}")
 
     # Rocketbox FBX faces -Y natively after import; glTF exports often face +Y -> orient cleanly toward -Y camera
     yaw_offset = 0.0 if (is_fbx and is_rocketbox) else 180.0
