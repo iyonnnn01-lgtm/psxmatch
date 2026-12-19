@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.blend1
+frames/
+frames_cap/
+frames_clean/
+stills/
+stills_fill/
+chunks/
+out/
+music/
+audio/_cache/
+.DS_Store

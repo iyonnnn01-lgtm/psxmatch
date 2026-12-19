@@ -1,0 +1,154 @@
+# GitHub Actions <-> Claude AI Co-Production & Visual QA Workflow (Blender Cycles CPU + Faster-Whisper).
+# Tasks:
+#   - timing       : Word-level timestamps via faster-whisper -> timing_<run>.zip in "support-out"
+#   - castsheet    : 3D Hero & NPC turnaround QA stills -> castsheet_<run>_sheet.jpg for Claude QA
+#   - stills       : 1080x1920 lookdev stills + fillcheck + audit -> stills_<run>_sheet.jpg for Claude QA
+#   - anim_preview : Fast 480x854 15fps 8-sample motion preview MP4 + 24-tile motion sheet + motion_check report!
+name: support
+on:
+  workflow_dispatch:
+    inputs:
+      task:        { description: "stills | castsheet | anim_preview | timing", required: true }
+      frames:      { description: "stills/anim_preview: frames or range, e.g. 30,200,500 or 0-180", default: "30,200,500,900" }
+      samples:     { description: "Cycles CPU samples (8 for anim_preview, 12-14 for stills/castsheet)", default: "16" }
+      allow_unwritten: { description: "kit self-test only (true/false)", default: "false" }
+      voice:       { description: "timing: voice path in repo (espeak = synthetic self-test)", default: "voice.mp3" }
+      script:      { description: "timing: script text path in repo", default: "work/script.txt" }
+      lang:        { description: "timing: id | en | auto", default: "id" }
+      model:       { description: "timing: whisper model (empty = small; medium for noisy audio)", default: "" }
+permissions:
+  contents: write
+env:
+  TAG: support-out
+  RUN: ${{ github.run_id }}
+  GH_TOKEN: ${{ github.token }}
+  BLENDER_SERIES: "5.2"
+jobs:
+  visual_qa:
+    if: inputs.task == 'stills' || inputs.task == 'castsheet' || inputs.task == 'anim_preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Blender LTS Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+            ~/.cache/psxmatch-cc0
+            ~/.cache/psxmatch-rocketbox
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
+      - name: Install Blender & QA Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip
+          bash ci/install_blender.sh
+          bash ci/install_mpfb.sh
+          python3 tools/fetch_cc0_library.py sync-starter --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
+      - name: Audit & Render QA Pack (Blender Cycles CPU)
+        env:
+          TASK: ${{ inputs.task }}
+          FRAMES: ${{ inputs.frames }}
+          SAMPLES: ${{ inputs.samples }}
+          ALLOW_U: ${{ inputs.allow_unwritten }}
+        run: |
+          set -e
+          AUDIT_ARGS=()
+          [ "$ALLOW_U" = "true" ] && AUDIT_ARGS+=(--allow-unwritten)
+          python3 audit_episode.py . "${AUDIT_ARGS[@]}" 2>&1 | tee audit_report.txt
+
+          rm -rf stills anim_frames
+          if [ "$TASK" = "castsheet" ]; then
+            blender --background --python engine_bpy/render_worker.py -- \
+              --project . --mode castsheet --out stills --samples "$SAMPLES"
+            python3 sheet.py stills sheet.jpg 4
+            echo "castsheet mode" > fill_report.txt
+          elif [ "$TASK" = "anim_preview" ]; then
+            blender --background --python engine_bpy/render_worker.py -- \
+              --project . --mode anim_preview --out anim_frames --frames "$FRAMES" --step 2 --samples "$SAMPLES"
+            ffmpeg -v error -y -framerate 15 -i anim_frames/p%04d.jpg \
+              -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p preview.mp4
+            ffmpeg -v error -y -i preview.mp4 -vf "fps=3,scale=180:-1,tile=6x4" -frames:v 1 sheet.jpg || \
+              ffmpeg -v error -y -i anim_frames/p0000.jpg -vf "scale=270:-1" sheet.jpg
+            python3 motion_check.py anim_frames > fill_report.txt 2>&1 || true
+          else
+            blender --background --python engine_bpy/render_worker.py -- \
+              --project . --mode story --out stills --frames "$FRAMES" --samples "$SAMPLES"
+            python3 sheet.py stills sheet.jpg 6
+            python3 fillcheck.py stills > fill_report.txt || true
+          fi
+      - name: Publish Small QA Assets for Claude Inspection
+        env:
+          TASK: ${{ inputs.task }}
+        run: |
+          set -e
+          PREFIX="${TASK}_${RUN}"
+          cp sheet.jpg "${PREFIX}_sheet.jpg"
+          cp fill_report.txt "${PREFIX}_fill.txt"
+          cp audit_report.txt "${PREFIX}_audit.txt"
+          UP_FILES=("${PREFIX}_sheet.jpg" "${PREFIX}_fill.txt" "${PREFIX}_audit.txt")
+          if [ "$TASK" = "anim_preview" ] && [ -f preview.mp4 ]; then
+            cp preview.mp4 "${PREFIX}_preview.mp4"
+            UP_FILES+=("${PREFIX}_preview.mp4")
+          elif [ -d stills ]; then
+            zip -qr "${PREFIX}.zip" stills
+            UP_FILES+=("${PREFIX}.zip")
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
+          gh release upload "$TAG" "${UP_FILES[@]}" --clobber
+
+  timing:
+    if: inputs.task == 'timing'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Faster-Whisper
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg zip
+          python3 -m venv "$HOME/venv" && "$HOME/venv/bin/pip" install -q faster-whisper "av>=12,<14" numpy scipy
+      - name: Word Timing with Whisper
+        env:
+          VOICE: ${{ inputs.voice }}
+          SCRIPT: ${{ inputs.script }}
+          LANGV: ${{ inputs.lang }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          set -eo pipefail
+          PY="$HOME/venv/bin/python"
+          mkdir -p work
+          if [ "$VOICE" = "espeak" ]; then
+            sudo apt-get install -y -qq espeak-ng
+            espeak-ng -v id -s 140 -f "$SCRIPT" -w voice_test.wav
+            VOICE=voice_test.wav
+          fi
+          WV="$VOICE" WL="$LANGV" WM="${MODEL:-small}" "$PY" - <<'PYC' 2>&1 | tee work/whisper_check.txt
+          import os, sys, traceback
+          try:
+              from faster_whisper import WhisperModel
+              m = WhisperModel(os.environ["WM"] if os.environ["WL"] != "en" else (os.environ["WM"] if os.environ["WM"] != "small" else "base.en"), compute_type="int8")
+              segs, _ = m.transcribe(os.environ["WV"], word_timestamps=True, language=None if os.environ["WL"] == "auto" else os.environ["WL"])
+              ws = [(w.word.strip(), round(w.start, 2), round(w.end, 2)) for s in segs for w in s.words]
+              print("WHISPER OK", len(ws), "words", ws[:8])
+              sys.exit(0 if ws else 3)
+          except SystemExit: raise
+          except Exception:
+              traceback.print_exc(); sys.exit(3)
+          PYC
+          ARGS=(--out work --lang "$LANGV" --require-whisper); [ -n "$MODEL" ] && ARGS+=(--model "$MODEL")
+          "$PY" timing.py "$VOICE" "$SCRIPT" "${ARGS[@]}"
+          "$PY" shots.py --work work || echo "shots.py skipped"
+      - name: Publish Timing Diagnostics
+        if: always()
+        run: |
+          [ -f work/whisper_check.txt ] || echo "failed before whisper check" > work/whisper_check.txt
+          cp work/whisper_check.txt "timing_${RUN}_check.txt"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
+          gh release upload "$TAG" "timing_${RUN}_check.txt" --clobber
+      - name: Publish Timing Archive
+        run: |
+          set -e
+          zip -qr "timing_${RUN}.zip" work
+          gh release upload "$TAG" "timing_${RUN}.zip" --clobber

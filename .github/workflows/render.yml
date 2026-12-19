@@ -1,0 +1,177 @@
+# 20-Chunk Parallel Blender Cycles CPU Render + Retro Pixel Captions + Lossless Stitch + Final QA Sheet
+# On completion, publish.yml publishes <title>.mp4 to release "videos" and qa_<run>_sheet.jpg + qa_<run>_report.txt to "support-out" for Claude QA!
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      title:   { description: "Output file title", default: "short" }
+      chunk:   { description: "Target frames per chunk (auto-capped at 20 parallel jobs)", default: "90" }
+      samples: { description: "Cycles CPU samples (16=fast, 20=standard, 28=high)", default: "24" }
+      total:   { description: "Frames to render (empty = whole story)", default: "" }
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_SERIES: "5.2"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      total: ${{ steps.p.outputs.total }}
+      has_captions: ${{ steps.check.outputs.has_captions }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pre-Render Audit & File Verification
+        id: check
+        shell: bash
+        run: |
+          set -e
+          python3 audit_episode.py .
+          missing=0
+          for f in src/story.py src/world.py src/cast.py engine_bpy/render_worker.py ci/plan.py ci/install_blender.sh ci/install_mpfb.sh ci/encode_chunk.sh ci/stitch.sh mix_final.wav; do
+            [ -f "$f" ] || { echo "::error::missing file: $f"; missing=1; }
+          done
+          if [ -f captions.py ] && [ -f work/words.json ]; then
+            echo "has_captions=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::captions.py or work/words.json missing: NO captions"
+            echo "has_captions=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit $missing
+
+      - name: Warm Blender LTS Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+            ~/.cache/psxmatch-cc0
+            ~/.cache/psxmatch-rocketbox
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
+      - name: Install Blender, MPFB & asset manifests
+        run: |
+          bash ci/install_blender.sh
+          bash ci/install_mpfb.sh
+          python3 tools/fetch_cc0_library.py sync-starter --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
+
+      - id: p
+        env:
+          CHUNK: ${{ inputs.chunk }}
+          TOTAL: ${{ inputs.total }}
+        run: python3 ci/plan.py "$CHUNK" "$TOTAL"
+
+      - name: Upload Render Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-bundle
+          path: |
+            .
+            !.git
+            !mix_final.wav
+            !*.zip
+          compression-level: 1
+          retention-days: 1
+
+      - name: Upload Stitch Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: stitch-bundle
+          path: |
+            mix_final.wav
+            ci/stitch.sh
+          compression-level: 0
+          retention-days: 1
+
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: render-bundle
+
+      - name: Restore Blender LTS Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+            ~/.cache/psxmatch-cc0
+            ~/.cache/psxmatch-rocketbox
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
+
+      - name: Install Blender & Encode Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil
+          bash ci/install_blender.sh
+          bash ci/install_mpfb.sh
+          python3 tools/fetch_cc0_library.py sync-starter --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
+
+      - name: Render Chunk ${{ matrix.i }} (Frames ${{ matrix.a }}..${{ matrix.b }})
+        env:
+          SAMPLES: ${{ inputs.samples }}
+        run: |
+          blender --background --python engine_bpy/render_worker.py -- \
+            --project . \
+            --mode story \
+            --out frames \
+            --frames "${{ matrix.a }}-${{ matrix.b }}" \
+            --samples "$SAMPLES"
+
+      - name: Burn Retro Pixel Captions & Encode Chunk
+        run: bash ci/encode_chunk.sh "${{ matrix.a }}" "${{ matrix.b }}" "${{ matrix.i }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.i }}
+          path: chunks/*.mp4
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+  stitch:
+    needs: [plan, render]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stitch-bundle
+
+      - name: Ensure FFmpeg
+        run: command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: chunks
+          merge-multiple: true
+
+      - name: Stitch Final 9:16 Video & Build Claude QA Sheet
+        env:
+          RAW_TITLE: ${{ inputs.title }}
+          RAW_TOTAL: ${{ needs.plan.outputs.total }}
+        run: |
+          set -e
+          TITLE="$(printf '%s' "$RAW_TITLE" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          [ -n "$TITLE" ] || TITLE="short"
+          TOTAL="$(printf '%s' "$RAW_TOTAL" | tr -dc '0-9')"
+          bash ci/stitch.sh "$TITLE" "$TOTAL"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: out/*
+          compression-level: 0
+          retention-days: 7

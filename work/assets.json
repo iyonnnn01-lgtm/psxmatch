@@ -1,0 +1,15 @@
+{
+  "slug": "testshort",
+  "rocketbox_characters": [
+    {"id": "hero", "role": "casual_man"},
+    {"id": "agent", "role": "fbi"},
+    {"id": "cop", "role": "police"}
+  ],
+  "rocketbox_animations": ["idle", "walk", "talk", "sit"],
+  "characters": [],
+  "props": [
+    {"id": "police_car", "query": "police"},
+    {"id": "sedan", "query": "sedan"},
+    {"id": "workbench", "query": "workbench"}
+  ]
+}
