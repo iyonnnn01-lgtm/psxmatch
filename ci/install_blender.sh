@@ -30,7 +30,7 @@ ENGINE_BASE="${PSX_ENGINE_BASE_URL:-}"
 ensure_runtime_libs() {
   local need=() p
   for p in curl xz-utils ca-certificates libx11-6 libxi6 libxrender1 libxxf86vm1 \
-           libxfixes3 libgl1 libglu1-mesa libsm6 libxkbcommon0 libgomp1; do
+           libxfixes3 libgl1 libegl1 libglu1-mesa libsm6 libxkbcommon0 libgomp1; do
     dpkg -s "$p" >/dev/null 2>&1 || need+=("$p")
   done
   if [ "${#need[@]}" -gt 0 ]; then

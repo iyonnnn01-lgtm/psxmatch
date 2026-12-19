@@ -155,6 +155,13 @@ def configure_hybrid_scene(
     cm.exposure = exposure_override if exposure_override is not None else profile.exposure
     cm.gamma = 1.0
 
+    # Blender 5.x compositor may run on the GPU module (needs EGL/GL): force CPU for headless runners.
+    if hasattr(render, "compositor_device"):
+        try:
+            render.compositor_device = "CPU"
+        except (TypeError, ValueError):
+            pass
+
     if profile.enable_bloom_glow:
         setup_smooth_hybrid_compositor(scene, threshold=profile.bloom_threshold, mix=profile.bloom_mix)
 
