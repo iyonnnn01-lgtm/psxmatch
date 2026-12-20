@@ -61,3 +61,20 @@ def set_shade_smooth(obj, smooth: bool = True) -> None:
     if vals:
         mesh.polygons.foreach_set("use_smooth", vals)
     mesh.update()
+
+
+def iter_fcurves(datablock):
+    """Yield every F-Curve of a datablock's action on Blender 4.x (action.fcurves) and 5.x (layered actions)."""
+    ad = getattr(datablock, "animation_data", None)
+    act = getattr(ad, "action", None) if ad else None
+    if act is None:
+        return
+    if hasattr(act, "fcurves"):  # Blender <= 4.5
+        yield from act.fcurves
+        return
+    slot = getattr(ad, "action_slot", None)  # Blender >= 4.4 / 5.x layered actions
+    for layer in getattr(act, "layers", []):
+        for strip in getattr(layer, "strips", []):
+            for cb in getattr(strip, "channelbags", []):
+                if slot is None or getattr(cb, "slot", None) == slot or getattr(cb, "slot_handle", None) == getattr(slot, "handle", None):
+                    yield from cb.fcurves

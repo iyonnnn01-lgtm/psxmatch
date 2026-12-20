@@ -60,9 +60,13 @@ def _build_procedural_image(name: str, style: str, base_hex: str, size: int = 12
             r, g, b, a = br, bg, bb, 1.0
             n = (rnd() - 0.5) * 0.14
             if style == "wood":
-                grain = math.sin(y * 0.45 + math.sin(x * 0.08) * 1.8) * 0.08
-                plank = -0.18 if (y % max(8, size // 4) == 0) else 0.0
-                r, g, b = br + grain + plank + n * 0.5, bg + grain + plank + n * 0.5, bb + grain * 0.7 + plank
+                plank_h = max(8, size // 8)
+                row = y // plank_h
+                joint = ((x + row * 97) % (size // 2)) < 2          # staggered end joints
+                tone = ((row * 37) % 11) / 11.0 * 0.07 - 0.035      # per-plank colour variation
+                grain = math.sin(y * 2.3 + math.sin(x * 0.035 + row) * 1.4) * 0.028 + n * 0.25
+                seam = -0.20 if (y % plank_h in (0, 1)) or joint else 0.0
+                r, g, b = br + tone + grain + seam, bg + tone * 0.9 + grain + seam, bb + tone * 0.7 + grain * 0.8 + seam
             elif style == "brick":
                 row_h = max(8, size // 8)
                 col_w = max(16, size // 4)
@@ -133,6 +137,21 @@ def mat_solid(
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in bsdf.inputs:
         bsdf.inputs["Specular IOR Level"].default_value = 0.22
+    if roughness >= 0.6:
+        # Fabric/matte realism: soft sheen + microscopic weave bump
+        if "Sheen Weight" in bsdf.inputs:
+            bsdf.inputs["Sheen Weight"].default_value = 0.35
+            bsdf.inputs["Sheen Roughness"].default_value = 0.45
+        noise = nt.nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 420.0
+        noise.inputs["Detail"].default_value = 3.0
+        tcw = nt.nodes.new("ShaderNodeTexCoord")
+        bmp = nt.nodes.new("ShaderNodeBump")
+        bmp.inputs["Strength"].default_value = 0.12
+        bmp.inputs["Distance"].default_value = 0.002
+        nt.links.new(tcw.outputs["Object"], noise.inputs["Vector"])
+        nt.links.new(noise.outputs["Fac"], bmp.inputs["Height"])
+        nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
     if emissive_hex and emissive_strength > 0.0:
         bsdf.inputs["Emission Color"].default_value = (*hex_to_rgb(emissive_hex), 1.0)
         bsdf.inputs["Emission Strength"].default_value = emissive_strength
@@ -160,10 +179,10 @@ def mat_photo_bilinear(
     name: str,
     style: str = "dirt",
     base_hex: str = "#6b5039",
-    size: int = 256,
+    size: int = 512,
     tile: Tuple[float, float] = (2.0, 2.0),
-    roughness: float = 0.84,
-    subtle_bump: float = 0.0,
+    roughness: Optional[float] = None,
+    subtle_bump: Optional[float] = None,
     seed: int = 1999,
     image_path: Optional[str] = None,
 ):
@@ -171,6 +190,10 @@ def mat_photo_bilinear(
     if bpy is None:
         raise RuntimeError("mat_photo_bilinear must run inside Blender.")
 
+    if roughness is None:
+        roughness = {"wood": 0.48, "tile": 0.34, "metal": 0.42, "brick": 0.86, "strata": 0.9}.get(style, 0.8)
+    if subtle_bump is None:
+        subtle_bump = {"wood": 0.30, "tile": 0.20, "metal": 0.25, "brick": 0.65, "strata": 0.5}.get(style, 0.35)
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     nt = ensure_material_nodes(mat)
     nt.nodes.clear()
@@ -180,14 +203,14 @@ def mat_photo_bilinear(
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = 0.0
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+        bsdf.inputs["Specular IOR Level"].default_value = 0.45 if roughness < 0.6 else 0.25
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = (tile[0], tile[1], 1.0)
 
     tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.interpolation = "Linear"  # Tier 1 signature: soft Early-2000s bilinear filtering!
+    tex.interpolation = "Cubic"  # smooth high-quality filtering (realistic surfaces)
     if image_path and Path(image_path).exists():
         tex.image = bpy.data.images.load(str(image_path), check_existing=True)
     else:
@@ -199,7 +222,7 @@ def mat_photo_bilinear(
     if subtle_bump > 0.0 and "Normal" in bsdf.inputs:
         bump = nt.nodes.new("ShaderNodeBump")
         bump.inputs["Strength"].default_value = subtle_bump
-        bump.inputs["Distance"].default_value = 0.015
+        bump.inputs["Distance"].default_value = 0.02
         nt.links.new(tex.outputs["Color"], bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
@@ -290,6 +313,36 @@ def decimate_character_safe(mesh_obj, ratio: float = 0.25, protect_vertex_group:
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
 
+def _fallback_missing_texture(obj, nt, bsdf, colors: Optional[Tuple[str, str]]) -> None:
+    """External texture file missing -> Cycles would paint the model magenta. Use a clean
+    two-tone (body / trim by object height) or a neutral grey instead."""
+    for lk in list(bsdf.inputs["Base Color"].links):
+        nt.links.remove(lk)
+    if not colors:
+        bsdf.inputs["Base Color"].default_value = (0.42, 0.44, 0.47, 1.0)
+        return
+    body, trim = colors
+    zs = [c[2] for c in obj.bound_box]
+    z0, h = min(zs), max(0.001, max(zs) - min(zs))
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = z0
+    mr.inputs["From Max"].default_value = z0 + h
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (*hex_to_rgb(trim), 1.0)
+    ramp.color_ramp.elements[1].position = 0.30
+    ramp.color_ramp.elements[1].color = (*hex_to_rgb(body), 1.0)
+    e = ramp.color_ramp.elements.new(0.72)
+    e.color = (*hex_to_rgb(trim), 1.0)
+    nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+
+
 def hybridize_imported_glb(
     filepath: str,
     name_prefix: str = "Prop",
@@ -299,6 +352,7 @@ def hybridize_imported_glb(
     rotation_z_deg: float = 0.0,
     smooth_shading: Optional[bool] = None,
     decimate_ratio: Optional[float] = None,
+    missing_tex_colors: Optional[Tuple[str, str]] = None,
 ) -> object:
     """Import any .glb (psx_assets.py, Poly Pizza, Quaternius, MPFB2, Mixamo) & unify into Hybrid 3-Tier style."""
     if bpy is None:
@@ -337,23 +391,28 @@ def hybridize_imported_glb(
                 bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
                 if bsdf is None:
                     continue
-                bsdf.inputs["Roughness"].default_value = 0.90
+                # Satin paint-like finish instead of fully matte chalk
+                bsdf.inputs["Roughness"].default_value = 0.55 if tier == "solid" else 0.80
                 bsdf.inputs["Metallic"].default_value = 0.0
                 if "Specular IOR Level" in bsdf.inputs:
-                    bsdf.inputs["Specular IOR Level"].default_value = 0.18
+                    bsdf.inputs["Specular IOR Level"].default_value = 0.4
                 # Unlink heavy PBR normal/roughness/metallic maps
                 for sock_name in ("Normal", "Roughness", "Metallic"):
                     if sock_name in bsdf.inputs:
                         for lk in list(bsdf.inputs[sock_name].links):
                             nt.links.remove(lk)
                 # Set image texture interpolation per tier
-                for node in nt.nodes:
+                for node in list(nt.nodes):
                     if node.type == "TEX_IMAGE":
-                        if tier == "solid":
-                            for lk in list(bsdf.inputs["Base Color"].links):
-                                nt.links.remove(lk)
-                        else:
-                            node.interpolation = "Closest" if tier == "pixel" else "Linear"
+                        # Keep the colour texture in every tier (unlinking it turned
+                        # colormap-based CC0 models such as cars plain white).
+                        node.interpolation = "Closest" if tier in ("pixel", "solid") else "Cubic"
+                        img = node.image
+                        missing = img is None or not (
+                            img.packed_file or Path(bpy.path.abspath(img.filepath)).is_file()
+                        )
+                        if missing:
+                            _fallback_missing_texture(obj, nt, bsdf, missing_tex_colors)
 
     bpy.context.view_layer.update()
 

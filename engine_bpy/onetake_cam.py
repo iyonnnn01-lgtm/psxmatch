@@ -19,6 +19,7 @@ try:
 except ImportError:
     bpy = None
 
+from .compat import iter_fcurves
 from .materials_hybrid import mat_solid
 
 VALID_LINKS = frozenset({"continuous", "trigger", "whip", "sky", "zoom_through", "impact_glitch"})
@@ -44,6 +45,10 @@ def create_narrative_camera(
     cdata.sensor_width = 36.0
     cdata.clip_start = 0.05
     cdata.clip_end = 450.0
+    # Real-lens depth of field: subject (look-at target) sharp, background softly defocused
+    cdata.dof.use_dof = True
+    cdata.dof.focus_object = tgt
+    cdata.dof.aperture_fstop = 4.0
 
     cam = bpy.data.objects.new(name, cdata)
     cam.location = location
@@ -61,7 +66,7 @@ def create_narrative_camera(
 def _set_interp(datablocks: List, frame: int, interp: str) -> None:
     for db in datablocks:
         if db and db.animation_data and db.animation_data.action:
-            for fcu in db.animation_data.action.fcurves:
+            for fcu in iter_fcurves(db):
                 for kp in fcu.keyframe_points:
                     if int(round(kp.co.x)) == frame:
                         kp.interpolation = interp

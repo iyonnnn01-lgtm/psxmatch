@@ -6,6 +6,8 @@ frames_cap/
 frames_clean/
 stills/
 stills_fill/
+local_check/
+qa_out/
 chunks/
 out/
 music/

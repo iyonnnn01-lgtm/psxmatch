@@ -179,6 +179,32 @@ def search_polypizza_cc0(query: str) -> Optional[Tuple[str, dict]]:
     return None
 
 
+def _fetch_external_textures(blob: bytes, url: str, out_dir: Path, extra_headers: Optional[dict] = None) -> None:
+    """Some CC0 .glb files (e.g. Kenney car kit) reference an external image such as Textures/colormap.png.
+    Without it the model renders magenta/white, so download every external image next to the .glb."""
+    try:
+        import struct
+        n = struct.unpack("<I", blob[12:16])[0]
+        meta = json.loads(blob[20:20 + n].decode("utf-8"))
+        base = url.rsplit("/", 1)[0]
+        for img in meta.get("images", []):
+            uri = img.get("uri")
+            if not uri or uri.startswith("data:") or ".." in uri or uri.startswith("/"):
+                continue
+            target = out_dir / uri
+            if target.exists() and target.stat().st_size > 64:
+                continue
+            try:
+                data = _http_get(base + "/" + urllib.parse.quote(uri), headers=extra_headers, timeout=60)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                print(f"[OK]   Texture {uri} ({len(data):,} bytes)")
+            except Exception as exc:
+                print(f"[WARN] External texture {uri} not fetched: {exc}", file=sys.stderr)
+    except Exception as exc:
+        print(f"[WARN] glb texture scan failed: {exc}", file=sys.stderr)
+
+
 def download_glb_cached(url: str, dest: Path, extra_headers: Optional[dict] = None) -> bool:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and dest.stat().st_size > 256 and dest.read_bytes()[:4] == b"glTF":
@@ -190,6 +216,7 @@ def download_glb_cached(url: str, dest: Path, extra_headers: Optional[dict] = No
             return False
         dest.write_bytes(blob)
         print(f"[OK]   Downloaded {dest.name} ({len(blob):,} bytes) <- {url}")
+        _fetch_external_textures(blob, url, dest.parent, extra_headers)
         return True
     except Exception as exc:
         print(f"[WARN] Download failed ({url}): {exc}", file=sys.stderr)
