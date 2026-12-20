@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from typing import Tuple, Optional, Dict, Any
+from typing import Tuple, Dict, Any
 
 try:
     import bpy
@@ -97,6 +97,21 @@ def build_room_shell(
     mk_box("left",  (-w / 2.0, 0, h / 2.0), (0.2, d, h), m_wall)
     mk_box("right", (w / 2.0, 0, h / 2.0), (0.2, d, h), m_wall)
     mk_box("roof",  (0, 0, h), (w, d, 0.2), m_wall)
+
+    # Physically motivated interior lighting: a warm ceiling panel + a soft cool window-side fill through the
+    # open camera wall. Without them the closed box is lit only by bounced sky light and renders pitch dark.
+    ceil = bpy.data.lights.new(f"{name}_CeilingPanel_Data", type="AREA")
+    ceil.shape = "RECTANGLE"; ceil.size = w * 0.55; ceil.size_y = d * 0.45
+    ceil.color = (1.0, 0.93, 0.82); ceil.energy = 11.0 * w * d
+    ceil_o = bpy.data.objects.new(f"PSX_ROOMLIGHT_{name}_Ceiling", ceil)
+    ceil_o.location = (0, 0, h - 0.12); ceil_o.parent = root
+    bpy.context.scene.collection.objects.link(ceil_o)
+    fill = bpy.data.lights.new(f"{name}_WindowFill_Data", type="AREA")
+    fill.shape = "RECTANGLE"; fill.size = w * 0.8; fill.size_y = h * 0.7
+    fill.color = (0.82, 0.9, 1.0); fill.energy = 3.5 * w * h
+    fill_o = bpy.data.objects.new(f"PSX_ROOMLIGHT_{name}_Fill", fill)
+    fill_o.location = (0, -d / 2.0 - 1.2, h * 0.55); fill_o.rotation_euler = (math.radians(90), 0, 0); fill_o.parent = root
+    bpy.context.scene.collection.objects.link(fill_o)
     return {"root": root, **parts}
 
 

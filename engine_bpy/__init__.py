@@ -1,4 +1,4 @@
-"""psxmatch Blender CPU Engine v34 (Microsoft Rocketbox 115 MIT Realistic Humans + Smooth Hybrid PSX)."""
+"""psxmatch Blender CPU Engine v35 (Clean Indie-Hybrid PSX + Rocketbox 1:7.8 + Zero-Hardcut SEMI ONE TAKE)."""
 
-__version__ = "34.0.0"
-__style_profile__ = "SMOOTH_HYBRID_PSX_ROCKETBOX_MIT"
+__version__ = "35.0.0"
+__style_profile__ = "CLEAN_INDIE_HYBRID_PSX_SEMIONETAKE"

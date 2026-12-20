@@ -1,7 +1,7 @@
 # More synthesized instruments for the mood-driven score (music.py), on top of instruments.py. All own additive / FM / modal synthesis.
 # Every function returns mono (n,) or stereo (2, n) at SR; midi -> Hz with instruments.m2f.
 import numpy as np
-from dsp import SR, TAU, ns, tt, rng, lp, hp, bp, reson, fades, ramp, phase, modal, smooth_noise, pan, colored
+from dsp import SR, TAU, ns, tt, rng, lp, hp, bp, reson, fades, phase, modal
 import instruments as I
 
 

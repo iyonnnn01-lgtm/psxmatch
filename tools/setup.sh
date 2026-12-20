@@ -43,7 +43,7 @@ cat > "$P/src/story.py" <<'EOF'
 STORY_UNWRITTEN = True
 FPS = 30
 TOTAL = 0
-SHOTS = []   # Each dict must include: {"id": 1, "a": 0, "b": 90, "place": "<unique_place>", "modes": [...]}
+SHOTS = []   # ZERO HARD CUTS: Every shot after #1 MUST include "link": "continuous"|"trigger"|"whip"|"sky"|"zoom_through"|"impact_glitch"
 EOF
 
 cat > "$P/src/world.py" <<'EOF'
@@ -74,7 +74,7 @@ cp "$KIT"/tools/fetch_rocketbox.py "$P/tools/fetch_rocketbox.py"
 cp "$KIT"/tools/fetch_rocketbox.py "$P/fetch_rocketbox.py"
 mkdir -p "$P/props/animations"
 cp "$KIT"/tools/timing.py "$KIT"/tools/acts.py "$KIT"/tools/shots.py "$KIT"/tools/sheet.py "$KIT"/tools/fillcheck.py "$P/"
-cp "$KIT"/tools/motion_check.py "$KIT"/tools/shimmer.py "$KIT"/tools/gate.py "$KIT"/tools/camera_measure.py "$KIT"/tools/camera_compare.py "$KIT"/tools/cuts.py "$KIT"/tools/measure_shorts.py "$KIT"/tools/finish.sh "$KIT"/tools/preflight.sh "$P/"
+cp "$KIT"/tools/motion_check.py "$KIT"/tools/shimmer.py "$KIT"/tools/gate.py "$KIT"/tools/camera_measure.py "$KIT"/tools/camera_compare.py "$KIT"/tools/cuts.py "$KIT"/tools/measure_shorts.py "$KIT"/tools/finish.sh "$KIT"/tools/preflight.sh "$KIT"/tools/local_check.sh "$P/"
 cp "$KIT"/tools/fonts/* "$P/fonts/"
 cp "$KIT"/audio/*.py "$P/audio/"
 cp "$KIT"/ci/plan.py "$KIT"/ci/install_blender.sh "$KIT"/ci/install_mpfb.sh "$KIT"/ci/encode_chunk.sh "$KIT"/ci/stitch.sh "$P/ci/"
@@ -83,7 +83,7 @@ mkdir -p "$P/.claude"; cp "$KIT"/.claude/settings.json "$P/.claude/settings.json
 cp "$KIT"/CLAUDE.md "$P/CLAUDE.md"
 [ -f "$P/.gitignore" ] || cp "$KIT"/ci/gitignore.txt "$P/.gitignore"
 
-echo "ready (psxmatch v34 Smooth Hybrid PSX + Real Humanoid Blender Engine, ZERO templates): $P"
+echo "ready (psxmatch v35 Smooth Hybrid PSX + Real Humanoid Blender Engine, ZERO templates): $P"
 cat > "$P/work/assets.json" <<EOF
 {
   "slug": "$SLUG",

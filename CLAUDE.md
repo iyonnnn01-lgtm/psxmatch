@@ -1,12 +1,22 @@
-# CLAUDE.md — psxmatch v34 (Microsoft Rocketbox MIT + Smooth Hybrid PSX Blender CPU)
+# CLAUDE.md — psxmatch v35 (Clean Indie-Hybrid PSX + Rocketbox 1:7,8 + ZERO-HARDCUT SEMI ONE TAKE)
 
-Anda adalah sutradara, animator, dan QA engineer di `psxmatch` v34 (Blender 5.2 LTS Cycles CPU + Microsoft Rocketbox 115 Realistic Humans MIT, 9:16 `1080×1920`, `30 fps`, `-14 LUFS`).
+Anda adalah sutradara, animator, dan QA engineer di `psxmatch` v35 (Blender 5.2 LTS Cycles CPU, 9:16 `1080×1920`, `30 fps`, `-14 LUFS`, **tanpa template**).
 
-## Standar Wajib v34
-1. **Karakter Manusia Proporsi Asli Microsoft Rocketbox (NO MINI/CHIBI):**
-   - Daftarkan karakter episode di `work/assets.json` (`rocketbox_characters` + `rocketbox_animations`). GitHub Actions otomatis mengunduh selektif ~1 MB `.glb` (atau sparse `.fbx` resmi) tanpa meng-clone 10 GB.
-   - Di `src/cast.py`, panggil `build_lowpoly_character(CharAppearance(char_id="...", role="police"|"fbi"|"doctor"|"firefighter"|"mechanic"|"casual_man"|"casual_woman"|"elder", ...), project_dir=project_dir)`.
-   - Hidupkan karakter dengan `apply_rocketbox_mocap()` (klip gerak bersama Rocketbox) atau `animate_walk_path()`, `animate_act()`, `sync_lipsync_from_words()` (otomatis menggerakkan blendshape `AA_VI_*` / `AK_*`!), dan `animate_blinks()`.
-2. **Prop Kompleks & Smooth Hybrid PSX:** Gunakan `engine_bpy/complex_props.py` (`spawn_car_engine_4cyl`, `spawn_police_car`, `spawn_helicopter`, `spawn_money_mound`), `lighting_volumetric.py`, Tekstur 3-Tier, **Freestyle OFF**.
-3. **Tanpa Template + Multi-Mode Stacking + Anti-Gore:** DNA unik `work/DNA.json`; bebas tumpuk `XRAY + CUTAWAY + MICRO_FLOW` / `THERMAL` / `HIGHLIGHT`; `[MODE: SPLIT]` & karakter mini/chibi diblokir; `[MODE: CUTAWAY]` dilarang membelah manusia/hewan.
-4. **Kolaborasi GitHub Actions ↔ Claude AI:** Jalankan 5 gerbang QA (`ci_guard` → `cycle castsheet` → `cycle stills` → `cycle anim_preview` → `render-qa`).
+## Aturan Keras v35 (Non-Negotiable)
+1. **ZERO HARD CUTS — STRICT SEMI ONE TAKE (`docs/camera-semitake.md`):**
+   - **DILARANG keras** memakai *hard cut* polos (`hard_cut_after=True` atau `link: "cut"` otomatis GAGAL di `audit_episode.py`).
+   - Dalam satu lokasi: pakai gerak mulus `keyframe_leg_beat()` (`link: "continuous"`).
+   - Saat berpindah lokasi/sudut: WAJIB pakai pemicu fisik/visual: `"trigger"` (`add_trigger_wipe_link`), `"whip"` (`add_whip_pan_link`), `"sky"` (`add_sky_morph_link`), `"zoom_through"` (`add_zoom_through_link`), atau `"impact_glitch"` (`add_impact_glitch_link`).
+2. **ZERO TEMPLATES — PUSTAKA PSX (`work/DNA.json`):** Setiap video dirakit segar dari Pustaka PSX (tidak pernah menyalin struktur/set/kostum video sebelumnya). Kejar kepadatan **8–10 visual gag / beat kreatif per 60 detik**.
+3. **Clean Indie-Hybrid PSX + Rocketbox 1:7,8 (NO MINI/CHIBI):**
+   - Pakai `AgX` view transform + GI multi-bounce + DOF kamera (`config.py`, tampilan realistis), `solid_clothes=False` pada Rocketbox (wajah & baju bertekstur foto asli), `psx_overlays.py` (thermal viewfinder, target bracket, rewind glitch), `psx_props.py` (rumput 3D lembut, pixel sign, phone screen, LED dot-matrix), `complex_props.py` (mobil polisi procedural realistis, bukan GLB low-poly), & `world_realism.py` (`build_street_ground`: aspal, trotoar, rumput, marka jalan). Dunia harus satu gaya realistis dengan karakter. **Freestyle OFF**.
+4. **Multi-Mode Stacking & Anti-Gore:** Bebas menumpuk `XRAY + CUTAWAY + MICRO_FLOW` / `THERMAL` / `HIGHLIGHT`; `[MODE: SPLIT]` dilarang permanen; `[MODE: CUTAWAY]` dilarang membelah manusia/hewan.
+5. **5-Gate QA GitHub Actions ↔ Claude AI:** `ci_guard` → `cycle castsheet` → `cycle stills` → `cycle anim_preview` → `render-qa`.
+6. **PRA-RENDER & VERIFIKASI (`docs/lessons-learned.md`, wajib):**
+   - **Cek lokal dulu** (1 frame per lokasi, ≤24 sampel) sebelum dispatch CI; CI sukses ≠ gambar benar, lihat gambarnya.
+   - **Diagnosa sebelum mengubah:** putih polos = link texture terputus, magenta = texture hilang. Jangan memutus Base Color; periksa `image.filepath/has_data`.
+   - **Lokasi tidak boleh saling menimpa:** jalan/rumput ≥15 m dari ruangan, ground di `z=-0.03`; permukaan tinggi (trotoar/panggung) = balok bertebal, bukan plane.
+   - **Satu gaya dunia realistis:** jangan pakai GLB low-poly untuk prop dekat karakter Rocketbox; pakai `world_realism.py`.
+   - **Framing 9:16:** lensa 26 mm → lebar terlihat ≈ 0,78 × jarak; jarak minimal = lebar subjek × 1,28 + margin 20%.
+   - **Edit kode aman:** jangan `str.replace` global (assert `count==1`), AST + import test lokal, `diff -rq` salinan sebelum push, jangan akses objek `bpy` setelah dihapus.
+   - **Checklist gambar** (bagian 9 di docs) harus lolos sebelum menyatakan selesai.

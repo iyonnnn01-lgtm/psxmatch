@@ -15,6 +15,3 @@
 #
 # Try one by ear:  python3 audio/sfx.py --render my_sound d=1.5 -o test.wav
 # Then use it like any other sound:  {"t": 5.0, "sfx": "my_sound", "level": -14}
-import numpy as np
-from dsp import SR, TAU, ns, lp, hp, reson, smooth_noise, modal
-from sfxlib import sfx, creak, thunk, _at, _t, _w, _swell

@@ -1,0 +1,70 @@
+# Aturan Pra-Render & Pelajaran dari Kesalahan Nyata (v35)
+
+Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat menguji skill ini. Tujuannya: bug ketahuan **sebelum** memakai satu putaran CI (±15 menit), bukan sesudahnya.
+
+## 0. Urutan kerja wajib
+1. **Cek lokal dulu** (`bpy` lokal, 1 frame per lokasi, ≤ 24 sampel, resolusi kecil). Aset Rocketbox/MPFB hanya ada di CI, tetapi koordinat, tata letak, material, pencahayaan, dan framing bisa diperiksa lokal.
+2. **CI untuk sampel rendah** (`samples=24`) bila ingin memeriksa karakter. Gunakan 64 sampel hanya untuk hasil akhir.
+3. **Lihat gambarnya.** Status CI `success` bukan bukti gambar benar. Periksa checklist di bagian 9.
+
+## 1. Diagnosa sebelum mengubah
+- Warna aneh = tanda masalah data, bukan masalah shader. **Putih polos** = Base Color terputus dari texture. **Magenta/ungu pekat** = texture hilang (file tidak ada).
+- Sebelum menyentuh material, cetak dulu: `image.filepath`, `image.has_data`, `packed_file`, dan isi `images[].uri` di JSON GLB.
+- Jangan pernah "memperbaiki" texture hilang dengan memutus link Base Color. Putusan itu membuat model putih. Gunakan texture yang benar, atau fallback eksplisit (`missing_tex_colors`).
+- Setiap GLB dengan texture eksternal (`Textures/colormap.png`) harus ikut mengunduh texture-nya. `fetch_cc0_library.py` sekarang melakukannya otomatis; jangan menghapus langkah itu.
+
+## 2. Pemisahan lokasi (jangan saling menimpa)
+- Dunia luar (jalan, rumput, garis marka) **tidak boleh** berada di footprint ruangan. Beri jarak minimal 15 m di sumbu X antara tepi ruangan dan tepi jalan.
+- Tanah/ground ditaruh di `z = -0.03` supaya tidak z-fighting dengan lantai interior di `z = 0`.
+- Sebelum render, hitung tumpang tindih bounding box antar-lokasi. Jika ada, geser lokasinya.
+
+## 3. Geometri dunia
+- Permukaan yang ditinggikan (trotoar, panggung, kerb) harus **balok bertebal**, bukan plane. Plane yang melayang meninggalkan celah hitam di bawahnya.
+- Jangan menaruh objek dengan `location z = 0` di atas permukaan yang lebih tinggi (uang di trotoar `z = 0.14`, mobil di aspal `z = 0.012`).
+- Karakter harus menapak: ukur z-minimum mesh, bukan mengandalkan origin armature.
+
+## 4. Gaya satu dunia (realistis)
+- Semua prop utama di dekat karakter Rocketbox/MPFB harus selaras gayanya. Jangan memakai GLB low-poly (Kenney) untuk mobil atau prop pahlawan; gunakan `world_realism.py` (`build_realistic_sedan`, `build_street_ground`, `spawn_grass_tufts`).
+- Tidak ada rumput kartu-pixel, latar LED kotak-kotak, atau tekstur `Closest` pada prop yang dilihat dekat. `Closest` hanya untuk elemen layar/LED yang memang berpiksel.
+- Material world-space (`Geometry.Position`) untuk plane besar yang diskalakan non-uniform, supaya texture tidak melar.
+
+## 5. Framing kamera 9:16
+- Blender memakai `sensor_fit = AUTO`; pada potret, sensor 36 mm dipasang ke sisi **vertikal**. Dengan lensa 26 mm: FOV vertikal ≈ 69,5° dan **FOV horizontal ≈ 42,7°**.
+- Lebar yang terlihat = `2 · jarak · tan(21,35°)` ≈ `0,78 · jarak`. Jarak minimal tanpa margin = `lebar subjek × 1,28`; tambahkan margin 20%.
+- Contoh: mobil 4,9 m → jarak ≥ 7,5 m. Jangan coba-coba di CI; hitung, lalu cek satu still lokal.
+- Castsheet: bingkai dari bounds mesh karakter (tengah tinggi, jarak `max(3,2; tinggi × 1,9)`), jangan memindah armature.
+
+## 6. Pencahayaan
+- Interior **wajib** punya lampu ruangan (plafon + jendela). Tanpa itu, GI di ruang tertutup gelap total.
+- Ubah energi lampu bertahap (kali 1,5–2), lalu ukur kecerahan frame lokal. Mengubah 3× sekaligus membuat overexposed.
+- Tone mapping default `AgX`, bukan `Standard`.
+
+## 7. Disiplin kode saat menyunting engine
+- Jangan memakai `str.replace` global pada kode. Satu penggantian bisa mengenai beberapa tempat (kasus `NameError: roughness`). Pakai edit yang unik, atau periksa jumlah kemunculan sebelum menulis (`assert s.count(old) == 1`).
+- Setelah setiap edit: `python -m py_compile`/AST pada semua `engine_bpy/*.py`, lalu **import test lokal** di `bpy`. Tangkap nama tak terdefinisi dengan `pyflakes` bila tersedia.
+- Jangan mengakses objek `bpy` sesudah `bpy.data.objects.remove(...)` (`StructRNA ... has been removed`). Bangun daftar baru yang tersisa dulu, baru hapus.
+- Saat menambah node di dalam loop atas `nt.nodes`, iterasi pada `list(nt.nodes)`.
+- Salinan file ke proyek: pakai path absolut, lalu `diff -rq <skill>/engine_bpy <proyek>/engine_bpy` harus kosong **sebelum** `git push`. Satu push pernah naik tanpa perbaikan karena `cd` relatif salah.
+
+## 8. Blender 5.x
+- Glare: opsi menjadi input socket. Komposit: `CompositorNodeComposite` hilang (pakai Group Output + socket Image). Action: `action.fcurves` hilang (pakai `compat.iter_fcurves`).
+- Paksa `render.compositor_device = "CPU"` dan pasang `libegl1` di runner; tanpa itu proses abort (exit 134).
+- Impor Rocketbox menyertakan mesh bantu `Icosphere`; buang sebelum mengukur proporsi, atau karakter ditolak sebagai "chibi".
+- Aset MPFB menempel di **tail** tulang kepala (ujung tengkorak); pasang mata/topi/kacamata dari geometri mesh, bukan dari bone.
+
+## 9. Checklist verifikasi gambar (wajib sebelum menyatakan selesai)
+- [ ] Lantai/tanah terlihat benar (bukan aspal di dalam ruangan, tidak ada garis asing).
+- [ ] Tidak ada warna putih polos atau magenta pada model.
+- [ ] Tidak ada objek melayang, tenggelam, atau celah hitam di bawah permukaan.
+- [ ] Subjek utama utuh di dalam frame 9:16 (tidak terpotong).
+- [ ] Gaya konsisten: karakter dan prop sama-sama realistis.
+- [ ] Eksposur wajar: tidak gelap total, tidak terbakar.
+- [ ] Castsheet menampilkan seluruh badan dan kaki menapak.
+
+## 10. Alur CI yang efisien
+- `stills` dan `castsheet` boleh didispatch bersamaan (job terpisah).
+- `stills` di `support.yml` sudah dipecah **satu runner per frame** (maks. 20 sekaligus, 4 vCPU per runner) lalu digabung; `local_check.sh` menjalankan cek lokal (Gate 0).
+- Workflow baru di branch non-default tidak bisa di-dispatch (404). Tambahkan task ke workflow yang sudah ada.
+- Di sandbox, unduh artefak lewat REST (`gh api -H "Accept: application/octet-stream" .../releases/assets/<id>`), bukan `gh release download` (GraphQL diblokir proxy).
+- Skrip polling ditulis sebagai file `.py`, bukan one-liner dengan kutip bersarang.
+- Token akses (PAT) ditempel di chat harus dicabut setelah selesai, dan hanya dipakai lewat variabel lingkungan per perintah, tidak pernah ditulis ke file.

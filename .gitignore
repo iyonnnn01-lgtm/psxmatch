@@ -11,3 +11,5 @@ out/
 music/
 audio/_cache/
 .DS_Store
+local_check/
+qa_out/

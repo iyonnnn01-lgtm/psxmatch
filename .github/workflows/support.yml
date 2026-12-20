@@ -3,14 +3,18 @@
 #   - timing       : Word-level timestamps via faster-whisper -> timing_<run>.zip in "support-out"
 #   - castsheet    : 3D Hero & NPC turnaround QA stills -> castsheet_<run>_sheet.jpg for Claude QA
 #   - stills       : 1080x1920 lookdev stills + fillcheck + audit -> stills_<run>_sheet.jpg for Claude QA
+#                    PARALLEL: audit once, then ONE RUNNER PER FRAME (max 20 at once), then merge into one sheet.
+#                    Measured (4 frames, interior + street): ~7 min at 24 samples, ~8.5 min at 64, vs ~15 min on one runner.
+#                    The slowest frame sets the total: scenes with Rocketbox/MPFB characters spend ~4 min per runner just building the scene.
+#   Speed tips: samples 24 = fast bug check, 64 = final look. castsheet and stills are independent jobs: dispatch both together.
 #   - anim_preview : Fast 480x854 15fps 8-sample motion preview MP4 + 24-tile motion sheet + motion_check report!
 name: support
 on:
   workflow_dispatch:
     inputs:
       task:        { description: "stills | castsheet | anim_preview | timing", required: true }
-      frames:      { description: "stills/anim_preview: frames or range, e.g. 30,200,500 or 0-180", default: "30,200,500,900" }
-      samples:     { description: "Cycles CPU samples (8 for anim_preview, 12-14 for stills/castsheet)", default: "20" }
+      frames:      { description: "stills/anim_preview: frames or range, e.g. 30,200,500 or 0-180 (stills: one runner per frame, max 20)", default: "30,200,500,900" }
+      samples:     { description: "Cycles CPU samples: 8 anim_preview | 24 fast bug check (default) | 64 final look", default: "24" }
       allow_unwritten: { description: "kit self-test only (true/false)", default: "false" }
       voice:       { description: "timing: voice path in repo (espeak = synthetic self-test)", default: "voice.mp3" }
       script:      { description: "timing: script text path in repo", default: "work/script.txt" }
@@ -24,8 +28,133 @@ env:
   GH_TOKEN: ${{ github.token }}
   BLENDER_SERIES: "5.2"
 jobs:
+  # ---------------------------------------------------------------- stills: plan -> render (matrix) -> publish
+  stills_plan:
+    if: inputs.task == 'stills'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit once (fails fast, before any rendering)
+        env:
+          ALLOW_U: ${{ inputs.allow_unwritten }}
+        run: |
+          set -e
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil python3-numpy python3-scipy
+          AUDIT_ARGS=()
+          [ "$ALLOW_U" = "true" ] && AUDIT_ARGS+=(--allow-unwritten)
+          python3 audit_episode.py . "${AUDIT_ARGS[@]}" 2>&1 | tee audit_report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stills-audit
+          path: audit_report.txt
+      - name: Plan one render group per frame (max 20 parallel runners)
+        id: plan
+        env:
+          FRAMES: ${{ inputs.frames }}
+        run: |
+          python3 - <<'PYC'
+          import json, os
+          frames = []
+          for tok in os.environ["FRAMES"].replace(" ", "").split(","):
+              if not tok:
+                  continue
+              if "-" in tok:
+                  a, b = tok.split("-", 1)
+                  frames += list(range(int(a), int(b) + 1))
+              else:
+                  frames.append(int(tok))
+          frames = list(dict.fromkeys(frames))
+          if not frames:
+              raise SystemExit("no frames requested")
+          n = min(len(frames), 20)
+          groups = [frames[k::n] for k in range(n)]
+          matrix = {"include": [{"i": k, "frames": ",".join(str(f) for f in g)} for k, g in enumerate(groups)]}
+          print("frames:", frames, "-> runners:", n)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("matrix=" + json.dumps(matrix) + "\n")
+          PYC
+
+  stills_render:
+    needs: stills_plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.stills_plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Blender LTS Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+            ~/.cache/psxmatch-cc0
+            ~/.cache/psxmatch-rocketbox
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
+      - name: Install Blender & QA Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip
+          bash ci/install_blender.sh
+          bash ci/install_mpfb.sh
+          python3 tools/fetch_cc0_library.py sync-starter --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
+          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
+      - name: Render frame(s) ${{ matrix.frames }} (Blender Cycles CPU)
+        env:
+          FRAMES: ${{ matrix.frames }}
+          SAMPLES: ${{ inputs.samples }}
+        run: |
+          set -e
+          rm -rf stills
+          blender --background --python engine_bpy/render_worker.py -- \
+            --project . --mode story --out stills --frames "$FRAMES" --samples "$SAMPLES"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stills-part-${{ matrix.i }}
+          path: stills/*.jpg
+          if-no-files-found: error
+
+  stills_publish:
+    needs: [stills_plan, stills_render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install merge tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil python3-numpy python3-scipy zip
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stills-part-*
+          path: stills
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: stills-audit
+          path: .
+      - name: Merge into one sheet + fill report + publish
+        env:
+          TASK: stills
+        run: |
+          set -e
+          ls stills
+          python3 sheet.py stills sheet.jpg 6
+          python3 fillcheck.py stills > fill_report.txt || true
+          PREFIX="${TASK}_${RUN}"
+          cp sheet.jpg "${PREFIX}_sheet.jpg"
+          cp fill_report.txt "${PREFIX}_fill.txt"
+          cp audit_report.txt "${PREFIX}_audit.txt"
+          zip -qr "${PREFIX}.zip" stills
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
+          gh release upload "$TAG" "${PREFIX}_sheet.jpg" "${PREFIX}_fill.txt" "${PREFIX}_audit.txt" "${PREFIX}.zip" --clobber
+
+  # ---------------------------------------------------------------- castsheet / anim_preview: single runner
   visual_qa:
-    if: inputs.task == 'stills' || inputs.task == 'castsheet' || inputs.task == 'anim_preview'
+    if: inputs.task == 'castsheet' || inputs.task == 'anim_preview'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -38,7 +167,7 @@ jobs:
             ~/.config/blender
             ~/.cache/psxmatch-cc0
             ~/.cache/psxmatch-rocketbox
-          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v34
+          key: blender-rocketbox-mpfb-cc0-linux-x64-${{ env.BLENDER_SERIES }}-v35
       - name: Install Blender & QA Tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil python3-numpy python3-scipy zip
@@ -73,11 +202,6 @@ jobs:
             ffmpeg -v error -y -i preview.mp4 -vf "fps=3,scale=180:-1,tile=6x4" -frames:v 1 sheet.jpg || \
               ffmpeg -v error -y -i anim_frames/p0000.jpg -vf "scale=270:-1" sheet.jpg
             python3 motion_check.py anim_frames > fill_report.txt 2>&1 || true
-          else
-            blender --background --python engine_bpy/render_worker.py -- \
-              --project . --mode story --out stills --frames "$FRAMES" --samples "$SAMPLES"
-            python3 sheet.py stills sheet.jpg 6
-            python3 fillcheck.py stills > fill_report.txt || true
           fi
       - name: Publish Small QA Assets for Claude Inspection
         env:
