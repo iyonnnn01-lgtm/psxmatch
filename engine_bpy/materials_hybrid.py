@@ -435,3 +435,32 @@ def hybridize_imported_glb(
 
     root.rotation_euler = (0.0, 0.0, math.radians(rotation_z_deg))
     return root
+
+
+def hybridize_hf_prop(
+    project_dir,
+    name: str,
+    target_height: Optional[float] = None,
+    location: Tuple[float, float, float] = (0.0, 0.0, 0.0),
+    rotation_z_deg: float = 0.0,
+    tier: Optional[str] = None,
+):
+    """Muat prop HuggingFace (`tools/fetch_hf_assets.py` -> props/<name>.glb) dengan gaya tekstur yang benar.
+
+    Setara komentar three.js "Gaya Hybrid": objek utama = Linear/Cubic (tier "photo"),
+    prop piksel PSX = Closest (tier "pixel"). Tier dibaca dari props/ATTRIBUTION.json (`style`), bisa dioverride.
+    """
+    import json
+
+    props = Path(project_dir) / "props"
+    glb = props / f"{name}.glb"
+    if not glb.exists():
+        raise FileNotFoundError(f"{glb} tidak ada — jalankan: python3 tools/fetch_hf_assets.py get <source> <id> --as {name}")
+    if tier is None:
+        tier = "photo"
+        try:
+            tier = json.loads((props / "ATTRIBUTION.json").read_text(encoding="utf-8")).get(name, {}).get("style", "photo")
+        except Exception:
+            pass
+    return hybridize_imported_glb(str(glb), name_prefix=name, tier=tier, target_height=target_height,
+                                  location=location, rotation_z_deg=rotation_z_deg)
