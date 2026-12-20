@@ -23,7 +23,7 @@ Baca `docs/camera-semitake.md`, `docs/hybrid-blender-style.md`, `docs/claude-qa-
 ## Alur Produksi 8 Tahap (GitHub Actions ↔ Claude AI)
 1. **Intake:** Tanyakan titik mulai (ide, naskah, voiceover). Susun cerita ~2,8 kata/detik (55–75 detik) dengan **8–10 visual gag** & transisi berpemicu.
 2. **Setup (Zero Template):** `bash <skill>/tools/setup.sh ~/shorts/<slug>` -> `work/DNA.json`, `work/assets.json`, stub bersih `src/*.py`, dan `.claude/settings.json`.
-3. **Timing & Manifest Aset:** `gh_support.sh cycle ~/shorts/<slug> proj-<slug> timing '{"voice":"voice.mp3","script":"work/script.txt","lang":"id"}'`. Isi `rocketbox_characters`, `rocketbox_animations`, & `props` di `work/assets.json` (CC0 starter; atau GLB HuggingFace `{"source":"poly|simready|0ad","id":...}` — **CC BY/BY-SA, wajib kredit**, lihat `docs/asset-sources.md`).
+3. **Timing & Manifest Aset:** `gh_support.sh cycle ~/shorts/<slug> proj-<slug> timing '{"voice":"voice.mp3","script":"work/script.txt","lang":"id"}'`. Isi `rocketbox_characters`, `rocketbox_animations`, & `props` di `work/assets.json` (CC0 starter; atau GLB HuggingFace `{"source":"poly|simready|0ad","id":...}` — **CC BY/BY-SA, wajib kredit**, lihat `docs/asset-sources.md`; semua pengaturan: `docs/customization.md`).
 4. **Author Cast, World & Zero-Hardcut SEMI ONE TAKE (`src/cast.py`, `src/world.py`, `src/story.py`):**
    - Setiap shot setelah #1 di `SHOTS` wajib mencantumkan `"link"` valid (`continuous` | `trigger` | `whip` | `sky` | `zoom_through` | `impact_glitch`) yang terpasang dengan helper `onetake_cam.py`. Hapus `STORY_UNWRITTEN = True`.
 5. **Claude QA Gates 2 & 3 (`castsheet` → `stills`):**

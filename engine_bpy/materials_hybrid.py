@@ -443,24 +443,28 @@ def hybridize_hf_prop(
     target_height: Optional[float] = None,
     location: Tuple[float, float, float] = (0.0, 0.0, 0.0),
     rotation_z_deg: float = 0.0,
-    tier: Optional[str] = None,
+    style: Optional[str] = None,
+    max_tris: Optional[int] = 15000,
 ):
-    """Muat prop HuggingFace (`tools/fetch_hf_assets.py` -> props/<name>.glb) dengan gaya tekstur yang benar.
+    """Muat prop luar (`tools/fetch_hf_assets.py` -> props/<name>.glb) ke gaya skill.
 
-    Setara komentar three.js "Gaya Hybrid": objek utama = Linear/Cubic (tier "photo"),
-    prop piksel PSX = Closest (tier "pixel"). Tier dibaca dari props/ATTRIBUTION.json (`style`), bisa dioverride.
+    style "skill" (default): ambil BENTUK saja, material diganti ke satin realistis skill, anggaran tri otomatis.
+    style "photo": tekstur asli, Linear/Cubic. style "pixel": tekstur asli, Closest (hanya tekstur kecil).
+    Gaya default dibaca dari props/ATTRIBUTION.json (`style`), bisa dioverride.
     """
     import json
+
+    from .asset_restyle import load_prop_skill
 
     props = Path(project_dir) / "props"
     glb = props / f"{name}.glb"
     if not glb.exists():
         raise FileNotFoundError(f"{glb} tidak ada — jalankan: python3 tools/fetch_hf_assets.py get <source> <id> --as {name}")
-    if tier is None:
-        tier = "photo"
+    if style is None:
+        style = "skill"
         try:
-            tier = json.loads((props / "ATTRIBUTION.json").read_text(encoding="utf-8")).get(name, {}).get("style", "photo")
+            style = json.loads((props / "ATTRIBUTION.json").read_text(encoding="utf-8")).get(name, {}).get("style", "skill")
         except Exception:
             pass
-    return hybridize_imported_glb(str(glb), name_prefix=name, tier=tier, target_height=target_height,
-                                  location=location, rotation_z_deg=rotation_z_deg)
+    return load_prop_skill(str(glb), name_prefix=name, style=style, target_height=target_height,
+                           location=location, rotation_z_deg=rotation_z_deg, max_tris=max_tris)

@@ -3,8 +3,8 @@
   blender --background --python engine_bpy/props_gallery.py -- --dir props/gallery --out gallery --samples 24 --size 512
 
 Setiap <nama>.glb dirender satu gambar 3/4-view <nama>.jpg (+ <nama>.txt berisi laporan: jumlah mesh/tri, ukuran,
-status tekstur). Gaya tekstur dibaca dari ATTRIBUTION.json di folder yang sama (style: photo=Linear/Cubic,
-pixel=Closest) — sama dengan komentar three.js: LinearFilter untuk objek utama, NearestFilter untuk prop piksel PSX.
+status tekstur). Gaya dibaca dari ATTRIBUTION.json di folder yang sama (style: skill=bentuk saja + material skill [default],
+photo=Linear/Cubic, pixel=Closest) — sama dengan komentar three.js: LinearFilter untuk objek utama, NearestFilter untuk prop piksel PSX.
 """
 
 import argparse
@@ -123,7 +123,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     from engine_bpy import config as cfg
-    from engine_bpy.materials_hybrid import hybridize_imported_glb
+    from engine_bpy.asset_restyle import load_prop_skill, count_tris
 
     src, out = Path(a.dir), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -140,16 +140,17 @@ def main(argv=None) -> int:
     failed = 0
     for f in files:
         name = f.stem
-        style = (attr.get(name) or {}).get("style", "photo")
+        style = (attr.get(name) or {}).get("style", "skill")
         report = {"name": name, "style": style}
         try:
             _reset_scene()
             profile = dataclasses.replace(cfg.DEFAULT_PROFILE, width=a.size, height=a.size, enable_bloom_glow=False)
             cfg.configure_hybrid_scene(profile, samples_override=a.samples)
-            root = hybridize_imported_glb(str(f), name_prefix="G", tier=style)
+            root = load_prop_skill(str(f), name_prefix="G", style=style)
             bpy.context.view_layer.update()
             lo, hi = _bounds(root)
             report.update(_stats(root))
+            report["tris_render"] = count_tris(root, evaluated=True)
             report["size_xyz"] = [round(v, 3) for v in (hi - lo)]
             _stage(lo, hi, a.size)
             sc = bpy.context.scene

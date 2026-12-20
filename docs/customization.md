@@ -1,0 +1,53 @@
+# Kustomisasi (satu tempat untuk semua pengaturan)
+
+Semua yang boleh diubah per video ada di lima tempat. Jangan mengubah kode engine untuk hal yang bisa diatur di sini.
+
+## 1. `work/assets.json` — aset video
+
+```json
+{
+  "slug": "judul-video",
+  "rocketbox_characters": [{"id": "hero", "role": "casual_man"}, {"id": "cop", "role": "police"}],
+  "rocketbox_animations": ["idle", "walk", "talk", "sit"],
+  "characters": [],
+  "props": [
+    {"id": "sedan", "query": "sedan"},
+    {"id": "mobil_polisi", "source": "poly", "id": "<slug-poly>"},
+    {"id": "kursi", "source": "simready", "id": "<id-simready>", "style": "skill"},
+    {"id": "tembok", "source": "0ad", "id": "<id-0ad>"},
+    {"id": "logo", "url": "https://.../logo.glb"}
+  ]
+}
+```
+
+| Kunci prop | Arti |
+|---|---|
+| `query` | cari prop CC0 starter (Kenney/Quaternius) |
+| `source` + `id` | aset HuggingFace: `simready`, `poly`, `0ad` (wajib kredit); `as` = nama berkas di `props/` |
+| `url` | `.glb` langsung dari URL |
+| `style` | `skill` (default, bentuk saja) · `photo` (tekstur asli Linear/Cubic) · `pixel` (tekstur kecil, Closest) |
+
+Pack lokal (itch.io/Retro3D): `python3 tools/fetch_hf_assets.py import-pack <zip> --prefix retro_ --license <lisensi> --author "..." --url <halaman pack>`.
+Cari aset: `python3 tools/fetch_hf_assets.py search "mobil polisi"` (di CI: task `props_gallery`, `assets=search:mobil polisi:simready,poly,0ad:6`).
+
+## 2. `work/DNA.json` — susunan video
+Pustaka PSX per video (struktur, set, kostum, gag). Dibuat segar tiap video oleh `setup.sh`/`dna_pick.py`; jangan disalin dari video lama.
+
+## 3. Mood & render (`engine_bpy`)
+- Mood langit/cahaya: `apply_psx_mood("<mood>")` — `suburb_noon`, `stormy_dusk`, `neon_alley`, `desert_heat`, `foggy_harbor`, `fluorescent_lab`, `misty_jungle`, `industrial_amber`, `snowy_pine`, `golden_arcade`, `concrete_subway`, `midnight_highway`, `underwater_teal`.
+- Kualitas: `--samples` (24 cek cepat · 64 final). Tampilan: `RenderProfile` di `config.py` (AgX, eksposur, bloom).
+- Aset luar di Blender: `hybridize_hf_prop(project, nama, target_height, location, rotation_z_deg, style, max_tris)` (default `skill`, anggaran 15.000 tri).
+
+## 4. Variabel lingkungan
+| Variabel | Fungsi |
+|---|---|
+| `HF_TOKEN` | token HuggingFace (opsional, bila dataset perlu login) |
+| `PSX_DENY_SA=1` | blokir aset CC BY-SA (0 A.D.) |
+| `PSX_HF_CACHE`, `PSX_CC0_CACHE`, `PSX_ROCKETBOX_CACHE` | lokasi cache unduhan |
+| `POLY_PIZZA_API_KEY` | sumber CC0 tambahan Poly Pizza |
+
+## 5. CI (`support.yml` inputs)
+`task` (stills · castsheet · anim_preview · timing · props_gallery), `frames`, `samples`, `assets` (props_gallery), `voice`/`script`/`lang`/`model` (timing).
+
+## Kredit
+`python3 tools/fetch_hf_assets.py credits --props props --out credits.txt` → tempel di deskripsi video. Aset CC BY-SA 3.0 (0 A.D.) bersifat share-alike.

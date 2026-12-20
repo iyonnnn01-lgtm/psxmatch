@@ -69,10 +69,10 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Skrip polling ditulis sebagai file `.py`, bukan one-liner dengan kutip bersarang.
 - Token akses (PAT) ditempel di chat harus dicabut setelah selesai, dan hanya dipakai lewat variabel lingkungan per perintah, tidak pernah ditulis ke file.
 
-## 11. Aset HuggingFace (SimReady / Google Poly / 0 A.D.)
-- Sumbernya **bukan CC0**: SimReady CC BY 4.0, Poly CC BY 3.0 (penulis per model), 0 A.D. CC BY-SA 3.0 (share-alike, hanya dengan `--allow-sa`). Jalankan `fetch_hf_assets.py credits` dan tempel hasilnya di deskripsi video.
+## 11. Aset luar (HuggingFace / pack lokal)
+- Sumbernya **bukan CC0**: SimReady CC BY 4.0, Poly CC BY 3.0 (penulis per model), 0 A.D. CC BY-SA 3.0 (share-alike; diizinkan, `PSX_DENY_SA=1` memblokir). `fetch_hf_assets.py credits` menghasilkan teks kredit; pemilik video menempelnya sendiri di deskripsi.
 - Untuk Blender pakai tier `engine/<id>/<id>.glb`. Tier `glb/`, `objects/`, `mobile/`, `lods/`, `*_ktx2` memakai meshopt/KTX2/WebP dan tidak terbaca importer bawaan.
-- HuggingFace tidak terjangkau dari sandbox; unduh dan uji lewat CI (`support.yml` task `props_gallery`), lihat sheet-nya sebelum memakai aset di adegan.
-- Gaya tekstur: objek dekat kamera/karakter = `photo` (Linear/Cubic); `pixel` (Closest) hanya untuk prop bertekstur kecil. SimReady 1–2K + `pixel` = aliasing.
-- Aset SimReady bisa ratusan ribu segitiga (rak 230 rb tri): beri `decimate_ratio` bila banyak instance.
-- Retro3DGraphicsCollection hanyalah daftar link; lisensi diperiksa per halaman pack, unduhan itch.io manual.
+- HuggingFace tidak terjangkau dari sandbox; cari, unduh, dan uji lewat CI (`support.yml` task `props_gallery`, spec `search:<kata>:<sumber>:<n>`), lihat sheet-nya sebelum memakai aset.
+- Default gaya `skill`: ambil BENTUK saja, material diganti ke gaya skill (`engine_bpy/asset_restyle.py`). `photo`/`pixel` hanya bila tekstur aslinya perlu; `pixel` hanya untuk tekstur kecil.
+- Anggaran 15.000 tri per prop otomatis (`max_tris`). Decimate pada GLB hasil impor **wajib didahului weld vertex** (glTF memecah vertex di jahitan UV); tanpa itu mesh robek jadi bercak/lubang — ditemukan lewat uji ico-sphere 82 rb tri.
+- Pack lokal (Retro3D/itch.io): `import-pack` dengan lisensi dari halaman pack; `.fbx/.obj` dikonversi ke `.glb` dulu.
