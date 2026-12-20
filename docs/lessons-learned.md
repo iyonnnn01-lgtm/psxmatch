@@ -63,7 +63,7 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 
 ## 10. Alur CI yang efisien
 - `stills` dan `castsheet` boleh didispatch bersamaan (job terpisah).
-- Pecah `stills` per frame dengan matrix bila perlu; batas runner gratis 20 job bersamaan, 4 vCPU per job.
+- `stills` di `support.yml` sudah dipecah **satu runner per frame** (maks. 20 sekaligus, 4 vCPU per runner) lalu digabung; `local_check.sh` menjalankan cek lokal (Gate 0).
 - Workflow baru di branch non-default tidak bisa di-dispatch (404). Tambahkan task ke workflow yang sudah ada.
 - Di sandbox, unduh artefak lewat REST (`gh api -H "Accept: application/octet-stream" .../releases/assets/<id>`), bukan `gh release download` (GraphQL diblokir proxy).
 - Skrip polling ditulis sebagai file `.py`, bukan one-liner dengan kutip bersarang.
