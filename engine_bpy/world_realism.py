@@ -359,13 +359,14 @@ def build_street_ground(
     m_paint = mat_road_paint(f"MAT_{name}_Paint")
     m_curb = mat_pavement(f"MAT_{name}_Curb", slab=2.0)
 
-    _plane(f"{name}_Ground", (cx, cy, 0.0), (900.0, 900.0), m_grass, root)
+    # slightly below z=0 so it never z-fights with interior floors that sit at z=0
+    _plane(f"{name}_Ground", (cx, cy, -0.03), (900.0, 900.0), m_grass, root)
     _plane(f"{name}_Road", (cx, cy, 0.012), (length, road_width), m_asph, root)
 
     hw = road_width / 2.0
     for side in (-1, 1):
         _box(f"{name}_Curb_{side}", (cx, cy + side * (hw + 0.09), 0.07), (length, 0.18, 0.14), m_curb, root, 0.012)
-        _plane(f"{name}_Pavement_{side}", (cx, cy + side * (hw + 0.18 + 1.1), 0.142), (length, 2.2), m_pave, root)
+        _box(f"{name}_Pavement_{side}", (cx, cy + side * (hw + 0.18 + 1.1), 0.065), (length, 2.2, 0.15), m_pave, root, 0.0)
         _plane(f"{name}_EdgeLine_{side}", (cx, cy + side * (hw - 0.3), 0.016), (length, 0.12), m_paint, root)
     # centre dashes
     n = int(length // 7.0)

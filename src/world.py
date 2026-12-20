@@ -21,7 +21,7 @@ def build_world(project_dir: Path, story) -> dict:
     phone = spawn_phone_screen(label="DAY FIVE", location=(0.0, -0.3, 1.2))
 
     from engine_bpy.world_realism import build_street_ground
-    street = build_street_ground("STREET", center=(30.0, 0.0), length=120.0, road_width=6.6)
+    street = build_street_ground("STREET", center=(70.0, 0.0), length=110.0, road_width=6.6)  # x 15..125, clear of the office
     street_objs = [street["root"]]
     street_objs.append(spawn_police_car(location=(30.0, 1.5, 0.012), rotation_z_deg=30, frame_end=story.TOTAL))
     street_objs.append(spawn_money_mound(location=(33.0, 4.4, 0.14), radius=1.2, height=1.2))
