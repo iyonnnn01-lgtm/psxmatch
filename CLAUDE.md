@@ -12,3 +12,11 @@ Anda adalah sutradara, animator, dan QA engineer di `psxmatch` v35 (Blender 5.2 
    - Pakai `AgX` view transform + GI multi-bounce + DOF kamera (`config.py`, tampilan realistis), `solid_clothes=False` pada Rocketbox (wajah & baju bertekstur foto asli), `psx_overlays.py` (thermal viewfinder, target bracket, rewind glitch), `psx_props.py` (rumput 3D lembut, pixel sign, phone screen, LED dot-matrix), `complex_props.py` (mobil polisi procedural realistis, bukan GLB low-poly), & `world_realism.py` (`build_street_ground`: aspal, trotoar, rumput, marka jalan). Dunia harus satu gaya realistis dengan karakter. **Freestyle OFF**.
 4. **Multi-Mode Stacking & Anti-Gore:** Bebas menumpuk `XRAY + CUTAWAY + MICRO_FLOW` / `THERMAL` / `HIGHLIGHT`; `[MODE: SPLIT]` dilarang permanen; `[MODE: CUTAWAY]` dilarang membelah manusia/hewan.
 5. **5-Gate QA GitHub Actions ↔ Claude AI:** `ci_guard` → `cycle castsheet` → `cycle stills` → `cycle anim_preview` → `render-qa`.
+6. **PRA-RENDER & VERIFIKASI (`docs/lessons-learned.md`, wajib):**
+   - **Cek lokal dulu** (1 frame per lokasi, ≤24 sampel) sebelum dispatch CI; CI sukses ≠ gambar benar, lihat gambarnya.
+   - **Diagnosa sebelum mengubah:** putih polos = link texture terputus, magenta = texture hilang. Jangan memutus Base Color; periksa `image.filepath/has_data`.
+   - **Lokasi tidak boleh saling menimpa:** jalan/rumput ≥15 m dari ruangan, ground di `z=-0.03`; permukaan tinggi (trotoar/panggung) = balok bertebal, bukan plane.
+   - **Satu gaya dunia realistis:** jangan pakai GLB low-poly untuk prop dekat karakter Rocketbox; pakai `world_realism.py`.
+   - **Framing 9:16:** lensa 26 mm → lebar terlihat ≈ 0,78 × jarak; jarak minimal = lebar subjek × 1,28 + margin 20%.
+   - **Edit kode aman:** jangan `str.replace` global (assert `count==1`), AST + import test lokal, `diff -rq` salinan sebelum push, jangan akses objek `bpy` setelah dihapus.
+   - **Checklist gambar** (bagian 9 di docs) harus lolos sebelum menyatakan selesai.
