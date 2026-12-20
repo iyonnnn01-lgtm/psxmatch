@@ -1,7 +1,7 @@
 # Gaya Visual Clean Indie-Hybrid PSX + Rocketbox 1:7,8 + Zero-Hardcut SEMI ONE TAKE (v35)
 
 ## 1. Pencahayaan Clean Indie-Hybrid (Bukan CGI Gelap)
-- `engine_bpy/config.py`: **`Standard` view transform** (warna solid baju & prop cerah *punchy* persis video referensi), Cycles CPU **24 samples** + `OpenImageDenoise` (`ACCURATE`) + `BLACKMAN_HARRIS` `1.4` + `max_bounces = 4` + Selective `FOG_GLOW` (**Freestyle OFF**).
+- `engine_bpy/config.py`: **`AgX` view transform** (+ GI multi-bounce, DOF, `max_bounces = 8`; `Standard` hanya fallback), Cycles CPU **24 samples (debug) / 64 (final)** + `OpenImageDenoise` (`ACCURATE`) + `BLACKMAN_HARRIS` `1.4` + `max_bounces = 4` + Selective `FOG_GLOW` (**Freestyle OFF**).
 - Adegan siang/interior terang & bersih; adegan dramatis (malam/ruang interogasi/helikopter/bawah laut) memakai `spawn_light_cone()`, `spawn_glow_halo()`, dan `spawn_interior_light()`.
 
 ## 2. Microsoft Rocketbox 1:7,8 + Hybrid Material Split (`engine_bpy/human_mpfb.py`)

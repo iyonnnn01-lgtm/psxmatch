@@ -7,7 +7,7 @@ Mesin produksi animasi 3D vertikal **9:16 (`1080×1920`, `30 fps`, `-14 LUFS`)**
    - Hard cut polos dihapus & diblokir otomatis oleh `audit_episode.py`.
    - Setiap perpindahan lokasi/sudut wajib memakai pemicu nyata: `add_trigger_wipe_link()` (objek melintas depan lensa), `add_whip_pan_link()` (whip pan + motion blur), `add_sky_morph_link()` (tilt langit), `add_zoom_through_link()` (tembus layar/pintu/amplop), atau `add_impact_glitch_link()` (hentakan fisik/VHS rewind `<<`).
 2. **Clean Indie-Hybrid Lighting (`engine_bpy/config.py`):**
-   - Berpindah ke `Standard` view transform (cerah, jenuh, *punchy* seperti video referensi — bukan CGI gelap), 24 samples Cycles CPU + OIDN `ACCURATE` + Selective `FOG_GLOW` (**Freestyle OFF**), ~30% lebih cepat di 20 CPU runner.
+   - Memakai `AgX` view transform + GI multi-bounce + DOF (realistis, selaras dengan karakter Rocketbox/MPFB; `Standard` hanya fallback), 24 samples Cycles CPU + OIDN `ACCURATE` + Selective `FOG_GLOW` (**Freestyle OFF**), ~30% lebih cepat di 20 CPU runner.
 3. **Rocketbox Hybrid Material Split (`engine_bpy/human_mpfb.py`):**
    - `solid_clothes=True`: mempertahankan wajah, kulit, & rambut foto low-res asli Microsoft Rocketbox (`Linear`), sambil otomatis mengubah pakaian menjadi warna solid matte cerah sesuai `work/DNA.json`.
 4. **Diegetic Viewfinders & Pixel Props (`engine_bpy/psx_overlays.py` + `psx_props.py`):**

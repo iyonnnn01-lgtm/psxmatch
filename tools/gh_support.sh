@@ -25,7 +25,7 @@ do_push() {
     git config user.name psxmatch-qa; git config user.email psxmatch-qa@users.noreply.github.com
     git checkout -q -B "$BR"
     git ls-files -z | grep -zv '^\.github/' | xargs -0 -r git rm -q -f 2>/dev/null || true
-    (cd "$P" && tar cf - --exclude=./frames --exclude=./frames_cap --exclude=./frames_clean --exclude=./stills --exclude=./stills_fill --exclude=./qa_out --exclude=./out --exclude=./chunks --exclude=./.github --exclude=./.git --exclude=./music --exclude=./audio/_cache --exclude=./__pycache__ .) | tar xf -
+    (cd "$P" && tar cf - --exclude=./frames --exclude=./frames_cap --exclude=./frames_clean --exclude=./stills --exclude=./stills_fill --exclude=./local_check --exclude=./qa_out --exclude=./out --exclude=./chunks --exclude=./.github --exclude=./.git --exclude=./music --exclude=./audio/_cache --exclude=./__pycache__ .) | tar xf -
     git add -A; git commit -q -m "project $BR" || echo "nothing to commit"
     git_ push -q --force origin "$BR"
     echo "pushed $BR ($(git ls-files | wc -l) files, $(du -sh --exclude=.git . | cut -f1))"

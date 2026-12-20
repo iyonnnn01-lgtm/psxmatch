@@ -57,7 +57,7 @@ GLYPH_5X7 = {
 }
 
 
-def _make_led_image(name: str, text: str, fg_hex: str = "#ff9d3b", bg_a: str = "#0a1026", bg_b: str = "#121d40"):
+def _make_led_image(name: str, text: str, fg_hex: str = "#ff9d3b", bg_a: str = "#04060d", bg_b: str = "#0b1228"):
     w, h = 96, 32
     img = bpy.data.images.new(f"LED_{name}_{text}", width=w, height=h, alpha=True)
     buf = [0.0] * (w * h * 4)
@@ -65,10 +65,10 @@ def _make_led_image(name: str, text: str, fg_hex: str = "#ff9d3b", bg_a: str = "
     cb = [int(bg_b.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
     cf = [int(fg_hex.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
 
-    # Checkerboard navy LED matrix background
+    # Dark LED-matrix background: faint unlit diode in every 2x2 cell
     for y in range(h):
         for x in range(w):
-            c = ca if ((x // 2 + y // 2) % 2 == 0) else cb
+            c = cb if (x % 2 == 0 and y % 2 == 0) else ca
             i = (y * w + x) * 4
             buf[i], buf[i+1], buf[i+2], buf[i+3] = c[0], c[1], c[2], 1.0
 
@@ -255,43 +255,9 @@ def spawn_grass_patch(
     radius: float = 4.5,
     blade_hex: str = "#5e7a34",
 ) -> List:
-    """Tier-3 crossed alpha-card pixel grass tufts scattered on Tier-1 dirt ground (matches 00:00 ground look)."""
-    if bpy is None:
-        return []
-    s = 24
-    img = bpy.data.images.get(f"TEX_GRASS_{blade_hex}")
-    if img is None:
-        img = bpy.data.images.new(f"TEX_GRASS_{blade_hex}", width=s, height=s, alpha=True)
-        buf = [0.0] * (s * s * 4)
-        cr, cg, cb = [int(blade_hex.lstrip("#")[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
-        blades = [(4, 12), (7, 17), (10, 20), (13, 18), (16, 15), (19, 11)]
-        for bx, bh in blades:
-            for y in range(bh):
-                tip_shift = (y // 5) * (1 if bx > s // 2 else -1)
-                for dx in (0, 1):
-                    px = min(s - 1, max(0, bx + tip_shift + dx))
-                    shade = 0.72 + 0.35 * (y / float(max(1, bh)))
-                    i = (y * s + px) * 4
-                    buf[i], buf[i+1], buf[i+2], buf[i+3] = min(1.0, cr * shade), min(1.0, cg * shade), min(1.0, cb * shade), 1.0
-        img.pixels.foreach_set(buf)
-        img.pack()
-
-    mat = mat_pixel_closest(f"MAT_{name}", img, unlit=False, alpha_clip=True)
-    tufts = []
-    for i in range(count):
-        ang = i * 2.39996
-        r = radius * math.sqrt((i + 0.5) / float(count))
-        x = center[0] + math.cos(ang) * r
-        y = center[1] + math.sin(ang) * r
-        for rot_z in (0.0, math.radians(90)):
-            bpy.ops.mesh.primitive_plane_add(size=0.45, location=(x, y, center[2] + 0.21), rotation=(math.radians(90), 0.0, ang + rot_z))
-            p = bpy.context.active_object
-            p.name = f"{name}_{i:02d}_{int(rot_z)}"
-            p.data.materials.append(mat)
-            if hasattr(p, "visible_shadow"):
-                p.visible_shadow = False
-            tufts.append(p)
-    return tufts
+    """Soft 3D grass tufts (tapered, curved blades, per-tuft colour variation) that match the realistic characters."""
+    from .world_realism import spawn_grass_tufts
+    return spawn_grass_tufts(name=name, center=center, count=count, radius=radius, blade_hex=blade_hex)
 
 
 def spawn_pixel_sign(

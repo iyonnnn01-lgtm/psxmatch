@@ -38,7 +38,7 @@ class CharAppearance:
     badge_color: Optional[str] = None
     height: float = 1.76
     jacket_collar: bool = True
-    solid_clothes: bool = True
+    solid_clothes: bool = False
     prefer_custom_glb: bool = True
     prefer_mpfb: bool = True
     decimate_ratio: Optional[float] = None
