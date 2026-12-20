@@ -4,7 +4,8 @@
 #   - castsheet    : 3D Hero & NPC turnaround QA stills -> castsheet_<run>_sheet.jpg for Claude QA
 #   - stills       : 1080x1920 lookdev stills + fillcheck + audit -> stills_<run>_sheet.jpg for Claude QA
 #                    PARALLEL: audit once, then ONE RUNNER PER FRAME (max 20 at once), then merge into one sheet.
-#                    4 frames take ~4 min instead of ~14 min on a single runner.
+#                    Measured (4 frames, interior + street): ~7 min at 24 samples, ~8.5 min at 64, vs ~15 min on one runner.
+#                    The slowest frame sets the total: scenes with Rocketbox/MPFB characters spend ~4 min per runner just building the scene.
 #   Speed tips: samples 24 = fast bug check, 64 = final look. castsheet and stills are independent jobs: dispatch both together.
 #   - anim_preview : Fast 480x854 15fps 8-sample motion preview MP4 + 24-tile motion sheet + motion_check report!
 name: support
