@@ -74,7 +74,7 @@ def _stage(lo, hi, size: int):
     bpy.ops.mesh.primitive_plane_add(size=1, location=(center.x, center.y, lo.z - 0.002))
     floor = bpy.context.object
     floor.name = "GAL_FLOOR"
-    floor.scale = (r * 7, r * 7, 1)
+    floor.scale = (r * 60, r * 60, 1)
     m = bpy.data.materials.new("GAL_FLOOR_MAT")
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")

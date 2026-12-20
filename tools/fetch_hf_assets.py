@@ -352,8 +352,12 @@ def build_credits(props_dirs: List[Path]) -> str:
         if key in seen:
             continue
         seen.add(key)
-        lines.append(f"- \"{r['id']}\" by {r['author']} — {r['model_url']} — licensed under "
-                     f"{r.get('license_name', r['license'])} ({r['license_url']}). Changes were made.")
+        au = str(r["author"])
+        if "CC BY" in au:  # Poly: asset.copyright sudah berisi judul, penulis, lisensi, link
+            lines.append(f"- {au} — {r['model_url']} — {r['license_url']}. Changes were made.")
+        else:
+            lines.append(f"- \"{r['id']}\" by {au} — {r['model_url']} — licensed under "
+                         f"{r.get('license_name', r['license'])} ({r['license_url']}). Changes were made.")
     if any(r.get("share_alike") for r in recs):
         lines += ["", "PERHATIAN: ada aset CC BY-SA 3.0 (0 A.D.). Adaptasi aset tersebut harus dirilis "
                   "dengan lisensi CC BY-SA yang sama (share-alike)."]

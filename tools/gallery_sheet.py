@@ -28,7 +28,7 @@ for i, r in enumerate(reports):
     flag = "OK" if r.get("ok") and not r.get("tex_missing") else ("TEX HILANG" if r.get("ok") else "ERROR")
     d.text((x + 6, y + T + 4), r["name"][:58], fill=(235, 235, 235))
     d.text((x + 6, y + T + 20), f"{a.get('license_name', '?')} | {r.get('tris', '?')} tri | {r.get('style')} | {flag}", fill=(150, 200, 255) if flag == "OK" else (255, 120, 120))
-    d.text((x + 6, y + T + 36), f"by {str(a.get('author', '?'))[:50]}", fill=(160, 160, 160))
+    d.text((x + 6, y + T + 36), f"by {str(a.get('author', '?')).split(', CC BY')[0][:50]}", fill=(160, 160, 160))
     lines.append(f"{r['name']}: {flag} tris={r.get('tris')} tex_missing={r.get('tex_missing')} size={r.get('size_xyz')} {r.get('error', '')}")
 sh.save(sheet, quality=88)
 Path(sheet).with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
