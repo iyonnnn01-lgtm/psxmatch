@@ -280,7 +280,6 @@ def main() -> int:
     p_m = sub.add_parser("sync-manifest", help="Fetch props & optional custom realistic character URLs from work/assets.json")
     p_m.add_argument("manifest")
     p_m.add_argument("--out", default="props")
-    p_m.add_argument("--allow-sa", action="store_true", help="izinkan aset CC BY-SA (0 A.D.) dari manifest")
 
     args = parser.parse_args()
     out_dir = Path(args.out)
@@ -307,7 +306,7 @@ def main() -> int:
                     # HuggingFace GLB (simready / poly / 0ad) -> tools/fetch_hf_assets.py (+ ATTRIBUTION.json)
                     sys.path.insert(0, str(Path(__file__).resolve().parent))
                     import fetch_hf_assets
-                    fetch_hf_assets.sync_items([item], out_dir, allow_sa=args.allow_sa)
+                    fetch_hf_assets.sync_items([item], out_dir)
                 elif isinstance(item, dict):
                     if item.get("url"):
                         pid = re.sub(r"[^a-z0-9_-]+", "_", str(item.get("id", "prop")).lower())

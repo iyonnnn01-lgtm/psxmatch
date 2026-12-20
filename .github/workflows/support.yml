@@ -9,7 +9,8 @@
 #   Speed tips: samples 24 = fast bug check, 64 = final look. castsheet and stills are independent jobs: dispatch both together.
 #   - props_gallery: Download GLB props/worlds from HuggingFace (SimReady CC BY 4.0, Google Poly CC BY 3.0, 0 A.D. CC BY-SA 3.0),
 #                    render a contact sheet in the engine look + credits.txt (HuggingFace is only reachable from CI).
-#                    `assets`: auto | auto:simready,poly:4 | poly:<slug>,simready:<id>:pixel   (0ad = explicit CC BY-SA opt-in)
+#                    `assets`: auto | auto:simready,poly:4 | search:mobil polisi:simready,poly,0ad:6 | poly:<slug>,simready:<id>:photo
+#                    Default style is "skill" (shape only, skill material); append :photo or :pixel to keep original textures.
 #   - anim_preview : Fast 480x854 15fps 8-sample motion preview MP4 + 24-tile motion sheet + motion_check report!
 name: support
 on:
@@ -23,7 +24,7 @@ on:
       script:      { description: "timing: script text path in repo", default: "work/script.txt" }
       lang:        { description: "timing: id | en | auto", default: "id" }
       model:       { description: "timing: whisper model (empty = small; medium for noisy audio)", default: "" }
-      assets:      { description: "props_gallery: auto | auto:simready,poly,0ad:4 | poly:slug,simready:id[:pixel],0ad:id", default: "auto:simready,poly:4" }
+      assets:      { description: "props_gallery: auto | auto:simready,poly,0ad:4 | search:mobil polisi:simready,poly:6 | poly:slug,simready:id[:photo|pixel]", default: "auto:simready,poly:4" }
 permissions:
   contents: write
 env:
@@ -261,16 +262,20 @@ jobs:
               srcs = parts[1] if len(parts) > 1 and parts[1] else "simready,poly"
               n = parts[2] if len(parts) > 2 and parts[2].isdigit() else "4"
               cmd = [sys.executable, T, "sample", "--sources", srcs, "--per-source", n, "--seed", os.environ["SEED"][-6:], "--out", "props/gallery"]
-              if "0ad" in srcs.split(","): cmd.append("--allow-sa")
               subprocess.run(cmd, check=True)
+          elif spec.startswith("search:"):
+              parts = spec.split(":")
+              q = parts[1]
+              srcs = parts[2] if len(parts) > 2 and parts[2] else "simready,poly,0ad"
+              n = parts[3] if len(parts) > 3 and parts[3].isdigit() else "6"
+              subprocess.run([sys.executable, T, "search", q, "--sources", srcs, "--per-source", n, "--download", "--out", "props/gallery"], check=True)
           else:
               ok = 0
               for item in spec.split(","):
                   f = item.strip().split(":")
                   if len(f) < 2: continue
                   cmd = [sys.executable, T, "get", f[0], f[1], "--as", f"{f[0]}__{f[1]}"[:120], "--out", "props/gallery"]
-                  if len(f) > 2 and f[2] in ("photo", "pixel"): cmd += ["--style", f[2]]
-                  if f[0] == "0ad": cmd.append("--allow-sa")
+                  if len(f) > 2 and f[2] in ("skill", "photo", "pixel"): cmd += ["--style", f[2]]
                   ok += subprocess.run(cmd).returncode == 0
               if not ok: sys.exit("no asset downloaded")
           PYC

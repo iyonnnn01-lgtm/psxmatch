@@ -1,6 +1,6 @@
 # Sumber Aset Dunia & Prop (v35)
 
-Skill ini sekarang punya **empat** sumber aset tambahan selain CC0 starter (Kenney/Quaternius). **Tiga dataset HuggingFace bukan CC0** — wajib kredit (dan 0 A.D. wajib share-alike). Satu lagi (Retro3D) hanya daftar link.
+Skill ini punya **empat** sumber aset tambahan selain CC0 starter (Kenney/Quaternius). **Tiga dataset HuggingFace bukan CC0** — wajib kredit (dan 0 A.D. wajib share-alike). Satu lagi (Retro3D) hanya daftar link.
 
 ## Ringkas
 
@@ -8,7 +8,7 @@ Skill ini sekarang punya **empat** sumber aset tambahan selain CC0 starter (Kenn
 |---|---|---|---|---|
 | `simready` | `codepawl/simready-glb` (NVIDIA SimReady) | 2.595 aset, 63 kategori (furnitur, makanan, alat, kendaraan) | **CC BY 4.0** | Kredit NVIDIA + link + sebut ada perubahan |
 | `poly` | `codepawl/google-poly-glb` (Google Poly) | 9.971 model (objek, hewan, alam, arsitektur, transport, tech, orang, makanan, scene) | **CC BY 3.0** per penulis | Nama penulis (ada di `asset.copyright` tiap GLB), link model + lisensi, sebut diubah |
-| `0ad` | `codepawl/0ad-art-glb` (0 A.D.) | 1.670 GLB (struktur, fauna, flora, unit) | **CC BY-SA 3.0** | Kredit Wildfire Games **dan share-alike** — hanya dengan `--allow-sa` |
+| `0ad` | `codepawl/0ad-art-glb` (0 A.D.) | 1.670 GLB (struktur, fauna, flora, unit) | **CC BY-SA 3.0** | Kredit Wildfire Games **dan share-alike** (diizinkan default; `PSX_DENY_SA=1` untuk memblokir) |
 | — | `Miziziziz/Retro3DGraphicsCollection` | 74 link pack PSX di itch.io / OpenGameArt / kenney.nl | **per halaman pack** (belum diverifikasi) | Baca lisensi tiap pack; repo ini tidak menyimpan aset |
 
 ## Tier file — pakai `engine/` untuk Blender
@@ -28,19 +28,23 @@ URL: `https://huggingface.co/datasets/<repo>/resolve/main/engine/<id>/<id>.glb`.
 ## Pakai
 
 ```bash
+python3 tools/fetch_hf_assets.py search "mobil polisi" --sources simready,poly,0ad --per-source 6   # kata kunci Indonesia/Inggris
 python3 tools/fetch_hf_assets.py list poly --query car --limit 20
-python3 tools/fetch_hf_assets.py get poly <slug> --as mobil_polisi --out props          # photo (Linear/Cubic)
-python3 tools/fetch_hf_assets.py get simready <id> --as meja --style pixel --out props  # pixel (Closest)
-python3 tools/fetch_hf_assets.py get 0ad <id> --as tembok --allow-sa --out props        # CC BY-SA, sadar share-alike
+python3 tools/fetch_hf_assets.py get poly <slug> --as mobil_polisi --out props          # gaya skill (default)
+python3 tools/fetch_hf_assets.py get simready <id> --as meja --style photo --out props  # tekstur asli, Linear/Cubic
+python3 tools/fetch_hf_assets.py get simready <id> --as rambu --style pixel --out props # tekstur asli, Closest
+python3 tools/fetch_hf_assets.py import-pack pack.zip --prefix retro_ --license CC0-1.0 --author "Nama" --url <halaman pack>
 python3 tools/fetch_hf_assets.py credits --props props --out credits.txt                # teks kredit siap tempel
 ```
 
-Lewat `work/assets.json` (dibaca `fetch_cc0_library.py sync-manifest`, `--allow-sa` untuk 0 A.D.):
+`search` memecah kata kunci (mis. "mobil polisi" → `car/sedan/…` + `police/cop`), mewajibkan semua kata cocok, lalu mengurutkan (id lebih pendek = objek tunggal lebih dulu). `--download --out props/gallery` mengunduh kandidat untuk dirender sebagai galeri, jadi pilihan dibuat dengan **melihat gambarnya**, bukan menebak dari nama.
+
+Lewat `work/assets.json` (dibaca `fetch_cc0_library.py sync-manifest`):
 
 ```json
 {"props": [
-  {"source": "poly", "id": "<slug>", "as": "mobil_polisi", "style": "photo"},
-  {"source": "simready", "id": "<id>", "as": "kursi"}
+  {"source": "poly", "id": "<slug>", "as": "mobil_polisi"},
+  {"source": "simready", "id": "<id>", "as": "kursi", "style": "photo"}
 ]}
 ```
 
@@ -53,17 +57,22 @@ from engine_bpy.materials_hybrid import hybridize_hf_prop
 car = hybridize_hf_prop(project_dir, "mobil_polisi", target_height=1.5, location=(30, 1.5, 0.012))
 ```
 
-## Gaya tekstur: Linear vs Nearest (padanan snippet three.js)
+## Gaya: "skill" (default) — ambil bentuknya saja
 
-Komentar "Gaya Hybrid" di snippet three.js (`LinearFilter` untuk objek utama, `NearestFilter` untuk prop piksel PSX) dipetakan ke tier engine:
+Aset luar punya gaya sendiri (low-poly warna polos, foto-tekstur berat, dll.) yang bentrok dengan karakter Rocketbox. Karena itu default-nya **style `skill`** (`engine_bpy/asset_restyle.py`):
 
-| three.js | Blender (`hybridize_imported_glb`) | Kapan |
+- tekstur asli diperkecil ke 24 px (halus) → hanya **warna dasar** yang tersisa; logo/noise foto hilang;
+- material diganti ke satin realistis skill (roughness 0.62, metallic 0, specular 0.4, variasi warna halus);
+- smooth shading + bevel tipis; vertex disatukan (weld) lalu **anggaran 15.000 segitiga** otomatis (Decimate) — rak 230 rb tri jadi 15 rb saat render;
+- `style: photo` / `pixel` tetap ada bila tekstur aslinya memang dibutuhkan.
+
+| three.js | Blender | Kapan |
 |---|---|---|
-| `magFilter = LinearFilter`, `minFilter = LinearMipmapLinearFilter` | tier `photo` → `Cubic` (+ shading halus) | objek utama dekat kamera / dekat karakter Rocketbox |
-| `NearestFilter` | tier `pixel` → `Closest` | prop piksel PSX bertekstur kecil (≤128 px): rambu, kardus, layar |
+| (tidak ada padanan) | `skill` → bentuk saja + material skill | **default** untuk semua aset luar |
+| `LinearFilter` + `LinearMipmapLinearFilter` | `photo` → `Cubic` | tekstur asli perlu dipertahankan (label/kemasan) |
+| `NearestFilter` | `pixel` → `Closest` | prop piksel PSX bertekstur kecil (≤128 px) |
 
-Jangan pakai `pixel` untuk tekstur besar (SimReady 1–2K): hasilnya noise/aliasing, bukan gaya PSX. Aturan dunia realistis tetap berlaku (`docs/lessons-learned.md`): prop dekat karakter = `photo`.
-
+Jangan pakai `pixel` untuk tekstur besar (SimReady 1–2K): hasilnya aliasing, bukan gaya PSX.
 `MeshoptDecoder` + `GLTFLoader` hanya perlu di three.js untuk tier `glb/`/`objects/`; di Blender tidak dipakai karena tier `engine/` sudah tanpa meshopt.
 
 ## Uji visual di CI (HuggingFace hanya terjangkau dari CI)
@@ -72,16 +81,17 @@ Jangan pakai `pixel` untuk tekstur besar (SimReady 1–2K): hasilnya noise/alias
 bash tools/gh_support.sh cycle <proj> <branch> props_gallery '{"assets":"auto:simready,poly:4"}'
 # atau langsung:
 gh workflow run support.yml -f task=props_gallery -f samples=24 -f 'assets=auto:simready,poly:4'
-gh workflow run support.yml -f task=props_gallery -f 'assets=poly:<slug>,simready:<id>:pixel'
+gh workflow run support.yml -f task=props_gallery -f 'assets=search:mobil polisi:simready,poly,0ad:6'   # cari + render kandidat
+gh workflow run support.yml -f task=props_gallery -f 'assets=poly:<slug>,simready:<id>:photo'
 ```
 
 Hasil di release `support-out`: `props_gallery_<run>_sheet.jpg` (render + lisensi + tri + status tekstur), `_fill.txt` (laporan per aset), `_audit.txt` (= `credits.txt`), `.zip`. Lihat gambarnya: **TEX HILANG** = tekstur tidak terbaca (jangan putus Base Color; periksa `image.packed_file`/`filepath`).
 
 ## Retro3DGraphicsCollection — katalog link (74 pack)
 
-Repo ini **hanya README berisi link**; tidak ada file aset, dan repo tidak punya LICENSE. Pembukanya mengklaim semua pack boleh komersial tanpa atribusi/share-alike, tetapi itu klaim kurator — **lisensi sebenarnya ada di halaman tiap pack**. Unduhan itch.io butuh klik manual (tidak ada API terbuka), jadi: unduh pack → taruh `.glb`/`.fbx` di `props/` → cek lisensi halaman pack → masukkan ke `work/assets.json` sebagai `{"id": "...", "url": "..."}` hanya bila ada URL langsung.
+Repo ini **hanya README berisi link**; tidak ada file aset, dan repo tidak punya LICENSE. Pembukanya mengklaim semua pack boleh komersial tanpa atribusi/share-alike, tetapi itu klaim kurator — **lisensi sebenarnya ada di halaman tiap pack**. Unduhan itch.io butuh klik manual (tidak ada API terbuka), jadi: unduh pack di browser → `python3 tools/fetch_hf_assets.py import-pack pack.zip --prefix retro_ --license <lisensi di halaman pack> --author "..." --url <halaman pack>` (mengekstrak `.glb`/`.gltf`, menanam tekstur/bin eksternal, mencatat kredit). `.fbx`/`.obj` perlu dikonversi ke `.glb` di Blender dulu.
 
-Catatan gaya: pack ini asli PSX (poligon rendah, tekstur kecil) → cocok untuk tier `pixel`, tapi **jangan campur** dengan karakter Rocketbox foto-realistis tanpa menimbang aturan satu-gaya (`CLAUDE.md` aturan 3). Pakai sebagai latar jauh/prop piksel (rambu, layar, kardus), bukan kendaraan dekat karakter.
+Catatan gaya: pack ini asli PSX (poligon rendah, tekstur kecil). Secara default hasil impor ikut gaya `skill` (bentuk saja, tampil selaras dengan Rocketbox); pakai `--style pixel` hanya bila ingin tampilan PSX asli untuk prop piksel (rambu, layar, kardus).
 
 
 ### Other Collections (1)
