@@ -4,7 +4,7 @@
 # Repo:  env GH_REPO (default basedmaxs/render-release).
 #
 # Combined 1-Command Loops (Best Practice for Claude):
-#   gh_support.sh cycle <project_dir> <branch> <castsheet|stills|anim_preview|timing> '<extra json>'
+#   gh_support.sh cycle <project_dir> <branch> <castsheet|stills|anim_preview|timing|props_gallery> '<extra json>'
 #       -> Local audit -> push branch -> dispatch support.yml -> wait -> pull small QA pack into qa_out/<task>_<run>/
 #   gh_support.sh render-qa <project_dir> <branch> "<Title>" [samples=24] [chunk=90]
 #       -> Local preflight -> push -> dispatch 20-chunk render.yml -> wait -> pull qa_<run>_sheet.jpg & qa_<run>_report.txt -> print direct MP4 link

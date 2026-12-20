@@ -68,3 +68,11 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Di sandbox, unduh artefak lewat REST (`gh api -H "Accept: application/octet-stream" .../releases/assets/<id>`), bukan `gh release download` (GraphQL diblokir proxy).
 - Skrip polling ditulis sebagai file `.py`, bukan one-liner dengan kutip bersarang.
 - Token akses (PAT) ditempel di chat harus dicabut setelah selesai, dan hanya dipakai lewat variabel lingkungan per perintah, tidak pernah ditulis ke file.
+
+## 11. Aset HuggingFace (SimReady / Google Poly / 0 A.D.)
+- Sumbernya **bukan CC0**: SimReady CC BY 4.0, Poly CC BY 3.0 (penulis per model), 0 A.D. CC BY-SA 3.0 (share-alike, hanya dengan `--allow-sa`). Jalankan `fetch_hf_assets.py credits` dan tempel hasilnya di deskripsi video.
+- Untuk Blender pakai tier `engine/<id>/<id>.glb`. Tier `glb/`, `objects/`, `mobile/`, `lods/`, `*_ktx2` memakai meshopt/KTX2/WebP dan tidak terbaca importer bawaan.
+- HuggingFace tidak terjangkau dari sandbox; unduh dan uji lewat CI (`support.yml` task `props_gallery`), lihat sheet-nya sebelum memakai aset di adegan.
+- Gaya tekstur: objek dekat kamera/karakter = `photo` (Linear/Cubic); `pixel` (Closest) hanya untuk prop bertekstur kecil. SimReady 1–2K + `pixel` = aliasing.
+- Aset SimReady bisa ratusan ribu segitiga (rak 230 rb tri): beri `decimate_ratio` bila banyak instance.
+- Retro3DGraphicsCollection hanyalah daftar link; lisensi diperiksa per halaman pack, unduhan itch.io manual.

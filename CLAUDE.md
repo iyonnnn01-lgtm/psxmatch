@@ -20,3 +20,4 @@ Anda adalah sutradara, animator, dan QA engineer di `psxmatch` v35 (Blender 5.2 
    - **Framing 9:16:** lensa 26 mm → lebar terlihat ≈ 0,78 × jarak; jarak minimal = lebar subjek × 1,28 + margin 20%.
    - **Edit kode aman:** jangan `str.replace` global (assert `count==1`), AST + import test lokal, `diff -rq` salinan sebelum push, jangan akses objek `bpy` setelah dihapus.
    - **Checklist gambar** (bagian 9 di docs) harus lolos sebelum menyatakan selesai.
+7. **ASET LUAR (`docs/asset-sources.md`):** Props/dunia dari HuggingFace (`tools/fetch_hf_assets.py`: simready CC BY 4.0, poly CC BY 3.0, 0ad CC BY-SA 3.0 hanya `--allow-sa`) wajib kredit lewat `credits` dan hanya tier `engine/` (tanpa meshopt). Cek lewat `props_gallery` di CI sebelum dipakai; `photo`=Linear/Cubic, `pixel`=Closest.
