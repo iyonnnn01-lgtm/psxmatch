@@ -30,7 +30,7 @@ def build_world(project_dir: Path, story) -> dict:
     keyframe_leg_beat(cam, tgt, 0, 25, 59, (0.0, -3.4, 1.5), (0.4, -2.8, 1.5), (0.6, -2.5, 1.5),
                       (0.0, 0.0, 1.2), (0.2, 0.0, 1.3), None)
     add_trigger_wipe_link(cam, tgt, 52, 68, (0.6, -2.5, 1.5), (0.0, 0.0, 1.2),
-                          (30.0, -9.0, 1.5), (30.0, 1.5, 0.85))
+                          (30.0, -7.4, 1.25), (30.0, 1.5, 0.95))
     spawn_thermal_viewfinder(cam, 0, 40)
     spawn_target_lock_bracket(cast["cop"]["armature"], 20, 55, camera_obj=cam)
     bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, story.TOTAL - 1
