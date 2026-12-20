@@ -355,7 +355,7 @@ def cached_ids(source: str, max_pages: int = 12, max_age_h: float = 24.0) -> Lis
 
 # kata Indonesia -> padanan Inggris (id aset memakai bahasa Inggris)
 ALIASES: Dict[str, List[str]] = {
-    "mobil": ["car", "sedan", "vehicle", "auto"], "polisi": ["police", "cop"], "truk": ["truck", "lorry"],
+    "mobil": ["car", "sedan", "automobile"], "polisi": ["police", "cop"], "truk": ["truck", "lorry"],
     "motor": ["motorcycle", "motorbike", "scooter"], "sepeda": ["bicycle", "bike"], "bus": ["bus"],
     "kursi": ["chair", "seat", "stool"], "bangku": ["bench", "stool"], "meja": ["table", "desk"],
     "sofa": ["sofa", "couch"], "lemari": ["cabinet", "wardrobe", "closet"], "rak": ["shelf", "rack", "shelving"],
@@ -409,10 +409,10 @@ def rank_ids(ids: List[str], query: str, limit: int = 10) -> List[str]:
         for g in groups:
             best = 0
             for k, term in enumerate(g):
-                if term in toks:
+                if term in toks or term + "s" in toks:
                     best = max(best, 120 if k == 0 else 100)
-                elif term in low:
-                    best = max(best, 70 if k == 0 else 50)
+                elif k == 0 and len(term) >= 5 and term in low:  # substring hanya kata asli panjang ("car" tidak boleh cocok "carob")
+                    best = max(best, 40)
             if best:
                 hit += 1
                 sc += best

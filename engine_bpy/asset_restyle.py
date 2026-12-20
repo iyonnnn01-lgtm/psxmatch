@@ -68,7 +68,7 @@ def limit_triangles(root, max_tris: int = DEFAULT_MAX_TRIS) -> Tuple[int, int]:
     before = count_tris(root)
     if not max_tris or before <= max_tris:
         return before, before
-    ratio = max(0.06, min(1.0, max_tris / before))
+    ratio = max(0.01, min(1.0, max_tris / before))
     for o in _meshes(root):
         n = sum(max(1, len(p.vertices) - 2) for p in o.data.polygons)
         if n < 400:
@@ -167,7 +167,7 @@ def restyle_to_skill_look(root, tint_px: int = TINT_PX, max_tris: Optional[int] 
                 done.add(s.material.name)
                 _skill_material(s.material, tint_px, dim)
     before, target = limit_triangles(root, max_tris or 0)
-    if bevel and target <= 30000:
+    if bevel and before <= 8000:  # bevel melipatgandakan tri; hanya untuk prop kecil
         for o in meshes:
             try:
                 m = o.modifiers.new("PSX_Bevel", "BEVEL")
