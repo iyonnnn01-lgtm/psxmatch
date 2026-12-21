@@ -1,0 +1,375 @@
+"""pose_kit.py — pose & gerak karakter yang TIDAK bergantung pada sumbu lokal tulang (Rocketbox Bip01, MPFB2, rig fallback).
+
+Masalah lama: preset di `animation_kit.animate_act` memutar tulang dengan sudut Euler lokal (mis. `upper_arm x=-0.75`).
+Sumbu lokal tiap rig berbeda, jadi pada Rocketbox karakter tetap A-pose / lengan terentang. Di sini setiap tulang
+DIARAHKAN ke vektor arah di ruang dunia (`aim`), sehingga sumbu lokal tidak penting:
+
+    sk = Skeleton(rig["armature"])
+    animate_sequence(rig, [
+        dict(kind="idle",  f0=0,  f1=40),
+        dict(kind="walk",  f0=41, f1=100, start_xy=(0, 3), end_xy=(0, 0.6)),
+        dict(kind="sit",   f0=101, f1=160, seat_z=0.46),
+        dict(kind="talk",  f0=161, f1=260),
+    ])
+
+Preset: idle, talk, walk, sit, point.  Perpindahan antar preset di-blend (smoothstep, `blend` frame).
+Arah depan karakter dideteksi dari ujung kaki (fallback: tegak lurus garis bahu), jadi tidak ada asumsi "menghadap -Y".
+"""
+
+import math
+from typing import Dict, List, Optional, Sequence, Tuple
+
+try:
+    import bpy
+    from mathutils import Matrix, Vector
+except ImportError:  # hanya di dalam Blender
+    bpy = None
+
+from .animation_kit import _BONE_ALIASES
+
+_EXTRA_ALIASES = {
+    "neck": ("Bip01 Neck", "Bip01_Neck", "neck", "Neck", "mixamorig:Neck"),
+    "foot_L": ("Bip01 L Foot", "Bip01_L_Foot", "foot_L", "foot_l", "LeftFoot", "mixamorig:LeftFoot"),
+    "foot_R": ("Bip01 R Foot", "Bip01_R_Foot", "foot_R", "foot_r", "RightFoot", "mixamorig:RightFoot"),
+}
+_ALIASES = {**_BONE_ALIASES, **_EXTRA_ALIASES}
+_ORDER = ["pelvis", "spine", "neck", "head", "upper_arm_L", "forearm_L", "upper_arm_R", "forearm_R",
+          "thigh_L", "shin_L", "foot_L", "thigh_R", "shin_R", "foot_R"]
+
+
+def _unit(v):
+    v = Vector(v)
+    return v.normalized() if v.length > 1e-9 else Vector((0.0, 0.0, 1.0))
+
+
+def _mix(*pairs):
+    s = Vector((0.0, 0.0, 0.0))
+    for w, v in pairs:
+        s += Vector(v) * w
+    return _unit(s)
+
+
+def _smooth(x: float) -> float:
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+class Skeleton:
+    """Pembungkus armature: reset, sumbu karakter (depan/samping/atas), aim per tulang."""
+
+    def __init__(self, arm):
+        self.arm = arm
+        self.pb: Dict[str, object] = {}
+        for canon in _ORDER:
+            for cand in _ALIASES.get(canon, (canon,)):
+                if cand in arm.pose.bones:
+                    self.pb[canon] = arm.pose.bones[cand]
+                    break
+        self.up = Vector((0.0, 0.0, 1.0))
+        self.fwd = Vector((0.0, -1.0, 0.0))
+        self.lat = Vector((1.0, 0.0, 0.0))
+        self.out: Dict[str, Vector] = {"L": Vector((-1, 0, 0)), "R": Vector((1, 0, 0))}
+        self.rest_dir: Dict[str, Vector] = {}
+        self.len: Dict[str, float] = {}
+        self.pelvis_z = 0.9
+        self.ankle_z = 0.08
+        self.refresh()
+        missing = [c for c in _ORDER if c not in self.pb]
+        print(f"[POSE] {arm.name}: fwd={tuple(round(v, 2) for v in self.fwd)} lat={tuple(round(v, 2) for v in self.lat)} "
+              f"pelvis_z={self.pelvis_z:.2f} ankle_z={self.ankle_z:.2f} thigh={self.len.get('thigh_L', 0):.2f} "
+              f"shin={self.len.get('shin_L', 0):.2f} missing={missing}")
+
+    # ----------------------------------------------------------------- dasar
+    def _world(self, v):
+        return self.arm.matrix_world @ Vector(v)
+
+    def _dir_world(self, pb) -> Vector:
+        return _unit(self.arm.matrix_world.to_3x3() @ (pb.tail - pb.head))
+
+    def reset(self) -> None:
+        for pb in self.arm.pose.bones:
+            pb.rotation_mode = "XYZ"
+            pb.rotation_euler = (0.0, 0.0, 0.0)
+            pb.location = (0.0, 0.0, 0.0)
+            pb.scale = (1.0, 1.0, 1.0)
+        bpy.context.view_layer.update()
+
+    def refresh(self) -> None:
+        """Hitung ulang sumbu & panjang tulang pada pose diam (dipanggil tiap frame karena yaw armature berubah)."""
+        self.reset()
+        pb = self.pb
+        horiz = lambda v: _unit(Vector((v.x, v.y, 0.0)))
+        if "upper_arm_L" in pb and "upper_arm_R" in pb:
+            self.lat = horiz(self._world(pb["upper_arm_L"].head) - self._world(pb["upper_arm_R"].head))
+        self.out = {"L": self.lat.copy(), "R": -self.lat}
+        fwd = None
+        for k in ("foot_L", "foot_R"):
+            if k in pb:
+                v = self.arm.matrix_world.to_3x3() @ (pb[k].tail - pb[k].head)
+                if Vector((v.x, v.y, 0.0)).length > 0.03:
+                    fwd = horiz(v)
+                    break
+        self.fwd = fwd if fwd is not None else horiz(self.lat.cross(self.up))
+        for k, b in pb.items():
+            self.rest_dir[k] = self._dir_world(b)
+            self.len[k] = (b.tail - b.head).length * self.arm.matrix_world.to_3x3().col[0].length
+        if "pelvis" in pb:
+            self.pelvis_z = self._world(pb["pelvis"].head).z
+        if "foot_L" in pb:
+            self.ankle_z = self._world(pb["foot_L"].head).z
+
+    def side_out(self, canon: str) -> Vector:
+        return self.out["L" if canon.endswith("_L") else "R"]
+
+    # ----------------------------------------------------------------- aim
+    def aim(self, canon: str, direction) -> None:
+        pb = self.pb.get(canon)
+        if pb is None:
+            return
+        d = _unit(direction)
+        cur = self._dir_world(pb)
+        q = cur.rotation_difference(d)
+        M = self.arm.matrix_world.to_3x3().normalized()
+        R = M.inverted() @ q.to_matrix() @ M
+        m = pb.matrix.copy()
+        new3 = R @ m.to_3x3()
+        newm = new3.to_4x4()
+        newm.translation = m.translation
+        pb.matrix = newm
+        bpy.context.view_layer.update()
+
+    def shift_pelvis(self, delta_world) -> None:
+        pb = self.pb.get("pelvis")
+        if pb is None:
+            return
+        M = self.arm.matrix_world.to_3x3()
+        d = M.inverted() @ Vector(delta_world)
+        m = pb.matrix.copy()
+        m.translation = m.translation + d
+        pb.matrix = m
+        bpy.context.view_layer.update()
+
+    def apply(self, dirs: Dict[str, Vector], pelvis_delta=(0.0, 0.0, 0.0)) -> None:
+        self.reset()
+        if Vector(pelvis_delta).length > 1e-6:
+            self.shift_pelvis(pelvis_delta)
+        for canon in _ORDER:
+            if canon in dirs:
+                self.aim(canon, dirs[canon])
+
+    def key(self, frame: int) -> None:
+        for pb in self.arm.pose.bones:
+            pb.keyframe_insert(data_path="rotation_euler", frame=frame)
+            pb.keyframe_insert(data_path="location", frame=frame)
+
+
+# ============================================================================ preset
+def _relaxed_arms(sk: Skeleton, bend: float = 0.15, swing=(0.0, 0.0), spread: float = 0.2) -> Dict[str, Vector]:
+    U, F = sk.up, sk.fwd
+    d = {}
+    for i, s in enumerate(("L", "R")):
+        o = sk.out[s]
+        a = swing[i]
+        d[f"upper_arm_{s}"] = _mix((-1.0, U), (spread, o), (a, F))
+        d[f"forearm_{s}"] = _mix((-1.0, U), (-0.06, o), (bend + max(0.0, a) * 0.4, F))
+    return d
+
+
+def _stand_legs(sk: Skeleton) -> Dict[str, Vector]:
+    U = sk.up
+    d = {}
+    for s in ("L", "R"):
+        d[f"thigh_{s}"] = _mix((-1.0, U), (0.03, sk.out[s]))
+        d[f"shin_{s}"] = _mix((-1.0, U), (0.0, sk.out[s]))
+        d[f"foot_{s}"] = sk.rest_dir.get(f"foot_{s}", sk.fwd)
+    return d
+
+
+def pose_idle(sk: Skeleton, t: float, **kw):
+    U, F, lat = sk.up, sk.fwd, sk.lat
+    breathe = math.sin(t * 2.0) * 0.012
+    sway = math.sin(t * 0.9)
+    d = {}
+    d["spine"] = _mix((1.0, U), (0.03 + breathe, F), (0.02 * sway, lat))
+    d["neck"] = _mix((1.0, U), (0.03, F))
+    d["head"] = _mix((1.0, U), (0.02 + 0.015 * math.sin(t * 1.1), F), (0.07 * math.sin(t * 0.7), lat))
+    d.update(_relaxed_arms(sk, bend=0.22 + 0.04 * math.sin(t * 1.3), swing=(0.03 * math.sin(t * 1.1), 0.03 * math.sin(t * 1.1 + 1.0))))
+    d.update(_stand_legs(sk))
+    return d, lat * (0.010 * sway)
+
+
+def pose_talk(sk: Skeleton, t: float, hand: str = "R", **kw):
+    U, F, lat = sk.up, sk.fwd, sk.lat
+    g = 0.5 + 0.5 * math.sin(t * 4.6)
+    g2 = 0.5 + 0.5 * math.sin(t * 3.1 + 1.2)
+    d = {}
+    d["spine"] = _mix((1.0, U), (0.05 + 0.02 * g2, F))
+    d["neck"] = _mix((1.0, U), (0.04, F))
+    d["head"] = _mix((1.0, U), (0.03 + 0.04 * math.sin(t * 3.4), F), (0.06 * math.sin(t * 1.3), lat))
+    d.update(_relaxed_arms(sk, bend=0.25, swing=(0.02, 0.02)))
+    s, other = hand, ("L" if hand == "R" else "R")
+    o = sk.out[s]
+    d[f"upper_arm_{s}"] = _mix((-0.55, U), (0.50 + 0.1 * g, F), (0.28, o))
+    d[f"forearm_{s}"] = _mix((0.78, F), (0.30 + 0.45 * g, U), (-0.18, o))
+    d[f"forearm_{other}"] = _mix((-0.75, U), (0.65, F), (-0.1, sk.out[other]))
+    d.update(_stand_legs(sk))
+    return d, lat * (0.006 * math.sin(t * 0.8))
+
+
+def pose_point(sk: Skeleton, t: float, hand: str = "R", **kw):
+    d, delta = pose_idle(sk, t)
+    s = hand
+    o = sk.out[s]
+    d[f"upper_arm_{s}"] = _mix((0.97, sk.fwd), (0.18, sk.up), (0.12, o))
+    d[f"forearm_{s}"] = _mix((0.97, sk.fwd), (0.15, sk.up))
+    d["spine"] = _mix((1.0, sk.up), (0.07, sk.fwd))
+    return d, delta
+
+
+def pose_walk(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.48, **kw):
+    U, F, lat = sk.up, sk.fwd, sk.lat
+    d = {}
+    for i, s in enumerate(("L", "R")):
+        p = phase + (math.pi if s == "R" else 0.0)
+        th = math.sin(p) * amp
+        knee = max(0.0, -math.cos(p)) * 0.95
+        d[f"thigh_{s}"] = _mix((-math.cos(th), U), (math.sin(th), F), (0.03, sk.out[s]))
+        a2 = th - knee
+        d[f"shin_{s}"] = _mix((-math.cos(a2), U), (math.sin(a2), F))
+        d[f"foot_{s}"] = sk.rest_dir.get(f"foot_{s}", F)
+        arm_a = -math.sin(p) * amp * 0.85
+        d[f"upper_arm_{s}"] = _mix((-math.cos(arm_a), U), (math.sin(arm_a), F), (0.14, sk.out[s]))
+        fa = arm_a + 0.55 + max(0.0, arm_a) * 0.5
+        d[f"forearm_{s}"] = _mix((-math.cos(fa), U), (math.sin(fa), F))
+    d["spine"] = _mix((1.0, U), (0.07, F), (0.03 * math.sin(phase), lat))
+    d["neck"] = _mix((1.0, U), (0.02, F))
+    d["head"] = _mix((1.0, U), (0.0, F))
+    return d, U * (abs(math.sin(phase)) * 0.03)
+
+
+def pose_sit(sk: Skeleton, t: float, seat_z: float = 0.46, lean: float = 0.05, hands_on_lap: bool = True, **kw):
+    U, F, lat = sk.up, sk.fwd, sk.lat
+    pelvis_target = seat_z + 0.10
+    drop = sk.pelvis_z - pelvis_target
+    th_len = max(0.2, sk.len.get("thigh_L", 0.45))
+    sh_len = max(0.2, sk.len.get("shin_L", 0.42))
+    s_alpha = (pelvis_target - sh_len - sk.ankle_z) / th_len   # sin(sudut paha ke bawah) agar kaki menapak lantai
+    alpha = math.asin(max(-0.35, min(0.55, s_alpha)))
+    breathe = math.sin(t * 2.0) * 0.01
+    d = {}
+    for s in ("L", "R"):
+        o = sk.out[s]
+        d[f"thigh_{s}"] = _mix((math.cos(alpha), F), (-math.sin(alpha), U), (0.07, o))
+        d[f"shin_{s}"] = _mix((-1.0, U), (0.10, F))
+        d[f"foot_{s}"] = sk.rest_dir.get(f"foot_{s}", F)
+    d["spine"] = _mix((1.0, U), (lean + breathe, F))
+    d["neck"] = _mix((1.0, U), (0.04, F))
+    d["head"] = _mix((1.0, U), (0.03 + 0.015 * math.sin(t * 1.0), F), (0.05 * math.sin(t * 0.6), lat))
+    for s in ("L", "R"):
+        o = sk.out[s]
+        d[f"upper_arm_{s}"] = _mix((-1.0, U), (0.12, o), (0.12, F))
+        if hands_on_lap:
+            d[f"forearm_{s}"] = _mix((0.8, F), (-0.45, U), (-0.18, o))
+        else:
+            d[f"forearm_{s}"] = _mix((-1.0, U), (0.3, F))
+    return d, -U * drop
+
+
+PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_sit, "point": pose_point}
+
+
+# ============================================================================ animasi
+def _yaw_to_face(sk: Skeleton, target_dir) -> float:
+    """Putaran Z (rad) yang perlu DITAMBAHKAN pada armature agar sk.fwd menghadap target_dir."""
+    a0 = math.atan2(sk.fwd.y, sk.fwd.x)
+    t = Vector(target_dir)
+    a1 = math.atan2(t.y, t.x)
+    d = a1 - a0
+    return (d + math.pi) % (2 * math.pi) - math.pi
+
+
+def _blend(a: Tuple[Dict[str, Vector], Vector], b: Tuple[Dict[str, Vector], Vector], w: float):
+    da, pa = a
+    db, pb_ = b
+    out = {}
+    for k in set(da) | set(db):
+        if k in da and k in db:
+            out[k] = _mix((1.0 - w, da[k]), (w, db[k]))
+        else:
+            out[k] = da.get(k, db.get(k))
+    return out, pa * (1.0 - w) + pb_ * w
+
+
+def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: int = 2, blend: int = 10,
+                     stride_m: float = 0.74) -> None:
+    """segments: dict(kind, f0, f1, **param). walk: start_xy,end_xy,z_floor | sit: seat_z, at_xy, face_xy |
+    talk/point: hand | semua: face_xy (menghadap titik), at_xy (posisi diam)."""
+    if bpy is None or not segments:
+        return
+    arm = rig["armature"]
+    sk = Skeleton(arm)
+    segs = sorted(segments, key=lambda s: s["f0"])
+    f_start, f_end = segs[0]["f0"], max(s["f1"] for s in segs)
+    walked = 0.0
+
+    def seg_at(f):
+        cur = None
+        for i, s in enumerate(segs):
+            if s["f0"] <= f <= s["f1"]:
+                cur = i
+        return cur if cur is not None else (0 if f < segs[0]["f0"] else len(segs) - 1)
+
+    def place(s, f):
+        """posisi/yaw armature untuk segmen s pada frame f; mengembalikan (phase, travelled)."""
+        z = s.get("z_floor", arm.location.z)
+        if s["kind"] == "walk":
+            (x0, y0), (x1, y1) = s["start_xy"], s["end_xy"]
+            u = (f - s["f0"]) / float(max(1, s["f1"] - s["f0"]))
+            arm.location = (x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, z)
+            return math.hypot(x1 - x0, y1 - y0) * u
+        if "at_xy" in s:
+            arm.location = (s["at_xy"][0], s["at_xy"][1], z)
+        return 0.0
+
+    def face(s, f):
+        if s["kind"] == "walk":
+            dx, dy = s["end_xy"][0] - s["start_xy"][0], s["end_xy"][1] - s["start_xy"][1]
+            if math.hypot(dx, dy) > 1e-4:
+                tgt = Vector((dx, dy, 0))
+            else:
+                return
+        elif "face_xy" in s:
+            tgt = Vector((s["face_xy"][0] - arm.location.x, s["face_xy"][1] - arm.location.y, 0))
+        else:
+            return
+        sk.refresh()
+        arm.rotation_euler.z += _yaw_to_face(sk, tgt)
+
+    frames = list(range(f_start, f_end + 1, max(1, step)))
+    if frames[-1] != f_end:
+        frames.append(f_end)
+    prev_pose_fn = None
+    for f in frames:
+        i = seg_at(f)
+        s = segs[i]
+        trav = place(s, f)
+        face(s, f)
+        sk.refresh()
+        t = (f - f_start) / float(fps)
+        kw = {k: v for k, v in s.items() if k not in ("kind", "f0", "f1")}
+        phase = (trav / stride_m) * math.pi * 2.0 / 2.0 if s["kind"] == "walk" else 0.0
+        cur = PRESETS[s["kind"]](sk, t, phase=phase, **kw)
+        if i > 0 and f - s["f0"] < blend:
+            ps = segs[i - 1]
+            pk = {k: v for k, v in ps.items() if k not in ("kind", "f0", "f1")}
+            pphase = 0.0
+            if ps["kind"] == "walk":
+                (x0, y0), (x1, y1) = ps["start_xy"], ps["end_xy"]
+                pphase = (math.hypot(x1 - x0, y1 - y0) / stride_m) * math.pi
+            prev = PRESETS[ps["kind"]](sk, t, phase=pphase, **pk)
+            cur = _blend(prev, cur, _smooth((f - s["f0"]) / float(blend)))
+        dirs, delta = cur
+        sk.apply(dirs, delta)
+        arm.keyframe_insert(data_path="location", frame=f)
+        arm.keyframe_insert(data_path="rotation_euler", frame=f)
+        sk.key(f)

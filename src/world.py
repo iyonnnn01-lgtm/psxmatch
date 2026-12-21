@@ -33,11 +33,24 @@ def build_world(project_dir: Path, story) -> dict:
             return hybridize_hf_prop(project_dir, name, **kw)
         except FileNotFoundError as exc:
             print("[WARN] prop missing:", exc)
-    _prop("kursi_kantor", target_height=1.0, location=(-1.0, 0.7, 0.0), rotation_z_deg=35)
+    chair = _prop("kursi_kantor", location=(-0.5, 0.25, 0.0), rotation_z_deg=0)
     _prop("peti_putih", location=(0.05, -0.9, 0.0), rotation_z_deg=15)
     for i, x in enumerate((26.6, 28.5, 30.4, 32.3, 34.2)):
         _prop("pagar", target_height=1.0, location=(x, 7.2, 0.0), rotation_z_deg=0)
     _prop("van_putih", target_height=2.2, location=(26.5, 9.5, 0.012), rotation_z_deg=25)
+
+    # --- gerak karakter (pose_kit: arah-dunia, bebas sumbu tulang): hero jalan -> duduk di kursi -> bicara; polisi idle -> bicara
+    from engine_bpy.pose_kit import animate_sequence
+    animate_sequence(cast["hero"], [
+        dict(kind="idle", f0=0, f1=8, at_xy=(-0.5, 1.4), face_xy=(-0.5, -10)),
+        dict(kind="walk", f0=9, f1=30, start_xy=(-0.5, 1.4), end_xy=(-0.5, 0.25)),
+        dict(kind="sit", f0=31, f1=46, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), seat_z=0.46),
+        dict(kind="talk", f0=47, f1=119, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), hand="R"),
+    ])
+    animate_sequence(cast["cop"], [
+        dict(kind="idle", f0=0, f1=20, at_xy=(0.7, 0.2), face_xy=(0.0, -10)),
+        dict(kind="talk", f0=21, f1=119, at_xy=(0.7, 0.2), face_xy=(0.0, -10), hand="L"),
+    ])
 
     cam, tgt = create_narrative_camera(location=(0.0, -3.4, 1.5), target=(0.0, 0.0, 1.2), lens_mm=26)
     keyframe_leg_beat(cam, tgt, 0, 25, 59, (0.0, -3.4, 1.5), (0.4, -2.8, 1.5), (0.6, -2.5, 1.5),
