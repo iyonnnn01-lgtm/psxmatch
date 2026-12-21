@@ -445,6 +445,7 @@ def hybridize_hf_prop(
     rotation_z_deg: float = 0.0,
     style: Optional[str] = None,
     max_tris: Optional[int] = 15000,
+    tint_px: int = 24,
 ):
     """Muat prop luar (`tools/fetch_hf_assets.py` -> props/<name>.glb) ke gaya skill.
 
@@ -467,4 +468,4 @@ def hybridize_hf_prop(
         except Exception:
             pass
     return load_prop_skill(str(glb), name_prefix=name, style=style, target_height=target_height,
-                           location=location, rotation_z_deg=rotation_z_deg, max_tris=max_tris)
+                           location=location, rotation_z_deg=rotation_z_deg, max_tris=max_tris, tint_px=tint_px)

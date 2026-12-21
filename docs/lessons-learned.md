@@ -75,4 +75,5 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - HuggingFace tidak terjangkau dari sandbox; cari, unduh, dan uji lewat CI (`support.yml` task `props_gallery`, spec `search:<kata>:<sumber>:<n>`), lihat sheet-nya sebelum memakai aset.
 - Default gaya `skill`: ambil BENTUK saja, material diganti ke gaya skill (`engine_bpy/asset_restyle.py`). `photo`/`pixel` hanya bila tekstur aslinya perlu; `pixel` hanya untuk tekstur kecil.
 - Anggaran 15.000 tri per prop otomatis (`max_tris`). Decimate pada GLB hasil impor **wajib didahului weld vertex** (glTF memecah vertex di jahitan UV); tanpa itu mesh robek jadi bercak/lubang — ditemukan lewat uji ico-sphere 82 rb tri.
+- Prop luar di adegan: periksa dulu apakah berada di bidang kamera (uji pertama: kursi, peti, dan van tidak terlihat sama sekali; pagar setinggi 1 m di 2,5 m dari kamera menutup separuh frame). Letakkan latar jauh di belakang subjek.
 - Pack lokal (Retro3D/itch.io): `import-pack` dengan lisensi dari halaman pack; `.fbx/.obj` dikonversi ke `.glb` dulu.
