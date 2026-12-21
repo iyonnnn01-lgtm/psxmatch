@@ -38,6 +38,12 @@ Pustaka PSX per video (struktur, set, kostum, gag). Dibuat segar tiap video oleh
 - Kualitas: `--samples` (24 cek cepat · 64 final). Tampilan: `RenderProfile` di `config.py` (AgX, eksposur, bloom).
 - Aset luar di Blender: `hybridize_hf_prop(project, nama, target_height, location, rotation_z_deg, style, max_tris)` (default `skill`, anggaran 15.000 tri).
 
+### Pose & interaksi (`engine_bpy/pose_kit.py`)
+- `animate_act(rig, "idle"|"talk_gestures"|"point_reveal"|"chill_chair", f0, f1)` memakai pose_kit (aman untuk Rocketbox, tidak A-pose). Preset lama (`panic_flail`, `cheer_jump`, `sprint_in_place`, `drive_steer`, `brush_teeth`, `hold_up_clue`) masih memakai rotasi Euler dan bergantung pada sumbu rig; periksa hasilnya di `stills` sebelum dipakai.
+- `animate_walk_path(...)` otomatis memakai preset `walk` pose_kit.
+- Duduk di kursi: `animate_sequence(rig, plan_sit_on_chair(kursi, (x0, y0), (hadap_x, hadap_y), f_jalan0, f_jalan1, f_duduk1, f_akhir))` — idle, jalan ke kursi, duduk, lalu `sit_talk` (tinggi dudukan otomatis dari tinggi kursi).
+- Segmen sendiri: `animate_sequence(rig, [{"preset": "idle", "f0": 0, "f1": 20}, ...])`.
+
 ## 4. Variabel lingkungan
 | Variabel | Fungsi |
 |---|---|

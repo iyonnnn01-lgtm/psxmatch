@@ -300,58 +300,37 @@ def animate_walk_path(
     sprint: bool = False,
     dust_puffs: bool = True,
 ) -> None:
-    """Zero-slide walk/sprint cycle compatible with both MPFB2 & Sculpted Human rigs."""
+    """Zero-slide walk/sprint along a path. Rig-agnostic (pose_kit aims bones in world space), so it works on
+    Rocketbox Bip01, MPFB2 and the sculpted fallback alike."""
     if bpy is None or frame_b <= frame_a:
         return
-    arm = rig["armature"]
-    pb = arm.pose.bones
-    dx, dy = end_xy[0] - start_xy[0], end_xy[1] - start_xy[1]
-    dist = math.hypot(dx, dy)
-    yaw = math.atan2(dx, -dy) if dist > 1e-4 else arm.rotation_euler.z
-    arm.rotation_euler = (0.0, 0.0, yaw)
-    arm.keyframe_insert(data_path="rotation_euler", frame=frame_a)
+    from .pose_kit import animate_sequence
 
-    stride_m = 0.95 if sprint else 0.72
-    amp = 0.78 if sprint else 0.44
-    step = 3 if sprint else 4
-    last_puff = -99
-
-    for f in range(frame_a, frame_b + 1, step):
-        u = (f - frame_a) / float(max(1, frame_b - frame_a))
-        x = start_xy[0] + dx * u
-        y = start_xy[1] + dy * u
-        arm.location = (x, y, z_floor)
-        arm.keyframe_insert(data_path="location", frame=f)
-
-        phase = (dist * u / stride_m) * math.pi
-        for b in pb:
-            b.rotation_mode = "XYZ"
-            b.rotation_euler = (0.0, 0.0, 0.0)
-            b.location = (0.0, 0.0, 0.0)
-
-        _set_loc_z(arm, "pelvis", abs(math.sin(phase)) * (0.08 if sprint else 0.028))
-        _set_rot(arm, "spine", x=0.22 if sprint else 0.05)
-        _set_rot(arm, "thigh_L", x=math.sin(phase) * amp)
-        _set_rot(arm, "thigh_R", x=-math.sin(phase) * amp)
-        _set_rot(arm, "shin_L", x=max(0.0, -math.cos(phase)) * amp * 0.85)
-        _set_rot(arm, "shin_R", x=max(0.0, math.cos(phase)) * amp * 0.85)
-        _set_rot(arm, "upper_arm_L", x=-math.sin(phase) * amp * 0.80)
-        _set_rot(arm, "upper_arm_R", x=math.sin(phase) * amp * 0.80)
-        _set_rot(arm, "forearm_L", x=-0.62 if sprint else -0.26)
-        _set_rot(arm, "forearm_R", x=-0.62 if sprint else -0.26)
-
-        for b in pb:
-            b.keyframe_insert(data_path="rotation_euler", frame=f)
-            b.keyframe_insert(data_path="location", frame=f)
-
-        if sprint and dust_puffs and (f - last_puff >= 9):
-            spawn_dust_puff((x, y, z_floor + 0.08), frame_pop=f)
-            last_puff = f
+    animate_sequence(
+        rig,
+        [dict(kind="walk", f0=frame_a, f1=frame_b, start_xy=start_xy, end_xy=end_xy, z_floor=z_floor,
+              amp=0.78 if sprint else 0.48)],
+        step=3 if sprint else 2,
+        stride_m=0.95 if sprint else 0.74,
+    )
+    if sprint and dust_puffs:
+        for f in range(frame_a, frame_b + 1, 9):
+            u = (f - frame_a) / float(max(1, frame_b - frame_a))
+            spawn_dust_puff((start_xy[0] + (end_xy[0] - start_xy[0]) * u,
+                             start_xy[1] + (end_xy[1] - start_xy[1]) * u, z_floor + 0.08), frame_pop=f)
 
 
 def animate_act(rig: dict, act_name: str, frame_a: int, frame_b: int, fps: int = 30) -> None:
     """Rich comedic & dramatic acting presets compatible with MPFB2 & Sculpted Human rigs."""
     if bpy is None or frame_b <= frame_a:
+        return
+    # idle / talk / point / sit: world-space aiming (pose_kit) — works on every rig (the Euler presets below assume
+    # one specific local bone axis convention and leave Rocketbox characters in their A-pose).
+    _pose_kind = {"idle": "idle", "talk_gestures": "talk", "point_reveal": "point", "chill_chair": "sit"}.get(act_name)
+    if _pose_kind:
+        from .pose_kit import animate_sequence
+
+        animate_sequence(rig, [dict(kind=_pose_kind, f0=frame_a, f1=frame_b)], fps=fps)
         return
     arm = rig["armature"]
     pb = arm.pose.bones

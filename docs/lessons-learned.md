@@ -77,3 +77,11 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Anggaran 15.000 tri per prop otomatis (`max_tris`). Decimate pada GLB hasil impor **wajib didahului weld vertex** (glTF memecah vertex di jahitan UV); tanpa itu mesh robek jadi bercak/lubang — ditemukan lewat uji ico-sphere 82 rb tri.
 - Prop luar di adegan: periksa dulu apakah berada di bidang kamera (uji pertama: kursi, peti, dan van tidak terlihat sama sekali; pagar setinggi 1 m di 2,5 m dari kamera menutup separuh frame). Letakkan latar jauh di belakang subjek.
 - Pack lokal (Retro3D/itch.io): `import-pack` dengan lisensi dari halaman pack; `.fbx/.obj` dikonversi ke `.glb` dulu.
+
+## 12. Pose & animasi karakter Rocketbox
+- Sumbu lokal bone Rocketbox berbeda dari rig lain: rotasi Euler di sumbu lokal membuat karakter terbalik atau tangan terentang. Arahkan bone ke **vektor arah dunia** (kepala bone -> kepala anak bone), bukan memutar sumbu.
+- Panjang tungkai/lengan diukur dari posisi dunia kepala bone ke kepala anak bone, bukan dari `bone.length` (salah 38 m pada uji pertama).
+- Leher/kepala diarahkan relatif terhadap arah REST, bukan ke "atas" dunia; kalau tidak kepala menengadah.
+- Hapus `animation_data` rig sebelum keyframe, atau aksi bawaan (A-pose) menimpa pose.
+- Setelah duduk, jangan pakai preset `talk` berdiri (karakter berdiri di atas kursi); pakai `sit_talk`.
+- `motion_check` pada `anim_preview` bisa menandai lonjakan di frame terakhir klip (zoom/kecepatan kamera berubah di akhir); cek dulu apakah frame itu bagian dari link kamera atau ujung klip sebelum mengubah animasi karakter.
