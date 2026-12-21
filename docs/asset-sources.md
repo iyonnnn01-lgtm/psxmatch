@@ -65,6 +65,9 @@ Aset luar punya gaya sendiri (low-poly warna polos, foto-tekstur berat, dll.) ya
 - material diganti ke satin realistis skill (roughness 0.62, metallic 0, specular 0.4, variasi warna halus);
 - smooth shading + bevel tipis; vertex disatukan (weld) lalu **anggaran 15.000 segitiga** otomatis (Decimate) — rak 230 rb tri jadi 15 rb saat render;
 - `style: photo` / `pixel` tetap ada bila tekstur aslinya memang dibutuhkan.
+- `tint_px` (default 24): logo/label menjadi noda kabur (mis. logo van); turunkan ke 4–8 agar memudar jadi warna rata, naikkan ke 48–128 untuk atlas warna yang blok-bloknya harus tetap terpisah.
+
+**Uji adegan nyata (CI):** kursi + peti SimReady dan pagar + van Poly, bersama karakter Rocketbox dan jalan `world_realism`, tampil satu gaya (satin, bayangan GI). Perhatikan skala dan posisi: prop hanya terlihat bila masuk bidang kamera (lensa 26 mm, lebar terlihat ≈ 0,78 × jarak).
 
 | three.js | Blender | Kapan |
 |---|---|---|

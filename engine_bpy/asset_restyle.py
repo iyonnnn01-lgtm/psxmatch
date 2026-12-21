@@ -12,6 +12,8 @@ Pemakaian:
     root = load_prop_skill("props/kursi.glb", "kursi", style="skill", target_height=0.9, max_tris=15000)
 
 style: "skill" (default) | "photo" (tekstur asli, Linear/Cubic) | "pixel" (tekstur asli, Closest)
+tint_px: ketajaman warna gaya skill. Logo/label jadi noda kabur; turunkan (4–8) agar noda memudar jadi warna rata,
+         naikkan (48–128) untuk atlas warna (colormap) yang blok-blok warnanya harus tetap terpisah.
 """
 
 import math
@@ -188,6 +190,7 @@ def load_prop_skill(
     location: Tuple[float, float, float] = (0.0, 0.0, 0.0),
     rotation_z_deg: float = 0.0,
     max_tris: Optional[int] = DEFAULT_MAX_TRIS,
+    tint_px: int = TINT_PX,
 ):
     """Impor .glb lalu terapkan style. style="skill" = bentuk saja + material skill."""
     from .materials_hybrid import hybridize_imported_glb
@@ -197,7 +200,7 @@ def load_prop_skill(
                                   location=location, rotation_z_deg=rotation_z_deg)
     report = {"style": style}
     if style == "skill":
-        report.update(restyle_to_skill_look(root, max_tris=max_tris))
+        report.update(restyle_to_skill_look(root, tint_px=tint_px, max_tris=max_tris))
     elif max_tris:
         report["tris_src"], report["tris_budget"] = limit_triangles(root, max_tris)
     root["psx_restyle"] = report["style"]
