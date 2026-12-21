@@ -33,11 +33,11 @@ def build_world(project_dir: Path, story) -> dict:
             return hybridize_hf_prop(project_dir, name, **kw)
         except FileNotFoundError as exc:
             print("[WARN] prop missing:", exc)
-    _prop("kursi_kantor", target_height=1.0, location=(-1.25, 0.55, 0.0), rotation_z_deg=40)
-    _prop("peti_putih", location=(1.15, -0.95, 0.0), rotation_z_deg=15)
-    for i, x in enumerate((26.8, 28.7, 30.6, 32.5, 34.4)):
-        _prop("pagar", target_height=1.0, location=(x, -4.9, 0.0), rotation_z_deg=0)
-    _prop("van_putih", target_height=2.2, location=(36.5, 2.0, 0.012), rotation_z_deg=-12)
+    _prop("kursi_kantor", target_height=1.0, location=(-1.0, 0.7, 0.0), rotation_z_deg=35)
+    _prop("peti_putih", location=(0.05, -0.9, 0.0), rotation_z_deg=15)
+    for i, x in enumerate((26.6, 28.5, 30.4, 32.3, 34.2)):
+        _prop("pagar", target_height=1.0, location=(x, 7.2, 0.0), rotation_z_deg=0)
+    _prop("van_putih", target_height=2.2, location=(26.5, 9.5, 0.012), rotation_z_deg=25)
 
     cam, tgt = create_narrative_camera(location=(0.0, -3.4, 1.5), target=(0.0, 0.0, 1.2), lens_mm=26)
     keyframe_leg_beat(cam, tgt, 0, 25, 59, (0.0, -3.4, 1.5), (0.4, -2.8, 1.5), (0.6, -2.5, 1.5),
