@@ -40,17 +40,12 @@ def build_world(project_dir: Path, story) -> dict:
     _prop("van_putih", target_height=2.2, location=(26.5, 9.5, 0.012), rotation_z_deg=25)
 
     # --- gerak karakter (pose_kit: arah-dunia, bebas sumbu tulang): hero jalan -> duduk di kursi -> bicara; polisi idle -> bicara
-    from engine_bpy.pose_kit import animate_sequence
-    animate_sequence(cast["hero"], [
-        dict(kind="idle", f0=0, f1=5, at_xy=(-0.5, 1.4), face_xy=(-0.5, -10)),
-        dict(kind="walk", f0=6, f1=24, start_xy=(-0.5, 1.4), end_xy=(-0.5, 0.25)),
-        dict(kind="sit", f0=25, f1=38, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), seat_z=0.46),
-        dict(kind="talk", f0=39, f1=119, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), hand="R"),
-    ])
-    animate_sequence(cast["cop"], [
-        dict(kind="idle", f0=0, f1=20, at_xy=(0.7, 0.2), face_xy=(0.0, -10)),
-        dict(kind="talk", f0=21, f1=119, at_xy=(0.7, 0.2), face_xy=(0.0, -10), hand="L"),
-    ])
+    from engine_bpy.pose_kit import animate_sequence, plan_sit_on_chair
+    from engine_bpy.animation_kit import animate_act
+    if chair is not None:
+        animate_sequence(cast["hero"], plan_sit_on_chair(chair, (-0.5, 1.4), (-0.5, -10.0), 6, 24, 38, 119))
+    animate_act(cast["cop"], "idle", 0, 20)
+    animate_act(cast["cop"], "talk_gestures", 21, 119)
 
     cam, tgt = create_narrative_camera(location=(0.0, -3.4, 1.5), target=(0.0, 0.0, 1.2), lens_mm=26)
     keyframe_leg_beat(cam, tgt, 0, 25, 59, (0.0, -3.4, 1.5), (0.4, -2.8, 1.5), (0.6, -2.5, 1.5),

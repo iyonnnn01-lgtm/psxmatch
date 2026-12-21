@@ -12,7 +12,7 @@ DIARAHKAN ke vektor arah di ruang dunia (`aim`), sehingga sumbu lokal tidak pent
         dict(kind="talk",  f0=161, f1=260),
     ])
 
-Preset: idle, talk, walk, sit, point.  Perpindahan antar preset di-blend (smoothstep, `blend` frame).
+Preset: idle, talk, walk, sit, sit_talk (duduk + bicara), point.  Perpindahan antar preset di-blend (smoothstep, `blend` frame).
 Arah depan karakter dideteksi dari ujung kaki (fallback: tegak lurus garis bahu), jadi tidak ada asumsi "menghadap -Y".
 """
 
@@ -306,7 +306,17 @@ def pose_sit(sk: Skeleton, t: float, seat_z: float = 0.46, lean: float = 0.05, h
     return d, -U * drop
 
 
-PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_sit, "point": pose_point}
+def pose_sit_talk(sk: Skeleton, t: float, hand: str = "R", seat_z: float = 0.46, **kw):
+    """Duduk sambil bicara: kaki/pinggul dari pose_sit, lengan dan kepala dari pose_talk."""
+    d, delta = pose_sit(sk, t, seat_z=seat_z, hands_on_lap=False)
+    talk, _ = pose_talk(sk, t, hand=hand)
+    for k in ("upper_arm_L", "forearm_L", "upper_arm_R", "forearm_R", "head", "neck"):
+        d[k] = talk[k]
+    return d, delta
+
+
+PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_sit, "sit_talk": pose_sit_talk,
+           "point": pose_point}
 
 
 # ============================================================================ animasi
@@ -334,7 +344,7 @@ def _blend(a: Tuple[Dict[str, Vector], Vector], b: Tuple[Dict[str, Vector], Vect
 def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: int = 2, blend: int = 10,
                      stride_m: float = 0.74) -> None:
     """segments: dict(kind, f0, f1, **param). walk: start_xy,end_xy,z_floor | sit: seat_z, at_xy, face_xy |
-    talk/point: hand | semua: face_xy (menghadap titik), at_xy (posisi diam)."""
+    talk/point/sit_talk: hand | semua: face_xy (menghadap titik), at_xy (posisi diam)."""
     if bpy is None or not segments:
         return
     arm = rig["armature"]
@@ -406,3 +416,46 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
         arm.keyframe_insert(data_path="location", frame=f)
         arm.keyframe_insert(data_path="rotation_euler", frame=f)
         sk.key(f)
+
+
+# ============================================================================ interaksi dengan prop
+def prop_bounds(root):
+    """(min, max) dunia dari semua mesh di bawah `root` (hasil hybridize_hf_prop / load_prop_skill)."""
+    pts = []
+    for o in [root, *root.children_recursive]:
+        if o.type == "MESH":
+            pts += [o.matrix_world @ Vector(c) for c in o.bound_box]
+    if not pts:
+        c = root.matrix_world.translation
+        return c.copy(), c.copy()
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return lo, hi
+
+
+def chair_seat_z(chair_root, seat_ratio: float = 0.43) -> float:
+    """Perkiraan tinggi dudukan = 43 % tinggi kursi (kursi kantor 1,06 m -> 0,46 m); override dengan seat_z= bila tahu."""
+    lo, hi = prop_bounds(chair_root)
+    return max(0.35, min(0.55, (hi.z - lo.z) * seat_ratio))
+
+
+def plan_sit_on_chair(chair_root, start_xy, face_xy, f_walk0: int, f_walk1: int, f_sit1: int, f_end: int,
+                      then: str = "talk", hand: str = "R", seat_z: Optional[float] = None, f_idle0: int = 0) -> List[dict]:
+    """Rangkaian segmen: diam -> jalan ke kursi -> duduk (menghadap face_xy) -> `then` (talk/idle) sampai f_end.
+    Pakai: animate_sequence(rig, plan_sit_on_chair(chair, (x, y), (cx, cy), 6, 24, 38, 119))"""
+    lo, hi = prop_bounds(chair_root)
+    c = (lo + hi) * 0.5
+    d = Vector((face_xy[0] - c.x, face_xy[1] - c.y, 0.0))
+    d = d.normalized() if d.length > 1e-6 else Vector((0.0, -1.0, 0.0))
+    seat_xy = (c.x - d.x * 0.06, c.y - d.y * 0.06)
+    sz = seat_z if seat_z is not None else chair_seat_z(chair_root)
+    segs = []
+    if f_walk0 > f_idle0:
+        segs.append(dict(kind="idle", f0=f_idle0, f1=f_walk0 - 1, at_xy=tuple(start_xy), face_xy=seat_xy))
+    segs.append(dict(kind="walk", f0=f_walk0, f1=f_walk1, start_xy=tuple(start_xy), end_xy=seat_xy))
+    segs.append(dict(kind="sit", f0=f_walk1 + 1, f1=f_sit1, at_xy=seat_xy, face_xy=tuple(face_xy), seat_z=sz))
+    if f_end > f_sit1:
+        kind = {"talk": "sit_talk", "idle": "sit"}.get(then, then if then in PRESETS else "sit_talk")
+        segs.append(dict(kind=kind, f0=f_sit1 + 1, f1=f_end, at_xy=seat_xy, face_xy=tuple(face_xy), hand=hand,
+                         seat_z=sz))
+    return segs
