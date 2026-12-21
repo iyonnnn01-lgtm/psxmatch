@@ -190,6 +190,15 @@ class Skeleton:
 
 
 # ============================================================================ preset
+def _head_dirs(sk: Skeleton, nod: float = 0.0, turn: float = 0.0) -> Dict[str, Vector]:
+    """Leher & kepala diarahkan relatif terhadap arah DIAM-nya (bukan 'tegak lurus ke atas'): sumbu kepala Rocketbox
+    miring ke depan pada pose diam, memaksanya vertikal membuat kepala menengadah."""
+    n = sk.rest_dir.get("neck", sk.up)
+    h = sk.rest_dir.get("head", sk.up)
+    return {"neck": _mix((1.0, n), (nod * 0.5, sk.fwd)),
+            "head": _mix((1.0, h), (nod, sk.fwd), (turn, sk.lat))}
+
+
 def _relaxed_arms(sk: Skeleton, bend: float = 0.15, swing=(0.0, 0.0), spread: float = 0.2) -> Dict[str, Vector]:
     U, F = sk.up, sk.fwd
     d = {}
@@ -217,8 +226,7 @@ def pose_idle(sk: Skeleton, t: float, **kw):
     sway = math.sin(t * 0.9)
     d = {}
     d["spine"] = _mix((1.0, U), (0.03 + breathe, F), (0.02 * sway, lat))
-    d["neck"] = _mix((1.0, U), (0.03, F))
-    d["head"] = _mix((1.0, U), (0.02 + 0.015 * math.sin(t * 1.1), F), (0.07 * math.sin(t * 0.7), lat))
+    d.update(_head_dirs(sk, 0.02 + 0.015 * math.sin(t * 1.1), 0.07 * math.sin(t * 0.7)))
     d.update(_relaxed_arms(sk, bend=0.22 + 0.04 * math.sin(t * 1.3), swing=(0.03 * math.sin(t * 1.1), 0.03 * math.sin(t * 1.1 + 1.0))))
     d.update(_stand_legs(sk))
     return d, lat * (0.010 * sway)
@@ -230,8 +238,7 @@ def pose_talk(sk: Skeleton, t: float, hand: str = "R", **kw):
     g2 = 0.5 + 0.5 * math.sin(t * 3.1 + 1.2)
     d = {}
     d["spine"] = _mix((1.0, U), (0.05 + 0.02 * g2, F))
-    d["neck"] = _mix((1.0, U), (0.04, F))
-    d["head"] = _mix((1.0, U), (0.03 + 0.04 * math.sin(t * 3.4), F), (0.06 * math.sin(t * 1.3), lat))
+    d.update(_head_dirs(sk, 0.03 + 0.04 * math.sin(t * 3.4), 0.06 * math.sin(t * 1.3)))
     d.update(_relaxed_arms(sk, bend=0.25, swing=(0.02, 0.02)))
     s, other = hand, ("L" if hand == "R" else "R")
     o = sk.out[s]
@@ -268,8 +275,7 @@ def pose_walk(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.48, **k
         fa = arm_a + 0.55 + max(0.0, arm_a) * 0.5
         d[f"forearm_{s}"] = _mix((-math.cos(fa), U), (math.sin(fa), F))
     d["spine"] = _mix((1.0, U), (0.07, F), (0.03 * math.sin(phase), lat))
-    d["neck"] = _mix((1.0, U), (0.02, F))
-    d["head"] = _mix((1.0, U), (0.0, F))
+    d.update(_head_dirs(sk, 0.0, 0.0))
     return d, U * (abs(math.sin(phase)) * 0.03)
 
 
@@ -289,8 +295,7 @@ def pose_sit(sk: Skeleton, t: float, seat_z: float = 0.46, lean: float = 0.05, h
         d[f"shin_{s}"] = _mix((-1.0, U), (0.10, F))
         d[f"foot_{s}"] = sk.rest_dir.get(f"foot_{s}", F)
     d["spine"] = _mix((1.0, U), (lean + breathe, F))
-    d["neck"] = _mix((1.0, U), (0.04, F))
-    d["head"] = _mix((1.0, U), (0.03 + 0.015 * math.sin(t * 1.0), F), (0.05 * math.sin(t * 0.6), lat))
+    d.update(_head_dirs(sk, 0.03 + 0.015 * math.sin(t * 1.0), 0.05 * math.sin(t * 0.6)))
     for s in ("L", "R"):
         o = sk.out[s]
         d[f"upper_arm_{s}"] = _mix((-1.0, U), (0.12, o), (0.12, F))

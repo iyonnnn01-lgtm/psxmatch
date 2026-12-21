@@ -42,10 +42,10 @@ def build_world(project_dir: Path, story) -> dict:
     # --- gerak karakter (pose_kit: arah-dunia, bebas sumbu tulang): hero jalan -> duduk di kursi -> bicara; polisi idle -> bicara
     from engine_bpy.pose_kit import animate_sequence
     animate_sequence(cast["hero"], [
-        dict(kind="idle", f0=0, f1=8, at_xy=(-0.5, 1.4), face_xy=(-0.5, -10)),
-        dict(kind="walk", f0=9, f1=30, start_xy=(-0.5, 1.4), end_xy=(-0.5, 0.25)),
-        dict(kind="sit", f0=31, f1=46, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), seat_z=0.46),
-        dict(kind="talk", f0=47, f1=119, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), hand="R"),
+        dict(kind="idle", f0=0, f1=5, at_xy=(-0.5, 1.4), face_xy=(-0.5, -10)),
+        dict(kind="walk", f0=6, f1=24, start_xy=(-0.5, 1.4), end_xy=(-0.5, 0.25)),
+        dict(kind="sit", f0=25, f1=38, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), seat_z=0.46),
+        dict(kind="talk", f0=39, f1=119, at_xy=(-0.5, 0.25), face_xy=(-0.5, -10), hand="R"),
     ])
     animate_sequence(cast["cop"], [
         dict(kind="idle", f0=0, f1=20, at_xy=(0.7, 0.2), face_xy=(0.0, -10)),
