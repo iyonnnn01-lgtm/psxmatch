@@ -31,10 +31,21 @@ _EXTRA_ALIASES = {
     "neck": ("Bip01 Neck", "Bip01_Neck", "neck", "Neck", "mixamorig:Neck"),
     "foot_L": ("Bip01 L Foot", "Bip01_L_Foot", "foot_L", "foot_l", "LeftFoot", "mixamorig:LeftFoot"),
     "foot_R": ("Bip01 R Foot", "Bip01_R_Foot", "foot_R", "foot_r", "RightFoot", "mixamorig:RightFoot"),
+    "hand_L": ("Bip01 L Hand", "Bip01_L_Hand", "hand_L", "hand_l", "LeftHand", "mixamorig:LeftHand"),
+    "hand_R": ("Bip01 R Hand", "Bip01_R_Hand", "hand_R", "hand_r", "RightHand", "mixamorig:RightHand"),
+    "toe_L": ("Bip01 L Toe0", "Bip01_L_Toe0", "toe_L", "toe_l", "LeftToeBase", "mixamorig:LeftToeBase"),
+    "toe_R": ("Bip01 R Toe0", "Bip01_R_Toe0", "toe_R", "toe_r", "RightToeBase", "mixamorig:RightToeBase"),
+    "head_top": ("Bip01 HeadNub", "Bip01_HeadNub", "HeadTop_End", "mixamorig:HeadTop_End"),
 }
+# arah sebuah tulang = dari kepala tulang itu ke kepala tulang anaknya (bukan sumbu Y tulang, yang berbeda tiap rig)
+_CHILD = {"spine": "neck", "neck": "head", "head": "head_top",
+          "upper_arm_L": "forearm_L", "forearm_L": "hand_L", "upper_arm_R": "forearm_R", "forearm_R": "hand_R",
+          "thigh_L": "shin_L", "shin_L": "foot_L", "foot_L": "toe_L",
+          "thigh_R": "shin_R", "shin_R": "foot_R", "foot_R": "toe_R"}
 _ALIASES = {**_BONE_ALIASES, **_EXTRA_ALIASES}
 _ORDER = ["pelvis", "spine", "neck", "head", "upper_arm_L", "forearm_L", "upper_arm_R", "forearm_R",
           "thigh_L", "shin_L", "foot_L", "thigh_R", "shin_R", "foot_R"]
+_ALL = _ORDER + ["hand_L", "hand_R", "toe_L", "toe_R", "head_top"]
 
 
 def _unit(v):
@@ -60,7 +71,7 @@ class Skeleton:
     def __init__(self, arm):
         self.arm = arm
         self.pb: Dict[str, object] = {}
-        for canon in _ORDER:
+        for canon in _ALL:
             for cand in _ALIASES.get(canon, (canon,)):
                 if cand in arm.pose.bones:
                     self.pb[canon] = arm.pose.bones[cand]
@@ -77,14 +88,26 @@ class Skeleton:
         missing = [c for c in _ORDER if c not in self.pb]
         print(f"[POSE] {arm.name}: fwd={tuple(round(v, 2) for v in self.fwd)} lat={tuple(round(v, 2) for v in self.lat)} "
               f"pelvis_z={self.pelvis_z:.2f} ankle_z={self.ankle_z:.2f} thigh={self.len.get('thigh_L', 0):.2f} "
-              f"shin={self.len.get('shin_L', 0):.2f} missing={missing}")
+              f"shin={self.len.get('shin_L', 0):.2f} missing={missing} "
+              f"rest(spine={tuple(round(v, 2) for v in self.rest_dir.get('spine', (0, 0, 0)))}, "
+              f"arm_L={tuple(round(v, 2) for v in self.rest_dir.get('upper_arm_L', (0, 0, 0)))}, "
+              f"thigh_L={tuple(round(v, 2) for v in self.rest_dir.get('thigh_L', (0, 0, 0)))})")
 
     # ----------------------------------------------------------------- dasar
     def _world(self, v):
         return self.arm.matrix_world @ Vector(v)
 
-    def _dir_world(self, pb) -> Vector:
-        return _unit(self.arm.matrix_world.to_3x3() @ (pb.tail - pb.head))
+    def _ends(self, canon: str):
+        """(awal, akhir) dunia untuk arah tulang: kepala tulang -> kepala tulang anak (atau ekor tulang bila tak ada anak)."""
+        pb = self.pb[canon]
+        a = self._world(pb.head)
+        ch = self.pb.get(_CHILD.get(canon, ""))
+        b = self._world(ch.head) if ch is not None else self._world(pb.tail)
+        return a, b
+
+    def _dir_world(self, canon: str) -> Vector:
+        a, b = self._ends(canon)
+        return _unit(b - a)
 
     def reset(self) -> None:
         for pb in self.arm.pose.bones:
@@ -105,14 +128,17 @@ class Skeleton:
         fwd = None
         for k in ("foot_L", "foot_R"):
             if k in pb:
-                v = self.arm.matrix_world.to_3x3() @ (pb[k].tail - pb[k].head)
+                a, b = self._ends(k)
+                v = b - a
                 if Vector((v.x, v.y, 0.0)).length > 0.03:
                     fwd = horiz(v)
                     break
         self.fwd = fwd if fwd is not None else horiz(self.lat.cross(self.up))
-        for k, b in pb.items():
-            self.rest_dir[k] = self._dir_world(b)
-            self.len[k] = (b.tail - b.head).length * self.arm.matrix_world.to_3x3().col[0].length
+        for k in pb:
+            if k in _ORDER:
+                self.rest_dir[k] = self._dir_world(k)
+                a, b = self._ends(k)
+                self.len[k] = (b - a).length
         if "pelvis" in pb:
             self.pelvis_z = self._world(pb["pelvis"].head).z
         if "foot_L" in pb:
@@ -127,7 +153,7 @@ class Skeleton:
         if pb is None:
             return
         d = _unit(direction)
-        cur = self._dir_world(pb)
+        cur = self._dir_world(canon)
         q = cur.rotation_difference(d)
         M = self.arm.matrix_world.to_3x3().normalized()
         R = M.inverted() @ q.to_matrix() @ M
@@ -307,6 +333,8 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
     if bpy is None or not segments:
         return
     arm = rig["armature"]
+    if arm.animation_data is not None:  # buang action bawaan (mis. T-pose/idle impor) supaya tidak menimpa keyframe pose
+        arm.animation_data_clear()
     sk = Skeleton(arm)
     segs = sorted(segments, key=lambda s: s["f0"])
     f_start, f_end = segs[0]["f0"], max(s["f1"] for s in segs)
