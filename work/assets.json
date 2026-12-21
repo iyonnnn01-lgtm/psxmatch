@@ -1,15 +1,58 @@
 {
   "slug": "testshort",
   "rocketbox_characters": [
-    {"id": "hero", "role": "casual_man"},
-    {"id": "agent", "role": "fbi"},
-    {"id": "cop", "role": "police"}
+    {
+      "id": "hero",
+      "role": "casual_man"
+    },
+    {
+      "id": "agent",
+      "role": "fbi"
+    },
+    {
+      "id": "cop",
+      "role": "police"
+    }
   ],
-  "rocketbox_animations": ["idle", "walk", "talk", "sit"],
+  "rocketbox_animations": [
+    "idle",
+    "walk",
+    "talk",
+    "sit"
+  ],
   "characters": [],
   "props": [
-    {"id": "police_car", "query": "police"},
-    {"id": "sedan", "query": "sedan"},
-    {"id": "workbench", "query": "workbench"}
+    {
+      "id": "police_car",
+      "query": "police"
+    },
+    {
+      "id": "sedan",
+      "query": "sedan"
+    },
+    {
+      "id": "workbench",
+      "query": "workbench"
+    },
+    {
+      "source": "simready",
+      "id": "chair_hospital_b01",
+      "as": "kursi_kantor"
+    },
+    {
+      "source": "simready",
+      "id": "crate_white_a20",
+      "as": "peti_putih"
+    },
+    {
+      "source": "poly",
+      "id": "white-picket-fence-4ivpc8obain",
+      "as": "pagar"
+    },
+    {
+      "source": "poly",
+      "id": "water-truck-pub-remix-0rk3kj95eu6",
+      "as": "van_putih"
+    }
   ]
 }

@@ -302,6 +302,11 @@ def main() -> int:
             for item in data.get("props", []):
                 if isinstance(item, str):
                     fetch_prop(item, out_dir)
+                elif isinstance(item, dict) and item.get("source"):
+                    # HuggingFace GLB (simready / poly / 0ad) -> tools/fetch_hf_assets.py (+ ATTRIBUTION.json)
+                    sys.path.insert(0, str(Path(__file__).resolve().parent))
+                    import fetch_hf_assets
+                    fetch_hf_assets.sync_items([item], out_dir)
                 elif isinstance(item, dict):
                     if item.get("url"):
                         pid = re.sub(r"[^a-z0-9_-]+", "_", str(item.get("id", "prop")).lower())

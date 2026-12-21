@@ -7,12 +7,16 @@
 #                    Measured (4 frames, interior + street): ~7 min at 24 samples, ~8.5 min at 64, vs ~15 min on one runner.
 #                    The slowest frame sets the total: scenes with Rocketbox/MPFB characters spend ~4 min per runner just building the scene.
 #   Speed tips: samples 24 = fast bug check, 64 = final look. castsheet and stills are independent jobs: dispatch both together.
+#   - props_gallery: Download GLB props/worlds from HuggingFace (SimReady CC BY 4.0, Google Poly CC BY 3.0, 0 A.D. CC BY-SA 3.0),
+#                    render a contact sheet in the engine look + credits.txt (HuggingFace is only reachable from CI).
+#                    `assets`: auto | auto:simready,poly:4 | search:mobil polisi:simready,poly,0ad:6 | poly:<slug>,simready:<id>:photo
+#                    Default style is "skill" (shape only, skill material); append :photo or :pixel to keep original textures.
 #   - anim_preview : Fast 480x854 15fps 8-sample motion preview MP4 + 24-tile motion sheet + motion_check report!
 name: support
 on:
   workflow_dispatch:
     inputs:
-      task:        { description: "stills | castsheet | anim_preview | timing", required: true }
+      task:        { description: "stills | castsheet | anim_preview | timing | props_gallery", required: true }
       frames:      { description: "stills/anim_preview: frames or range, e.g. 30,200,500 or 0-180 (stills: one runner per frame, max 20)", default: "30,200,500,900" }
       samples:     { description: "Cycles CPU samples: 8 anim_preview | 24 fast bug check (default) | 64 final look", default: "24" }
       allow_unwritten: { description: "kit self-test only (true/false)", default: "false" }
@@ -20,6 +24,7 @@ on:
       script:      { description: "timing: script text path in repo", default: "work/script.txt" }
       lang:        { description: "timing: id | en | auto", default: "id" }
       model:       { description: "timing: whisper model (empty = small; medium for noisy audio)", default: "" }
+      assets:      { description: "props_gallery: auto | auto:simready,poly,0ad:4 | search:mobil polisi:simready,poly:6 | poly:slug,simready:id[:photo|pixel]", default: "auto:simready,poly:4" }
 permissions:
   contents: write
 env:
@@ -222,6 +227,79 @@ jobs:
           fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
           gh release upload "$TAG" "${UP_FILES[@]}" --clobber
+
+  # ---------------------------------------------------------------- props_gallery: HuggingFace GLB -> contact sheet
+  props_gallery:
+    if: inputs.task == 'props_gallery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Blender LTS Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+          key: blender-gallery-linux-x64-${{ env.BLENDER_SERIES }}-v35
+      - name: Install Blender & tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil zip
+          bash ci/install_blender.sh
+      - name: Download assets (engine/ tier, no meshopt)
+        env:
+          ASSETS: ${{ inputs.assets }}
+          SEED: ${{ github.run_id }}
+        run: |
+          set -e
+          rm -rf props/gallery gallery && mkdir -p props/gallery
+          python3 - <<'PYC'
+          import os, subprocess, sys
+          spec = os.environ["ASSETS"].strip() or "auto:simready,poly:4"
+          T = "tools/fetch_hf_assets.py"
+          if spec.startswith("auto"):
+              parts = spec.split(":")
+              srcs = parts[1] if len(parts) > 1 and parts[1] else "simready,poly"
+              n = parts[2] if len(parts) > 2 and parts[2].isdigit() else "4"
+              cmd = [sys.executable, T, "sample", "--sources", srcs, "--per-source", n, "--seed", os.environ["SEED"][-6:], "--out", "props/gallery"]
+              subprocess.run(cmd, check=True)
+          elif spec.startswith("search:"):
+              parts = spec.split(":")
+              q = parts[1]
+              srcs = parts[2] if len(parts) > 2 and parts[2] else "simready,poly,0ad"
+              n = parts[3] if len(parts) > 3 and parts[3].isdigit() else "6"
+              subprocess.run([sys.executable, T, "search", q, "--sources", srcs, "--per-source", n, "--download", "--out", "props/gallery"], check=True)
+          else:
+              ok = 0
+              for item in spec.split(","):
+                  f = item.strip().split(":")
+                  if len(f) < 2: continue
+                  cmd = [sys.executable, T, "get", f[0], f[1], "--as", f"{f[0]}__{f[1]}"[:120], "--out", "props/gallery"]
+                  if len(f) > 2 and f[2] in ("skill", "photo", "pixel"): cmd += ["--style", f[2]]
+                  ok += subprocess.run(cmd).returncode == 0
+              if not ok: sys.exit("no asset downloaded")
+          PYC
+          ls -la props/gallery
+      - name: Render gallery (Blender Cycles CPU, AgX)
+        env:
+          SAMPLES: ${{ inputs.samples }}
+        run: |
+          set -e
+          blender --background --python engine_bpy/props_gallery.py -- \
+            --dir props/gallery --out gallery --samples "$SAMPLES" --size 512 2>&1 | grep -E "GALLERY|ERR|gallery:|Error|Traceback" || true
+          python3 tools/gallery_sheet.py gallery props/gallery sheet.jpg 4
+          python3 tools/fetch_hf_assets.py credits --props props/gallery --out credits.txt
+      - name: Publish Small QA Assets for Claude Inspection
+        run: |
+          set -e
+          PREFIX="props_gallery_${RUN}"
+          cp sheet.jpg "${PREFIX}_sheet.jpg"
+          cp sheet.txt "${PREFIX}_fill.txt"
+          cp credits.txt "${PREFIX}_audit.txt"
+          cp props/gallery/ATTRIBUTION.json ATTRIBUTION.json
+          zip -qr "${PREFIX}.zip" gallery credits.txt ATTRIBUTION.json
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
+          gh release upload "$TAG" "${PREFIX}_sheet.jpg" "${PREFIX}_fill.txt" "${PREFIX}_audit.txt" "${PREFIX}.zip" --clobber
 
   timing:
     if: inputs.task == 'timing'
