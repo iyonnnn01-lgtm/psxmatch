@@ -44,8 +44,10 @@ def build_world(project_dir: Path, story) -> dict:
     from engine_bpy.animation_kit import animate_act
     if chair is not None:
         animate_sequence(cast["hero"], plan_sit_on_chair(chair, (-0.5, 1.4), (-0.5, -10.0), 6, 24, 38, 119))
-    animate_act(cast["cop"], "idle", 0, 20)
-    animate_act(cast["cop"], "talk_gestures", 21, 119)
+    from engine_bpy.pose_kit import animate_sequence as _seq
+    _kinds = ["hold_up", "panic", "cheer", "sprint", "drive", "brush"]
+    _seq(cast["cop"], [dict(kind=k, f0=i * 8, f1=i * 8 + 7, face_xy=(0.0, -10.0)) for i, k in enumerate(_kinds)]
+         + [dict(kind="talk", f0=48, f1=119, face_xy=(0.0, -10.0))], blend=3)
 
     cam, tgt = create_narrative_camera(location=(0.0, -3.4, 1.5), target=(0.0, 0.0, 1.2), lens_mm=26)
     keyframe_leg_beat(cam, tgt, 0, 25, 59, (0.0, -3.4, 1.5), (0.4, -2.8, 1.5), (0.6, -2.5, 1.5),
