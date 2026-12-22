@@ -326,7 +326,9 @@ def animate_act(rig: dict, act_name: str, frame_a: int, frame_b: int, fps: int =
         return
     # idle / talk / point / sit: world-space aiming (pose_kit) — works on every rig (the Euler presets below assume
     # one specific local bone axis convention and leave Rocketbox characters in their A-pose).
-    _pose_kind = {"idle": "idle", "talk_gestures": "talk", "point_reveal": "point", "chill_chair": "sit"}.get(act_name)
+    _pose_kind = {"idle": "idle", "talk_gestures": "talk", "point_reveal": "point", "chill_chair": "sit", "hold_up_clue": "hold_up",
+                  "panic_flail": "panic", "cheer_jump": "cheer", "sprint_in_place": "sprint", "drive_steer": "drive",
+                  "brush_teeth": "brush"}.get(act_name)
     if _pose_kind:
         from .pose_kit import animate_sequence
 

@@ -315,8 +315,86 @@ def pose_sit_talk(sk: Skeleton, t: float, hand: str = "R", seat_z: float = 0.46,
     return d, delta
 
 
+def pose_hold_up(sk: Skeleton, t: float, hand: str = "R", **kw):
+    """Mengangkat barang (petunjuk) setinggi dada-bahu, kepala menunduk melihatnya."""
+    d, delta = pose_idle(sk, t)
+    s = hand
+    o = sk.out[s]
+    d[f"upper_arm_{s}"] = _mix((0.70, sk.fwd), (-0.30, sk.up), (0.25, o))
+    d[f"forearm_{s}"] = _mix((0.50, sk.fwd), (0.85 + 0.05 * math.sin(t * 2.8), sk.up))
+    d["spine"] = _mix((1.0, sk.up), (0.05, sk.fwd))
+    d.update(_head_dirs(sk, 0.10, 0.0))
+    return d, delta
+
+
+def pose_panic(sk: Skeleton, t: float, **kw):
+    """Panik: kedua lengan terangkat dan mengibas, badan melompat kecil, kepala menoleh cepat."""
+    U, F, lat = sk.up, sk.fwd, sk.lat
+    w = math.sin(t * 14.0)
+    d = {}
+    for i, s in enumerate(("L", "R")):
+        o = sk.out[s]
+        sg = w if s == "L" else -w
+        d[f"upper_arm_{s}"] = _mix((0.55, U), (0.75, o), (0.25 * sg, F))
+        d[f"forearm_{s}"] = _mix((0.8, U), (0.45 * sg, o), (0.35 + 0.2 * sg, F))
+    d["spine"] = _mix((1.0, U), (-0.03, F))
+    d.update(_head_dirs(sk, 0.0, 0.35 * math.sin(t * 10.0)))
+    d.update(_stand_legs(sk))
+    return d, U * (abs(math.sin(t * 11.0)) * 0.06)
+
+
+def pose_cheer(sk: Skeleton, t: float, **kw):
+    """Bersorak sambil melompat: lengan membentuk V ke atas, lutut menekuk saat mendarat."""
+    U, F, lat = sk.up, sk.fwd, sk.lat
+    ph = t * 7.5
+    hop = abs(math.sin(ph))
+    d = {}
+    for s in ("L", "R"):
+        o = sk.out[s]
+        d[f"upper_arm_{s}"] = _mix((0.80, U), (0.55, o), (0.10 * math.sin(ph * 1.2), F))
+        d[f"forearm_{s}"] = _mix((0.9, U), (0.35, o))
+        d[f"thigh_{s}"] = _mix((-1.0, U), (0.03, o), (0.25 * (1.0 - hop), F))
+        d[f"shin_{s}"] = _mix((-1.0, U), (-0.35 * (1.0 - hop), F))
+        d[f"foot_{s}"] = sk.rest_dir.get(f"foot_{s}", F)
+    d["spine"] = _mix((1.0, U), (-0.05, F))
+    d.update(_head_dirs(sk, -0.05, 0.0))
+    return d, U * (hop * 0.20)
+
+
+def pose_sprint(sk: Skeleton, t: float, **kw):
+    """Lari di tempat: walk dipercepat dengan ayunan besar, badan condong ke depan."""
+    d, delta = pose_walk(sk, t, phase=t * 10.5, amp=0.80)
+    d["spine"] = _mix((1.0, sk.up), (0.22, sk.fwd))
+    d.update(_head_dirs(sk, -0.12, 0.0))
+    return d, sk.up * (abs(math.sin(t * 10.5)) * 0.08)
+
+
+def pose_drive(sk: Skeleton, t: float, seat_z: float = 0.46, **kw):
+    """Menyetir: duduk, kedua tangan memegang setir di depan dada dan bergoyang kecil."""
+    d, delta = pose_sit(sk, t, seat_z=seat_z, hands_on_lap=False, lean=0.0)
+    steer = math.sin(t * 4.2) * 0.22
+    for s in ("L", "R"):
+        o = sk.out[s]
+        sg = steer if s == "L" else -steer
+        d[f"upper_arm_{s}"] = _mix((-0.30, sk.up), (0.85, sk.fwd), (0.15 + sg * 0.3, o))
+        d[f"forearm_{s}"] = _mix((0.95, sk.fwd), (0.15, sk.up), (-0.10 + sg * 0.2, o))
+    return d, delta
+
+
+def pose_brush(sk: Skeleton, t: float, hand: str = "R", **kw):
+    """Menyikat gigi: tangan di depan mulut dengan gerak bolak-balik cepat."""
+    d, delta = pose_idle(sk, t)
+    s = hand
+    o = sk.out[s]
+    d[f"upper_arm_{s}"] = _mix((0.35, sk.fwd), (-0.60, sk.up), (0.30, o))
+    d[f"forearm_{s}"] = _mix((0.40, sk.fwd), (0.95, sk.up), (-0.30 + 0.22 * math.sin(t * 16.0), o))
+    d.update(_head_dirs(sk, 0.06, 0.0))
+    return d, delta
+
+
 PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_sit, "sit_talk": pose_sit_talk,
-           "point": pose_point}
+           "point": pose_point, "hold_up": pose_hold_up, "panic": pose_panic, "cheer": pose_cheer,
+           "sprint": pose_sprint, "drive": pose_drive, "brush": pose_brush}
 
 
 # ============================================================================ animasi
