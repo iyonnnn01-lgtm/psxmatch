@@ -34,11 +34,13 @@ def _reset_scene() -> None:
                 coll.remove(b)
 
 
-def _bounds(root):
+def _bounds(root, evaluated: bool = False):
     pts = []
+    dg = bpy.context.evaluated_depsgraph_get() if evaluated else None
     for o in [root, *root.children_recursive]:
         if o.type == "MESH":
-            pts += [o.matrix_world @ Vector(c) for c in o.bound_box]
+            eo = o.evaluated_get(dg) if evaluated else o  # hasil deformasi armature hanya ada pada objek evaluasi
+            pts += [o.matrix_world @ Vector(c) for c in eo.bound_box]
     if not pts:
         return Vector((0, 0, 0)), Vector((1, 1, 1))
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
@@ -63,7 +65,22 @@ def _stats(root) -> dict:
                         imgs += 1
                         if n.image is None or not (n.image.packed_file or n.image.has_data or n.image.size[0] > 0):
                             bad += 1
-    return {"meshes": len(meshes), "tris": tris, "tex_nodes": imgs, "tex_missing": bad}
+    out = {"meshes": len(meshes), "tris": tris, "tex_nodes": imgs, "tex_missing": bad}
+    out.update(_anim_info(root, meshes))
+    return out
+
+
+def _anim_info(root, meshes) -> dict:
+    """Aset beranimasi (unit/fauna 0 A.D.): jumlah armature, action, rentang frame, mesh berkulit (modifier Armature)."""
+    arms = [o for o in root.children_recursive if o.type == "ARMATURE"]
+    acts = [a for a in bpy.data.actions if a.users > 0]
+    skinned = sum(1 for o in meshes if any(m.type == "ARMATURE" for m in o.modifiers))
+    info = {"armatures": len(arms), "actions": len(acts), "skinned_meshes": skinned}
+    if acts:
+        lo = min(a.frame_range[0] for a in acts)
+        hi = max(a.frame_range[1] for a in acts)
+        info["anim_range"] = [round(lo, 1), round(hi, 1)]
+    return info
 
 
 def _stage(lo, hi, size: int):
@@ -152,6 +169,17 @@ def main(argv=None) -> int:
             report.update(_stats(root))
             report["tris_render"] = count_tris(root, evaluated=True)
             report["size_xyz"] = [round(v, 3) for v in (hi - lo)]
+            if report.get("actions"):
+                # beranimasi: tampilkan di tengah rentang aksi, bukan pose diam, dan pastikan deformasi tidak meledak
+                mid = int((report["anim_range"][0] + report["anim_range"][1]) // 2)
+                bpy.context.scene.frame_set(mid)
+                bpy.context.view_layer.update()
+                lo2, hi2 = _bounds(root, evaluated=True)
+                report["anim_frame"] = mid
+                report["rest_size"] = [round(v, 3) for v in (hi - lo)]
+                report["anim_size"] = [round(v, 3) for v in (hi2 - lo2)]
+                report["tris_render"] = count_tris(root, evaluated=True)
+                lo, hi = lo2, hi2
             _stage(lo, hi, a.size)
             sc = bpy.context.scene
             sc.render.filepath = str(out / f"{name}.jpg")
