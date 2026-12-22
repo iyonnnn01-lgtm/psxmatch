@@ -44,6 +44,9 @@ Pustaka PSX per video (struktur, set, kostum, gag). Dibuat segar tiap video oleh
 - Duduk di kursi: `animate_sequence(rig, plan_sit_on_chair(kursi, (x0, y0), (hadap_x, hadap_y), f_jalan0, f_jalan1, f_duduk1, f_akhir))` — idle, jalan ke kursi, duduk, lalu `sit_talk` (tinggi dudukan otomatis dari tinggi kursi).
 - Segmen sendiri: `animate_sequence(rig, [{"preset": "idle", "f0": 0, "f1": 20}, ...])`.
 
+### Kepadatan gag (`tools/gag_density.py`)
+`python3 tools/gag_density.py <project> [--min 8] [--strict]` menghitung spawn gag, link berpemicu, aksi komedi, dan mode visual per 60 detik (target 8-10). `audit_episode.py` memberi peringatan bila < 8 (klip ≥ 20 s). Gag yang dibuat dalam loop: deklarasikan `GAGS = [{"frame": 12, "kind": "..."}]` di `src/story.py`.
+
 ## 4. Variabel lingkungan
 | Variabel | Fungsi |
 |---|---|
