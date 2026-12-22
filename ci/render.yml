@@ -59,6 +59,11 @@ jobs:
           [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
           [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
 
+      - name: Credits for HuggingFace assets (CC BY / CC BY-SA)
+        run: |
+          # a committed credits.txt wins; otherwise build it from props/ATTRIBUTION.json (written by sync-manifest above)
+          [ -f credits.txt ] || python3 tools/fetch_hf_assets.py credits --props props --out credits.txt || true
+
       - id: p
         env:
           CHUNK: ${{ inputs.chunk }}
@@ -84,6 +89,7 @@ jobs:
           path: |
             mix_final.wav
             ci/stitch.sh
+            credits.txt
           compression-level: 0
           retention-days: 1
 
