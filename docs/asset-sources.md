@@ -197,3 +197,11 @@ Catatan gaya: pack ini asli PSX (poligon rendah, tekstur kecil). Secara default 
 | [Complete PSX UI](https://rohhsa.itch.io/free-psx-ui) | rohhsa.itch.io |
 
 Shader & tutorial (bukan aset): `DaveFace/UnrealRetroShaders`, daftar shader per-engine di issue #43 repo Retro3D.
+
+## Aset beranimasi (unit & fauna 0 A.D.)
+Uji CI (props_gallery, run 51022424332 dan 51022429506): GLB 0 A.D. membawa armature berkulit dan beberapa action. Kuda: 10 action (`idle`, `walk`, `run`, `death`, `feeding`, ...), 0-90 frame; unit infanteri: `idle`, `walk`, `run`, `promotion`, 0-75 frame. Deformasi benar, gaya `skill` tetap berlaku, anggaran tri tidak merusak skinning.
+- Daftar action: `list_prop_actions(root)` (galeri melaporkan `action_names`).
+- Memutar: `hybridize_hf_prop(project, "kuda", target_height=1.6, location=(...), animation="walk", anim_start=1)` atau `play_prop_animation(root, "walk", frame_start=1)`. Action dipilih dari potongan nama dan diputar berulang lewat NLA (aman di Blender 5).
+- Tanpa `animation=`, importer menyiapkan action sendiri; tidak dijamin yang kamu mau.
+- Unit 0 A.D. bukan Rocketbox: jangan dipakai sebagai karakter utama dekat Rocketbox; cocok untuk latar (kerumunan, hewan).
+

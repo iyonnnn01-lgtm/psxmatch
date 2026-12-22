@@ -37,6 +37,7 @@ Pustaka PSX per video (struktur, set, kostum, gag). Dibuat segar tiap video oleh
 - Mood langit/cahaya: `apply_psx_mood("<mood>")` — `suburb_noon`, `stormy_dusk`, `neon_alley`, `desert_heat`, `foggy_harbor`, `fluorescent_lab`, `misty_jungle`, `industrial_amber`, `snowy_pine`, `golden_arcade`, `concrete_subway`, `midnight_highway`, `underwater_teal`.
 - Kualitas: `--samples` (24 cek cepat · 64 final). Tampilan: `RenderProfile` di `config.py` (AgX, eksposur, bloom).
 - Aset luar di Blender: `hybridize_hf_prop(project, nama, target_height, location, rotation_z_deg, style, max_tris)` (default `skill`, anggaran 15.000 tri).
+- Aset luar beranimasi (unit/fauna 0 A.D.): tambahkan `animation="walk"` (atau `idle`/`run`); lihat `docs/asset-sources.md`.
 
 ### Pose & interaksi (`engine_bpy/pose_kit.py`)
 - `animate_act(rig, "idle"|"talk_gestures"|"point_reveal"|"chill_chair", f0, f1)` memakai pose_kit (aman untuk Rocketbox, tidak A-pose). Preset `hold_up_clue`, `panic_flail`, `cheer_jump`, `sprint_in_place`, `drive_steer` (duduk, tanpa mobil/setir ia hanya melayang; tempatkan di mobil), `brush_teeth` juga lewat pose_kit. Preset lama selain itu (rotasi Euler) bergantung pada sumbu rig; periksa di `stills`.
