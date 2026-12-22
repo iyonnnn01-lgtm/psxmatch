@@ -85,3 +85,10 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Hapus `animation_data` rig sebelum keyframe, atau aksi bawaan (A-pose) menimpa pose.
 - Setelah duduk, jangan pakai preset `talk` berdiri (karakter berdiri di atas kursi); pakai `sit_talk`.
 - `motion_check` pada `anim_preview` bisa menandai lonjakan di frame terakhir klip (zoom/kecepatan kamera berubah di akhir); cek dulu apakah frame itu bagian dari link kamera atau ujung klip sebelum mengubah animasi karakter.
+
+## 13. Render penuh end-to-end (uji 120 frame, 1080×1920)
+- Pipeline `render.yml` (plan → 4 chunk paralel → stitch → publish) berjalan benar: 120 frame, 30 fps, H.264 + AAC, dua lokasi terender, QA sheet dan laporan terbit. Waktu nyata per chunk 30 frame (runner 4 vCPU, 24 sampel): jalan raya ±25 menit, kantor ±40–60 menit, kantor + wipe ±90 menit; total 4 detik 1080p ≈ 1,5 jam. Rencanakan dalam jam, bukan menit; cek lokal 1 frame dan `stills` dulu, render penuh hanya sekali.
+- `freezedetect` menandai bagian jalan raya (kamera dan mobil diam). Adegan uji memang tak bergerak; di video nyata setiap shot butuh gerak (kamera, karakter, atau gag) agar tidak dianggap beku.
+- `blackdetect` menandai ±0,1 s hitam pada transisi wipe (disengaja); selebihnya tidak ada frame hitam.
+- Loudness mengikuti `mix_final.wav`; `stitch.sh` tidak menormalkan. Normalisasi -14 LUFS dilakukan saat membuat mix (docs/audio.md); nada uji pelan menghasilkan -42 LUFS.
+- Kredit aset HuggingFace sekarang dibuat otomatis (`credits.txt` dari `props/ATTRIBUTION.json`) dan ikut di laporan QA; `credits.txt` yang di-commit tetap diutamakan.
