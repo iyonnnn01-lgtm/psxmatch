@@ -75,7 +75,9 @@ def _anim_info(root, meshes) -> dict:
     arms = [o for o in root.children_recursive if o.type == "ARMATURE"]
     acts = [a for a in bpy.data.actions if a.users > 0]
     skinned = sum(1 for o in meshes if any(m.type == "ARMATURE" for m in o.modifiers))
-    info = {"armatures": len(arms), "actions": len(acts), "skinned_meshes": skinned}
+    from engine_bpy.asset_restyle import list_prop_actions
+
+    info = {"armatures": len(arms), "actions": len(acts), "skinned_meshes": skinned, "action_names": list_prop_actions(root)}
     if acts:
         lo = min(a.frame_range[0] for a in acts)
         hi = max(a.frame_range[1] for a in acts)
@@ -171,7 +173,15 @@ def main(argv=None) -> int:
             report["size_xyz"] = [round(v, 3) for v in (hi - lo)]
             if report.get("actions"):
                 # beranimasi: tampilkan di tengah rentang aksi, bukan pose diam, dan pastikan deformasi tidak meledak
-                mid = int((report["anim_range"][0] + report["anim_range"][1]) // 2)
+                from engine_bpy.asset_restyle import play_prop_animation
+
+                played = None
+                for hint in ("walk", "run", "gallop", "idle"):  # contoh pemakaian play_prop_animation; hasilnya terlihat di sheet
+                    if any(hint in n.lower() for n in bpy.data.actions.keys()):
+                        played = play_prop_animation(root, hint, frame_start=1)
+                        break
+                report["played"] = played
+                mid = int((report["anim_range"][0] + report["anim_range"][1]) // 2) + 1
                 bpy.context.scene.frame_set(mid)
                 bpy.context.view_layer.update()
                 lo2, hi2 = _bounds(root, evaluated=True)
