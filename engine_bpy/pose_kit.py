@@ -486,6 +486,11 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
     arm = rig["armature"]
     if arm.animation_data is not None:  # buang action bawaan (mis. T-pose/idle impor) supaya tidak menimpa keyframe pose
         arm.animation_data_clear()
+    if arm.rotation_mode != "XYZ":  # yaw lewat rotation_euler: abaikan bila mode quaternion/axis-angle (impor GLB/FBX)
+        arm.rotation_euler = arm.matrix_basis.to_euler("XYZ")
+        arm.rotation_mode = "XYZ"
+    print(f"[POSE] {arm.name}: rotation_mode={arm.rotation_mode} parent={arm.parent.name if arm.parent else None} "
+          f"delta_rot={tuple(round(v, 3) for v in arm.delta_rotation_euler)}")
     sk = Skeleton(arm)
     segs = sorted(segments, key=lambda s: s["f0"])
     f_start, f_end = segs[0]["f0"], max(s["f1"] for s in segs)

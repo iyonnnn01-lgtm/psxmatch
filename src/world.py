@@ -47,8 +47,8 @@ def build_world(project_dir: Path, story) -> dict:
 
     # ================= KANTOR (x -3.5..3.5)
     build_room_shell("Office", size_xyz=(7.0, 6.0, 3.2), location=(0, 0, 0))
-    led_a = spawn_led_billboard(text="7 DAYS", location=(0.0, 2.8, 2.2), size_wh=(2.6, 0.9))
-    led_b = spawn_led_billboard(text="DONE", location=(0.0, 2.8, 2.2), size_wh=(2.6, 0.9))
+    led_a = spawn_led_billboard(name="LED_Days", text="7 DAYS", location=(0.0, 2.8, 2.2), size_wh=(2.6, 0.9))
+    led_b = spawn_led_billboard(name="LED_Done", text="DONE", location=(0.0, 2.8, 2.2), size_wh=(2.6, 0.9))
     spawn_pixel_sign("Sign", "EXIT", "lantai 2", location=(-2.9, 2.7, 1.8))
     chair = _prop(project_dir, "kursi_kantor", location=(-0.5, 0.25, 0.0), rotation_z_deg=0)
     crate = _prop(project_dir, "peti_putih", location=(0.55, -0.15, 0.0), rotation_z_deg=0)
@@ -128,11 +128,11 @@ def build_world(project_dir: Path, story) -> dict:
     keyframe_leg_beat(cam, tgt, 150, 200, Z_A, (0.6, -3.7, 1.45), (0.95, -4.1, 1.5), (0.95, -4.0, 1.5),
                       (0.55, 0.4, 1.32), (0.9, 0.4, 1.3), (0.9, 0.4, 1.3), lens_start=26, lens_end=26)
     add_zoom_through_link(cam, tgt, Z_A, Z_B, (0.95, -4.0, 1.5), (0.55, -0.15, crate_top + 0.16),
-                          (19.0, -7.6, 1.3), (22.0, -1.0, 1.1), lens_start=26, lens_peak=95.0, lens_end=26)
+                          (19.0, -7.6, 1.3), (21.7, -1.0, 1.1), lens_start=26, lens_peak=95.0, lens_end=26)
     # jalan: kamera mengikuti dari samping (hero + polisi di belakangnya selalu di frame)
     def ct(f, back=1.7):
         return (_hero_x(f) - back, -8.0, 1.3), (_hero_x(f) - back, -1.0, 1.1)
-    p304, l304 = (19.0, -7.6, 1.3), (22.0, -1.0, 1.1)
+    p304, l304 = (19.0, -7.6, 1.3), (21.7, -1.0, 1.1)
     p387, l387 = ct(387)
     p470, l470 = ct(W_A)
     keyframe_leg_beat(cam, tgt, Z_B, 387, W_A, p304, p387, p470, l304, l387, l470, lens_start=26, lens_end=26)
