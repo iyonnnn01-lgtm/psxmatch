@@ -109,7 +109,7 @@ def build_world(project_dir: Path, story) -> dict:
         dict(kind="idle",     f0=0,   f1=117, at_xy=(3.0, 1.6), face_xy=(HX, HY)),
         dict(kind="walk",     f0=118, f1=180, start_xy=(3.0, 1.6), end_xy=(CX, CY), ease=(0.2, 0.3)),
         dict(kind="point",    f0=181, f1=283, at_xy=(CX, CY), face_xy=(HX, HY)),
-        dict(kind="walk",     f0=HERO_RUN[0], f1=HERO_RUN[1], start_xy=(HERO_X0 - 3.6, -1.2), end_xy=(HERO_X1 - 3.6, -1.2),
+        dict(kind="walk",     f0=HERO_RUN[0], f1=HERO_RUN[1], start_xy=(HERO_X0 - 3.0, -1.2), end_xy=(HERO_X1 - 3.0, -1.2),
              amp=0.78, lean=0.22, bob=0.07, elbow=1.15, ease=(0.08, 0.08)),
         dict(kind="walk",     f0=490, f1=585, start_xy=(84.0, -1.2), end_xy=(96.4, -0.6),
              amp=0.7, lean=0.18, bob=0.06, elbow=1.0, ease=(0.08, 0.3)),
@@ -130,16 +130,21 @@ def build_world(project_dir: Path, story) -> dict:
     add_zoom_through_link(cam, tgt, Z_A, Z_B, (0.95, -4.0, 1.5), (0.55, -0.15, crate_top + 0.16),
                           (19.0, -7.6, 1.3), (21.7, -1.0, 1.1), lens_start=26, lens_peak=95.0, lens_end=26)
     # jalan: kamera mengikuti dari samping (hero + polisi di belakangnya selalu di frame)
-    def ct(f, back=1.7):
-        return (_hero_x(f) - back, -8.0, 1.3), (_hero_x(f) - back, -1.0, 1.1)
+    def ct(f, back=1.5):
+        return (_hero_x(f) - back, -9.0, 1.3), (_hero_x(f) - back, -1.0, 0.55)
     p304, l304 = (19.0, -7.6, 1.3), (21.7, -1.0, 1.1)
     p387, l387 = ct(387)
     p470, l470 = ct(W_A)
     keyframe_leg_beat(cam, tgt, Z_B, 387, W_A, p304, p387, p470, l304, l387, l470, lens_start=26, lens_end=26)
-    add_whip_pan_link(cam, tgt, W_A, W_B, p470, l470, (97.0, -7.0, 1.3), (97.3, -0.2, 1.1), swing_direction=1,
+    # keyframe rapat: kamera mengikuti hero yang kecepatannya di-ease (3 key saja membuat kamera tertinggal)
+    for _f in range(314, W_A, 8):
+        _p, _l = ct(_f)
+        cam.location = _p; cam.keyframe_insert(data_path="location", frame=_f)
+        tgt.location = _l; tgt.keyframe_insert(data_path="location", frame=_f)
+    add_whip_pan_link(cam, tgt, W_A, W_B, p470, l470, (97.0, -7.0, 1.3), (97.3, -0.2, 0.7), swing_direction=1,
                       lens_from=26, lens_to=26)
     keyframe_leg_beat(cam, tgt, W_B, 560, I_A, (97.0, -7.0, 1.3), (97.2, -6.8, 1.3), (97.8, -6.6, 1.35),
-                      (97.3, -0.2, 1.1), (97.4, 0.2, 1.15), (98.0, 0.3, 1.2), lens_start=26, lens_end=26)
+                      (97.3, -0.2, 0.7), (97.4, 0.2, 0.75), (98.0, 0.3, 0.8), lens_start=26, lens_end=26)
     add_impact_glitch_link(cam, tgt, I_A, I_B, (97.8, -6.6, 1.35), (98.0, 0.3, 1.2),
                            (2.2, -4.0, 1.45), (-0.1, 0.4, 1.2), trigger_style="rewind_glitch")
     keyframe_leg_beat(cam, tgt, I_B, 900, 1049, (2.2, -4.0, 1.45), (1.7, -4.1, 1.45), (0.7, -4.3, 1.5),
