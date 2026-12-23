@@ -1,0 +1,218 @@
+[
+ {
+  "t": 0.1,
+  "sfx": "camera_click",
+  "level": -10,
+  "note": "viewfinder thermal menyala"
+ },
+ {
+  "t": 2.0,
+  "sfx": "chime",
+  "level": -8,
+  "note": "HP berkedip DAY FIVE (highlight)"
+ },
+ {
+  "t": 2.1,
+  "sfx": "cloth",
+  "level": -16,
+  "note": "hero mengangkat tangan"
+ },
+ {
+  "t": 3.65,
+  "sfx": "boing",
+  "level": -6,
+  "note": "hero panik"
+ },
+ {
+  "t": 3.8,
+  "sfx": "heartbeat",
+  "level": -12,
+  "params": {
+   "n": 8
+  },
+  "note": "jantung berdebar"
+ },
+ {
+  "t": 3.9,
+  "sfx": "step",
+  "level": -14,
+  "params": {
+   "n": 4,
+   "mat": "carpet",
+   "gap": 0.55,
+   "weight": 0.9
+  },
+  "pan": 0.7,
+  "note": "polisi masuk dan berjalan"
+ },
+ {
+  "t": 5.8,
+  "sfx": "sting_hit",
+  "level": -5,
+  "note": "hero kaget melihat polisi"
+ },
+ {
+  "t": 6.67,
+  "sfx": "ting",
+  "level": -9,
+  "note": "target lock menempel di hero"
+ },
+ {
+  "t": 7.8,
+  "sfx": "riser",
+  "level": -10,
+  "dur": 1.5,
+  "anchor": "end",
+  "note": "menuju layar HP"
+ },
+ {
+  "t": 9.43,
+  "sfx": "whoosh",
+  "level": -4,
+  "anchor": "peak",
+  "params": {
+   "dir": "down"
+  },
+  "note": "tembus layar HP"
+ },
+ {
+  "t": 9.43,
+  "sfx": "impact",
+  "level": -8,
+  "note": "mendarat di jalan"
+ },
+ {
+  "t": 9.6,
+  "sfx": "step",
+  "level": -13,
+  "params": {
+   "n": 34,
+   "mat": "stone",
+   "gap": 0.17,
+   "weight": 1.0
+  },
+  "note": "hero lari"
+ },
+ {
+  "t": 10.2,
+  "sfx": "step",
+  "level": -14,
+  "params": {
+   "n": 30,
+   "mat": "stone",
+   "gap": 0.17,
+   "weight": 1.0
+  },
+  "pan": -0.3,
+  "note": "polisi mengejar"
+ },
+ {
+  "t": 10.1,
+  "sfx": "engine_hum",
+  "kind": "bed",
+  "dur": 6.4,
+  "level": -27,
+  "params": {
+   "rpm": 1.3
+  },
+  "note": "helikopter lewat"
+ },
+ {
+  "t": 9.6,
+  "sfx": "alarm",
+  "level": -18,
+  "dist": 0.6,
+  "note": "sirene mobil polisi"
+ },
+ {
+  "t": 16.2,
+  "sfx": "swish",
+  "level": -5,
+  "note": "whip pan"
+ },
+ {
+  "t": 16.3,
+  "sfx": "whoosh",
+  "level": -5,
+  "params": {
+   "dir": "none"
+  }
+ },
+ {
+  "t": 17.0,
+  "sfx": "step",
+  "level": -13,
+  "params": {
+   "n": 14,
+   "mat": "stone",
+   "gap": 0.18,
+   "weight": 1.0
+  },
+  "note": "hero tiba"
+ },
+ {
+  "t": 18.7,
+  "sfx": "slide_whistle",
+  "level": -6,
+  "note": "hero sorak melompat"
+ },
+ {
+  "t": 18.9,
+  "sfx": "boing",
+  "level": -8
+ },
+ {
+  "t": 19.5,
+  "sfx": "sting_hit",
+  "level": -5,
+  "note": "polisi kaget"
+ },
+ {
+  "t": 21.4,
+  "sfx": "coin",
+  "level": -7,
+  "note": "polisi menunjuk tumpukan uang"
+ },
+ {
+  "t": 21.5,
+  "sfx": "sparkle",
+  "level": -12
+ },
+ {
+  "t": 23.4,
+  "sfx": "sad_trombone",
+  "level": -9,
+  "note": "hero angkat bahu"
+ },
+ {
+  "t": 26.2,
+  "sfx": "time_warp",
+  "level": -6,
+  "note": "rewind glitch"
+ },
+ {
+  "t": 27.33,
+  "sfx": "impact",
+  "level": -7,
+  "note": "kembali di kantor"
+ },
+ {
+  "t": 27.4,
+  "sfx": "ting",
+  "level": -10,
+  "note": "LED berubah DONE"
+ },
+ {
+  "t": 32.0,
+  "sfx": "applause",
+  "level": -16,
+  "dur": 3.0,
+  "kind": "bed",
+  "note": "polisi bersorak"
+ },
+ {
+  "t": 32.0,
+  "sfx": "powerup",
+  "level": -8
+ }
+]

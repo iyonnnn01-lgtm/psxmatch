@@ -56,7 +56,26 @@ def find_voice():
     return out
 
 
+def has_voice() -> bool:
+    return any(os.path.exists(os.path.join(ROOT, d, f"voice.{e}")) for d in ("", "voice") for e in ("wav", "mp3", "m4a", "aac", "flac", "ogg"))
+
+
+def reference_voice():
+    """Video tanpa narasi: pengukur level (derau merah-muda stasioner, -23 LUFS) menggantikan suara untuk menghitung level
+    musik dan SFX relatif terhadap 'suara'. Ia TIDAK ikut tercampur ke hasil akhir (lihat main)."""
+    rng = np.random.default_rng(7)
+    n = rng.standard_normal(N)
+    f = np.fft.rfftfreq(N, 1.0 / SR)
+    f[0] = f[1]
+    spec = np.fft.rfft(n) / np.sqrt(f)
+    pink = np.fft.irfft(spec, N)
+    x = st(pink / np.abs(pink).max() * 0.3)
+    return x * dbg(-23.0 - integrated(x))
+
+
 def load_voice():
+    if not has_voice():
+        return reference_voice()
     x, sr = read_wav(find_voice())
     assert sr == SR, sr
     v = x[0] if x.shape[0] == 1 else x.mean(0)
@@ -208,8 +227,11 @@ def main():
     t_start = time.time()
     words = T.words(os.path.join(ROOT, "work", "words.json"))
     spans = speech_spans(words)
+    no_voice = not has_voice()
     v = load_voice()
     v_ref = integrated(v)
+    if no_voice:
+        log("tanpa narasi: derau acuan -23 LUFS hanya untuk skala level, tidak ikut tercampur")
     log(f"voice: {v_ref:.2f} LUFS (as stereo), TP {true_peak(v):.2f} dBTP")
 
     # ---------------- music (every layer chunk renders in parallel, cached per chunk)
@@ -229,7 +251,7 @@ def main():
     log("sfx rendered", f"{lufs(s_st):.2f} LUFS")
 
     # ---------------- master
-    mix0 = v + m + s_st
+    mix0 = (v * 0.0 if no_voice else v) + m + s_st
     G = TARGET_LUFS - lufs(mix0)
     for it in range(5):
         y, g3 = limiter(mix0 * dbg(G))
@@ -240,7 +262,7 @@ def main():
         G += TARGET_LUFS - L
     y = fades(y, 0.0, 0.03)
     assert y.shape == (2, N)
-    gv, gm, gs = v * dbg(G), m * dbg(G), s_st * dbg(G)
+    gv, gm, gs = (v * 0.0 if no_voice else v * dbg(G)), m * dbg(G), s_st * dbg(G)
     write_wav(os.path.join(HERE, "mix.wav"), y)
     write_wav(os.path.join(ROOT, "mix_final.wav"), y)        # kit: tools/finish.sh muxes this file as-is
     write_wav(os.path.join(HERE, "stem_voice.wav"), gv)
