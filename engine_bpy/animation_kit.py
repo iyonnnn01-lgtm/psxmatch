@@ -309,7 +309,8 @@ def animate_walk_path(
     animate_sequence(
         rig,
         [dict(kind="walk", f0=frame_a, f1=frame_b, start_xy=start_xy, end_xy=end_xy, z_floor=z_floor,
-              amp=0.78 if sprint else 0.48)],
+              amp=0.78 if sprint else 0.48, lean=0.22 if sprint else 0.07, bob=0.07 if sprint else 0.03,
+              elbow=1.15 if sprint else 0.55, ease=(0.08, 0.08) if sprint else (0.15, 0.15))],
         step=3 if sprint else 2,
         stride_m=0.95 if sprint else 0.74,
     )
