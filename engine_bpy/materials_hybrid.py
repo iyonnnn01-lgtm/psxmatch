@@ -445,12 +445,16 @@ def hybridize_hf_prop(
     rotation_z_deg: float = 0.0,
     style: Optional[str] = None,
     max_tris: Optional[int] = 15000,
+    tint_px: int = 24,
+    animation: Optional[str] = None,
+    anim_start: int = 1,
 ):
     """Muat prop luar (`tools/fetch_hf_assets.py` -> props/<name>.glb) ke gaya skill.
 
     style "skill" (default): ambil BENTUK saja, material diganti ke satin realistis skill, anggaran tri otomatis.
     style "photo": tekstur asli, Linear/Cubic. style "pixel": tekstur asli, Closest (hanya tekstur kecil).
     Gaya default dibaca dari props/ATTRIBUTION.json (`style`), bisa dioverride.
+    animation: potongan nama action untuk aset beranimasi (mis. "walk"); None = biarkan seperti hasil impor.
     """
     import json
 
@@ -466,5 +470,10 @@ def hybridize_hf_prop(
             style = json.loads((props / "ATTRIBUTION.json").read_text(encoding="utf-8")).get(name, {}).get("style", "skill")
         except Exception:
             pass
-    return load_prop_skill(str(glb), name_prefix=name, style=style, target_height=target_height,
-                           location=location, rotation_z_deg=rotation_z_deg, max_tris=max_tris)
+    root = load_prop_skill(str(glb), name_prefix=name, style=style, target_height=target_height,
+                           location=location, rotation_z_deg=rotation_z_deg, max_tris=max_tris, tint_px=tint_px)
+    if animation:  # unit/fauna beranimasi: pilih action berdasarkan potongan nama ("walk", "gallop", ...) dan putar berulang
+        from .asset_restyle import play_prop_animation
+
+        play_prop_animation(root, animation, frame_start=anim_start)
+    return root

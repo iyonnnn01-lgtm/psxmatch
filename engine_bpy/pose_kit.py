@@ -259,7 +259,8 @@ def pose_point(sk: Skeleton, t: float, hand: str = "R", **kw):
     return d, delta
 
 
-def pose_walk(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.48, **kw):
+def pose_walk(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.48, lean: float = 0.07, bob: float = 0.03,
+              elbow: float = 0.55, **kw):
     U, F, lat = sk.up, sk.fwd, sk.lat
     d = {}
     for i, s in enumerate(("L", "R")):
@@ -272,11 +273,11 @@ def pose_walk(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.48, **k
         d[f"foot_{s}"] = sk.rest_dir.get(f"foot_{s}", F)
         arm_a = -math.sin(p) * amp * 0.85
         d[f"upper_arm_{s}"] = _mix((-math.cos(arm_a), U), (math.sin(arm_a), F), (0.14, sk.out[s]))
-        fa = arm_a + 0.55 + max(0.0, arm_a) * 0.5
+        fa = arm_a + elbow + max(0.0, arm_a) * 0.5
         d[f"forearm_{s}"] = _mix((-math.cos(fa), U), (math.sin(fa), F))
-    d["spine"] = _mix((1.0, U), (0.07, F), (0.03 * math.sin(phase), lat))
-    d.update(_head_dirs(sk, 0.0, 0.0))
-    return d, U * (abs(math.sin(phase)) * 0.03)
+    d["spine"] = _mix((1.0, U), (lean, F), (0.03 * math.sin(phase), lat))
+    d.update(_head_dirs(sk, -lean * 0.8, 0.0))  # kepala tetap menatap ke depan walau badan condong
+    return d, U * (abs(math.sin(phase)) * bob)
 
 
 def pose_sit(sk: Skeleton, t: float, seat_z: float = 0.46, lean: float = 0.05, hands_on_lap: bool = True, **kw):
@@ -392,9 +393,53 @@ def pose_brush(sk: Skeleton, t: float, hand: str = "R", **kw):
     return d, delta
 
 
+def pose_surprise(sk: Skeleton, t: float, lt: float = 9.0, **kw):
+    """Kaget: badan terlempar ke belakang sebentar (0,2 s), lengan terangkat menekuk, lalu menegang dan bernapas cepat."""
+    U, F = sk.up, sk.fwd
+    k = math.exp(-max(0.0, lt) * 5.0)          # 1 saat kaget, meluruh
+    hold = 1.0 - 0.45 * k
+    d = {}
+    for s in ("L", "R"):
+        o = sk.out[s]
+        d[f"upper_arm_{s}"] = _mix((-0.35 * hold, U), (0.25 + 0.2 * k, F), (0.85, o))
+        d[f"forearm_{s}"] = _mix((0.75, U), (0.45 * (1.0 - k), F), (0.35 * hold, o))
+    d["spine"] = _mix((1.0, U), (-0.12 * k + 0.02, F))
+    d.update(_head_dirs(sk, -0.18 * k + 0.03, 0.0))
+    d.update(_stand_legs(sk))
+    return d, U * (0.07 * k * (1.0 - min(1.0, lt * 4.0)) + 0.004 * math.sin(t * 22.0))
+
+
+def pose_shrug(sk: Skeleton, t: float, lt: float = 9.0, **kw):
+    """Angkat bahu: dua lengan menekuk dengan telapak terbuka, kepala miring sedikit."""
+    U, F = sk.up, sk.fwd
+    k = min(1.0, lt * 3.0)
+    d = {}
+    for s in ("L", "R"):
+        o = sk.out[s]
+        d[f"upper_arm_{s}"] = _mix((-0.75, U), (0.20, F), (0.55 * k + 0.25, o))
+        d[f"forearm_{s}"] = _mix((0.40 * k, U), (0.85, F), (0.50 * k, o))
+    d["spine"] = _mix((1.0, U), (0.0, F))
+    d.update(_head_dirs(sk, 0.0, 0.10 * k * math.sin(lt * 2.0 + 1.0)))
+    d.update(_stand_legs(sk))
+    return d, U * (0.012 * k)
+
+
+def pose_wave(sk: Skeleton, t: float, hand: str = "R", **kw):
+    """Melambai: lengan atas terangkat ke samping-atas, lengan bawah mengayun."""
+    d, delta = pose_idle(sk, t)
+    s = hand
+    o = sk.out[s]
+    sw = math.sin(t * 9.0)
+    d[f"upper_arm_{s}"] = _mix((0.35, sk.up), (0.85, o), (0.15, sk.fwd))
+    d[f"forearm_{s}"] = _mix((0.95, sk.up), (0.35 * sw, o), (0.15, sk.fwd))
+    d.update(_head_dirs(sk, 0.02, 0.0))
+    return d, delta
+
+
 PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_sit, "sit_talk": pose_sit_talk,
            "point": pose_point, "hold_up": pose_hold_up, "panic": pose_panic, "cheer": pose_cheer,
-           "sprint": pose_sprint, "drive": pose_drive, "brush": pose_brush}
+           "sprint": pose_sprint, "drive": pose_drive, "brush": pose_brush,
+           "surprise": pose_surprise, "shrug": pose_shrug, "wave": pose_wave}
 
 
 # ============================================================================ animasi
@@ -405,6 +450,19 @@ def _yaw_to_face(sk: Skeleton, target_dir) -> float:
     a1 = math.atan2(t.y, t.x)
     d = a1 - a0
     return (d + math.pi) % (2 * math.pi) - math.pi
+
+
+def _ease_profile(u: float, a_in: float = 0.15, a_out: float = 0.15) -> float:
+    """Posisi 0..1 untuk kecepatan trapesium: percepatan konstan di a_in awal, kecepatan tetap, perlambatan di a_out akhir.
+    (a_in = a_out = 0 -> linear.) Phase langkah mengikuti jarak tempuh, jadi tidak ada kaki meluncur."""
+    u = max(0.0, min(1.0, u))
+    a_in, a_out = max(0.0, min(0.45, a_in)), max(0.0, min(0.45, a_out))
+    v = 1.0 / (1.0 - 0.5 * (a_in + a_out))
+    if a_in > 0 and u < a_in:
+        return v * u * u / (2.0 * a_in)
+    if a_out > 0 and u > 1.0 - a_out:
+        return 1.0 - v * (1.0 - u) ** 2 / (2.0 * a_out)
+    return v * (u - 0.5 * a_in)
 
 
 def _blend(a: Tuple[Dict[str, Vector], Vector], b: Tuple[Dict[str, Vector], Vector], w: float):
@@ -445,12 +503,14 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
         z = s.get("z_floor", arm.location.z)
         if s["kind"] == "walk":
             (x0, y0), (x1, y1) = s["start_xy"], s["end_xy"]
-            u = (f - s["f0"]) / float(max(1, s["f1"] - s["f0"]))
+            u = _ease_profile((f - s["f0"]) / float(max(1, s["f1"] - s["f0"])), *s.get("ease", (0.15, 0.15)))
             arm.location = (x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, z)
             return math.hypot(x1 - x0, y1 - y0) * u
         if "at_xy" in s:
             arm.location = (s["at_xy"][0], s["at_xy"][1], z)
         return 0.0
+
+    max_turn = 0.30 * max(1, step) / 2.0  # rad per key (~17 derajat per 2 frame = 260 derajat/detik)
 
     def face(s, f):
         if s["kind"] == "walk":
@@ -464,7 +524,10 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
         else:
             return
         sk.refresh()
-        arm.rotation_euler.z += _yaw_to_face(sk, tgt)
+        dz = _yaw_to_face(sk, tgt)
+        if f != f_start:  # belok halus, bukan patah; frame pertama boleh langsung menghadap
+            dz = max(-max_turn, min(max_turn, dz))
+        arm.rotation_euler.z += dz
 
     frames = list(range(f_start, f_end + 1, max(1, step)))
     if frames[-1] != f_end:
@@ -477,17 +540,17 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
         face(s, f)
         sk.refresh()
         t = (f - f_start) / float(fps)
-        kw = {k: v for k, v in s.items() if k not in ("kind", "f0", "f1")}
+        kw = {k: v for k, v in s.items() if k not in ("kind", "f0", "f1", "ease")}
         phase = (trav / stride_m) * math.pi * 2.0 / 2.0 if s["kind"] == "walk" else 0.0
-        cur = PRESETS[s["kind"]](sk, t, phase=phase, **kw)
+        cur = PRESETS[s["kind"]](sk, t, phase=phase, lt=(f - s["f0"]) / float(fps), **kw)
         if i > 0 and f - s["f0"] < blend:
             ps = segs[i - 1]
-            pk = {k: v for k, v in ps.items() if k not in ("kind", "f0", "f1")}
+            pk = {k: v for k, v in ps.items() if k not in ("kind", "f0", "f1", "ease")}
             pphase = 0.0
             if ps["kind"] == "walk":
                 (x0, y0), (x1, y1) = ps["start_xy"], ps["end_xy"]
                 pphase = (math.hypot(x1 - x0, y1 - y0) / stride_m) * math.pi
-            prev = PRESETS[ps["kind"]](sk, t, phase=pphase, **pk)
+            prev = PRESETS[ps["kind"]](sk, t, phase=pphase, lt=(ps["f1"] - ps["f0"]) / float(fps), **pk)
             cur = _blend(prev, cur, _smooth((f - s["f0"]) / float(blend)))
         dirs, delta = cur
         sk.apply(dirs, delta)

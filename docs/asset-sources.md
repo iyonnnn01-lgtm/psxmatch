@@ -65,6 +65,9 @@ Aset luar punya gaya sendiri (low-poly warna polos, foto-tekstur berat, dll.) ya
 - material diganti ke satin realistis skill (roughness 0.62, metallic 0, specular 0.4, variasi warna halus);
 - smooth shading + bevel tipis; vertex disatukan (weld) lalu **anggaran 15.000 segitiga** otomatis (Decimate) — rak 230 rb tri jadi 15 rb saat render;
 - `style: photo` / `pixel` tetap ada bila tekstur aslinya memang dibutuhkan.
+- `tint_px` (default 24): logo/label menjadi noda kabur (mis. logo van); turunkan ke 4–8 agar memudar jadi warna rata, naikkan ke 48–128 untuk atlas warna yang blok-bloknya harus tetap terpisah.
+
+**Uji adegan nyata (CI):** kursi + peti SimReady dan pagar + van Poly, bersama karakter Rocketbox dan jalan `world_realism`, tampil satu gaya (satin, bayangan GI). Perhatikan skala dan posisi: prop hanya terlihat bila masuk bidang kamera (lensa 26 mm, lebar terlihat ≈ 0,78 × jarak).
 
 | three.js | Blender | Kapan |
 |---|---|---|
@@ -194,3 +197,11 @@ Catatan gaya: pack ini asli PSX (poligon rendah, tekstur kecil). Secara default 
 | [Complete PSX UI](https://rohhsa.itch.io/free-psx-ui) | rohhsa.itch.io |
 
 Shader & tutorial (bukan aset): `DaveFace/UnrealRetroShaders`, daftar shader per-engine di issue #43 repo Retro3D.
+
+## Aset beranimasi (unit & fauna 0 A.D.)
+Uji CI (props_gallery, run 51022424332 dan 51022429506): GLB 0 A.D. membawa armature berkulit dan beberapa action. Kuda: 10 action (`idle`, `walk`, `run`, `death`, `feeding`, ...), 0-90 frame; unit infanteri: `idle`, `walk`, `run`, `promotion`, 0-75 frame. Deformasi benar, gaya `skill` tetap berlaku, anggaran tri tidak merusak skinning.
+- Daftar action: `list_prop_actions(root)` (galeri melaporkan `action_names`).
+- Memutar: `hybridize_hf_prop(project, "kuda", target_height=1.6, location=(...), animation="walk", anim_start=1)` atau `play_prop_animation(root, "walk", frame_start=1)`. Action dipilih dari potongan nama dan diputar berulang lewat NLA (aman di Blender 5).
+- Tanpa `animation=`, importer menyiapkan action sendiri; tidak dijamin yang kamu mau.
+- Unit 0 A.D. bukan Rocketbox: jangan dipakai sebagai karakter utama dekat Rocketbox; cocok untuk latar (kerumunan, hewan).
+

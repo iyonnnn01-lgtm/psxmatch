@@ -12,6 +12,8 @@ Pemakaian:
     root = load_prop_skill("props/kursi.glb", "kursi", style="skill", target_height=0.9, max_tris=15000)
 
 style: "skill" (default) | "photo" (tekstur asli, Linear/Cubic) | "pixel" (tekstur asli, Closest)
+tint_px: ketajaman warna gaya skill. Logo/label jadi noda kabur; turunkan (4–8) agar noda memudar jadi warna rata,
+         naikkan (48–128) untuk atlas warna (colormap) yang blok-blok warnanya harus tetap terpisah.
 """
 
 import math
@@ -188,6 +190,7 @@ def load_prop_skill(
     location: Tuple[float, float, float] = (0.0, 0.0, 0.0),
     rotation_z_deg: float = 0.0,
     max_tris: Optional[int] = DEFAULT_MAX_TRIS,
+    tint_px: int = TINT_PX,
 ):
     """Impor .glb lalu terapkan style. style="skill" = bentuk saja + material skill."""
     from .materials_hybrid import hybridize_imported_glb
@@ -197,8 +200,68 @@ def load_prop_skill(
                                   location=location, rotation_z_deg=rotation_z_deg)
     report = {"style": style}
     if style == "skill":
-        report.update(restyle_to_skill_look(root, max_tris=max_tris))
+        report.update(restyle_to_skill_look(root, tint_px=tint_px, max_tris=max_tris))
     elif max_tris:
         report["tris_src"], report["tris_budget"] = limit_triangles(root, max_tris)
     root["psx_restyle"] = report["style"]
     return root
+
+
+def list_prop_actions(root) -> list:
+    """Nama action pada aset beranimasi (mis. unit/fauna 0 A.D.) yang diimpor di bawah `root`."""
+    if bpy is None:
+        return []
+    names = set()
+    for arm in (o for o in root.children_recursive if o.type == "ARMATURE"):
+        ad = arm.animation_data
+        if ad is None:
+            continue
+        if ad.action is not None:
+            names.add(ad.action.name)
+        for tr in ad.nla_tracks:
+            names.update(st.action.name for st in tr.strips if st.action is not None)
+    return sorted(names)
+
+
+def play_prop_animation(root, hint: str = "walk", frame_start: int = 1, loop: bool = True) -> dict:
+    """Pilih & putar action pada prop beranimasi (NLA strip: aman di Blender 4.x/5.x, tanpa menyentuh fcurve).
+
+    hint: potongan nama action (tidak peka huruf besar/kecil), mis. "walk", "gallop", "idle"; bila tak ada yang cocok,
+    action yang sudah aktif pada armature dipakai. frame_start: frame adegan tempat action mulai. loop: ulangi action
+    sampai akhir adegan. Mengembalikan {"armatures": n, "action": nama atau None}.
+    """
+    if bpy is None:
+        raise RuntimeError("play_prop_animation must run inside Blender.")
+    hint = (hint or "").lower()
+    arms = [o for o in root.children_recursive if o.type == "ARMATURE"]
+    own = set()  # hanya action milik prop ini (bpy.data.actions bersama semua prop di adegan)
+    for arm in arms:
+        ad = arm.animation_data
+        if ad is None:
+            continue
+        if ad.action is not None:
+            own.add(ad.action)
+        for tr in ad.nla_tracks:
+            own.update(st.action for st in tr.strips if st.action is not None)
+    cands = [a for a in own if hint and hint in a.name.lower()]
+    if not cands and arms:  # importer tidak selalu menautkan semua action ke armature: cari di seluruh data
+        cands = [a for a in bpy.data.actions if hint and hint in a.name.lower()]
+    forced = sorted(cands, key=lambda a: a.name)[0] if cands else None
+    used = None
+    end = max(bpy.context.scene.frame_end, int(frame_start) + 1)
+    for arm in arms:
+        ad = arm.animation_data or arm.animation_data_create()
+        act = forced or ad.action
+        if act is None:
+            continue
+        for tr in list(ad.nla_tracks):  # track NLA bawaan importer memutar semua action sekaligus
+            ad.nla_tracks.remove(tr)
+        ad.action = None
+        dur = max(1.0, act.frame_range[1] - act.frame_range[0])
+        track = ad.nla_tracks.new()
+        track.name = "psx_prop_anim"
+        strip = track.strips.new(act.name, int(frame_start), act)
+        if loop:
+            strip.repeat = max(1.0, (end - frame_start) / dur + 1.0)
+        used = act.name
+    return {"armatures": len(arms), "action": used}
