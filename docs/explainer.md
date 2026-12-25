@@ -1,0 +1,52 @@
+# Video penjelasan (explainer / rekonstruksi)
+
+Untuk permintaan seperti "bagaimana piramida dibangun", "rekonstruksi kejadian", atau "simulasi ...": satu hal
+dijelaskan berurutan, dengan figur manekin, label, lintasan, dan angka di layar. Semua aturan v35 tetap berlaku
+(zero hard cut, zero template, anti-gore, -14 LUFS).
+
+## Struktur cerita (35 detik)
+1. **Hook (0–5 dtk):** pertanyaan atau klaim sebagai judul besar, objek yang dijelaskan langsung terlihat.
+2. **3–4 langkah:** tiap langkah = satu lokasi/sudut, satu judul bernomor (1–5 kata), satu visual utama, satu angka
+   atau label. 6–8 detik per langkah.
+3. **Penutup:** angka total atau fakta mengejutkan, lalu kamera kembali ke framing awal (mudah di-loop).
+
+Tiap perpindahan memakai link sah (`zoom_through`, `whip`, `sky`, `trigger`, `impact_glitch`).
+
+## Fakta
+- Cari dan cocokkan angka sebelum ditampilkan. Tulis `±` untuk perkiraan.
+- Yang masih diperdebatkan diberi label ("teori", "diduga"), jangan ditampilkan sebagai kepastian.
+- Simulasi/rekonstruksi adalah ilustrasi; untuk kejadian nyata sebut demikian dan jangan menuduh orang yang bisa
+  dikenali. Korban dan kekerasan tidak ditampilkan.
+
+## Kit (`engine_bpy/explainer_kit.py`)
+| Fungsi | Guna |
+|---|---|
+| `spawn_step_title(cam, teks, f0, f1, index=)` | judul langkah di atas layar (16 huruf/baris, 14 bila bernomor) |
+| `spawn_counter_hud(cam, [teks...], f0, f1, ny=)` | angka besar yang berganti (mis. TARIKAN 100% → 50%) |
+| `spawn_timestamp_hud(cam, f0, f1, start_hms=)` | cap waktu `REC 02:15:07` untuk rekonstruksi kejadian |
+| `spawn_label(nama, teks, pos, cam, f0, f1, px_m=)` | plat teks melayang; `px_m ≈ 0,0026 × jarak kamera` |
+| `spawn_marker(nama, pos, nomor, cam, f0, f1)` | penanda bernomor (bisa jadi portal `zoom_through`) |
+| `spawn_path_trail(titik, f0, f1)` | garis lintasan yang tergambar bertahap |
+| `spawn_highlight_ring(nama, pusat, radius, f0, f1)` | cincin sorot |
+| `recon_mannequin(rig, peran)` | figur satu warna: `guide`, `worker`, `overseer`, `neutral` |
+| `high_angle(...)`, `explain_leg(...)` | pose kamera peta → detail |
+| `crisp_camera(cam)` | **wajib**: matikan DOF agar overlay dan label tajam |
+
+Prop sejarah/teknik ada di `engine_bpy/explainer_props.py` (pasir, balok, piramida bertingkat, tanjakan, kereta
+luncur, tali, jalur basah). Tema lain: tulis prop prosedural baru dengan gaya yang sama atau ambil bentuknya saja
+(aturan aset luar). Preset gerak tambahan di `pose_kit`: `present`, `hit`, `pull`, `push` (dan `walk`);
+`z_of_xy=fungsi` membuat karakter naik tanjakan.
+
+Glyph pixel: huruf A–Z, 0–9, `: ? ! $ - . , / % + ± = > ( ) ' *`. Karakter lain tampil kosong.
+
+## Pengecualian dari gaya v35 (hanya untuk video penjelasan)
+- Figur manekin satu warna (`recon_mannequin`) menggantikan baju foto Rocketbox.
+- DOF dimatikan.
+
+Bila pengguna minta video cerita biasa, aturan gaya v35 yang berlaku.
+
+## Jebakan yang sudah ketemu
+- Bangun semua karakter di origin `(0,0,0)`; `animate_sequence` yang menaruhnya (lessons-learned §15).
+- Judul dan label tinggi bisa bertabrakan: jangan tampilkan label puncak objek bersamaan dengan judul 2 baris.
+- Sim fisika (cairan, asap, rigid body) belum didukung render 20 chunk: perlu langkah bake dulu. Untuk sekarang
+  animasikan dengan keyframe.

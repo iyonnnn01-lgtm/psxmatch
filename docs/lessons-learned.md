@@ -99,3 +99,12 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Kamera pengikut: 3 keyframe Bezier tertinggal dari subjek yang kecepatannya di-ease. Key kamera setiap ±8 frame dari fungsi posisi subjek yang sama, dan taruh titik bidik di tengah antara dua karakter.
 - Dua papan LED harus memakai `name=` berbeda; kalau tidak keduanya berbagi material/tekstur dan menampilkan teks yang sama. Sembunyikan papan lewat key `hide_render` di root **dan** anak-anaknya.
 - Video tanpa suara: `audio/mix.py` memakai noise merah muda stasioner sebagai acuan level (tidak ikut di mix) agar target -14 LUFS tetap tercapai.
+
+## 15. Video penjelasan (explainer)
+- Rig cadangan yang dibangun jauh dari origin lalu diputar menghasilkan mesh rebah/melayang walau tulangnya benar.
+  **Bangun karakter di `(0,0,0)`** dan biarkan `animate_sequence` memindahkan. Diagnosa: cetak bbox mesh evaluasi
+  (`z` minimum jauh di atas 0 = skin rusak).
+- Teks overlay yang menempel 0,6 m dari kamera buram karena DOF: panggil `crisp_camera(cam)`.
+- Tekstur prosedural berkoordinat Object perlu `transform_apply(scale=True)`, kalau tidak butirannya melar.
+- `add_whip_pan_link`/`add_zoom_through_link` default lensa 38 mm: berikan lensa yang dipakai adegan (26).
+
