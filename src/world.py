@@ -171,7 +171,7 @@ def build_world(project_dir: Path, story) -> dict:
 
     quarry = ((QX - 0.2, -7.2, 3.3), (QX, 0.3, 0.85))
     add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.75, -9.6, 3.85), marker_pos, quarry[0], quarry[1],
-                          lens_start=26, lens_peak=70, lens_end=26)
+                          lens_start=26, lens_peak=70, lens_end=26, emerge_ratio=0.8)
     keyframe_leg_beat(cam, tgt, L1[1], 290, L2[0], quarry[0], (QX + 0.9, -6.2, 2.4), (QX + 1.0, -6.0, 2.35),
                       quarry[1], (QX, 0.3, 0.9), lens_start=26, lens_end=26)
 
@@ -219,7 +219,7 @@ def build_world(project_dir: Path, story) -> dict:
                          ny=0.17, name="HUD_pull")
 
     ek.spawn_step_title(cam, "Naik lewat tanjakan", M3 + 12, 790, index=3, name="T3")
-    ek.spawn_label("LB_ramp", "Bentuk tanjakan masih teori", (133.0, 3.7, 1.9), cam, 715, 800, px_m=0.032)
+    ek.spawn_label("LB_ramp", "Bentuk tanjakan masih teori", (133.0, 3.7, 3.4), cam, 715, 800, px_m=0.032)
     ek.spawn_step_title(cam, "Susun lapis demi lapis", 790, L4[0] + 8, index=4, name="T4")
     ek.spawn_counter_hud(cam, ["LAPIS 3", "LAPIS 4", "LAPIS 5", "LAPIS 6"], 776, L4[0], ny=0.17, wfrac=0.46,
                          name="HUD_layer")
