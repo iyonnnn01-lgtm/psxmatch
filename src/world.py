@@ -61,7 +61,7 @@ def build_world(project_dir: Path, story) -> dict:
     ep.build_stepped_pyramid("PYR_GIZA", (0.0, 14.0), base=16.0, layers=9, layer_h=0.98)
     ep.build_stepped_pyramid("PYR_BG1", (-21.0, 36.0), base=12.0, layers=7, layer_h=0.9)
     ep.build_stepped_pyramid("PYR_BG2", (22.0, 46.0), base=10.0, layers=6, layer_h=0.9)
-    for i, (x, y, r) in enumerate(((-4.6, 1.6, 12), (-3.6, 2.5, -20), (4.2, 1.9, 31), (5.0, 0.6, -8))):
+    for i, (x, y, r) in enumerate(((-4.6, 1.6, 12), (-5.8, 3.2, -20), (4.2, 1.9, 31), (5.0, 0.6, -8))):
         ep.spawn_stone_block(f"HOOK_BLK{i}", (1.1, 0.8, 0.65), (x, y, 0.0), rot_z_deg=r)
 
     # ---------- tambang: dinding batu berlapis + satu balok yang sedang dipahat
