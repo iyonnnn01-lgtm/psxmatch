@@ -436,8 +436,9 @@ def spawn_marker(name: str, location: Sequence[float], number: int, cam_obj, f0:
 
 def spawn_label(name: str, text: str, location: Sequence[float], cam_obj, f0: int, f1: Optional[int] = None,
                 bg_hex: str = "#0d1420", fg_hex: str = "#ffffff", accent_hex: str = "#ffd23f",
-                px_m: float = 0.028, scale: int = 1):
-    """Plat label teks melayang (menghadap kamera). Lebar dunia = lebar piksel * px_m."""
+                px_m: float = 0.028, scale: int = 1, keep_in_frame: bool = True):
+    """Plat label teks melayang (menghadap kamera). Lebar dunia = lebar piksel * px_m.
+    keep_in_frame: geser label agar tidak terpotong tepi layar (buat label SETELAH kamera dianimasikan)."""
     if bpy is None:
         return None
     lines = wrap_text(text, 14)
@@ -462,7 +463,36 @@ def spawn_label(name: str, text: str, location: Sequence[float], cam_obj, f0: in
     plane = _billboard(name, img, size, loc, cam_obj, strength=1.5)
     _show_window(plane, f0, f1)
     _pop_in(plane, f0, (size[0], size[1], 1.0))
+    if keep_in_frame:
+        _keep_in_frame(plane, cam_obj, size[0] / 2.0, f0, f1)
     return plane
+
+
+def _keep_in_frame(obj, cam_obj, half_w: float, f0: int, f1: Optional[int], margin: float = 0.04,
+                   step: int = 2) -> None:
+    """Keyframe posisi `obj` supaya sisi kiri/kanannya tetap di dalam layar selama [f0, f1]."""
+    from mathutils import Vector
+    scene = bpy.context.scene
+    if f1 is None:
+        ad = cam_obj.animation_data
+        f1 = int(ad.action.frame_range[1]) if ad and ad.action else f0 + 150
+    base = Vector(obj.location)
+    before = scene.frame_current
+    frames = list(range(int(f0), int(f1), max(1, step))) + [int(f1)]
+    for f in frames:
+        scene.frame_set(f)
+        mw = cam_obj.matrix_world
+        local = mw.inverted() @ base
+        depth = -local.z
+        if depth <= 0.1:
+            continue
+        corners = cam_obj.data.view_frame(scene=scene)
+        half_view = max(abs(c.x / c.z) for c in corners) * depth   # setengah lebar layar di kedalaman label
+        limit = max(0.0, half_view * (1.0 - 2.0 * margin) - half_w)
+        shift = max(-limit, min(limit, local.x)) - local.x
+        obj.location = base + mw.to_quaternion() @ Vector((shift, 0.0, 0.0))
+        obj.keyframe_insert(data_path="location", frame=f)
+    scene.frame_set(before)
 
 
 def spawn_highlight_ring(name: str, center: Sequence[float], radius: float, f0: int, f1: Optional[int] = None,

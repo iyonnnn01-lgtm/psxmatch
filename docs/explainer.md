@@ -35,7 +35,9 @@ Tiap perpindahan memakai link sah (`zoom_through`, `whip`, `sky`, `trigger`, `im
 Prop sejarah/teknik ada di `engine_bpy/explainer_props.py` (pasir, balok, piramida bertingkat, tanjakan, kereta
 luncur, tali, jalur basah). Tema lain: tulis prop prosedural baru dengan gaya yang sama atau ambil bentuknya saja
 (aturan aset luar). Preset gerak tambahan di `pose_kit`: `present`, `hit`, `pull`, `push` (dan `walk`);
-`z_of_xy=fungsi` membuat karakter naik tanjakan.
+`z_of_xy=fungsi` membuat karakter naik tanjakan (fungsi mengembalikan tinggi **lantai**; offset kaki rig ditangani pose_kit).
+Label otomatis digeser agar tidak terpotong tepi layar: buat label **setelah** kamera dianimasikan.
+Periksa frame tengah tiap transisi; bila karakter menutupi layar setelah `zoom_through`, naikkan `emerge_ratio` (mis. 0.75).
 
 Glyph pixel: huruf A–Z, 0–9, `: ? ! $ - . , / % + ± = > ( ) ' *`. Karakter lain tampil kosong.
 

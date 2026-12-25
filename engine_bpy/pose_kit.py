@@ -556,19 +556,25 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
                 cur = i
         return cur if cur is not None else (0 if f < segs[0]["f0"] else len(segs) - 1)
 
+    # tinggi armature: `home_z` = saat dibangun; `feet` = jarak origin armature ke telapak (Rocketbox != 0)
+    if arm.get("psx_home_z") is None:
+        arm["psx_home_z"] = float(arm.location.z)
+    home_z = float(arm["psx_home_z"])
+    feet = float(arm.get("psx_feet_offset", home_z))
+
     def place(s, f):
         """posisi/yaw armature untuk segmen s pada frame f; mengembalikan (phase, travelled)."""
-        z = s.get("z_floor", arm.location.z)
-        zfn = s.get("z_of_xy")  # callable (x, y) -> z untuk tanjakan/tangga
+        z = feet + s["z_floor"] if "z_floor" in s else home_z
+        zfn = s.get("z_of_xy")  # callable (x, y) -> tinggi LANTAI untuk tanjakan/tangga
         if s["kind"] in MOVING:
             (x0, y0), (x1, y1) = s["start_xy"], s["end_xy"]
             u = _ease_profile((f - s["f0"]) / float(max(1, s["f1"] - s["f0"])), *s.get("ease", (0.15, 0.15)))
             px, py = x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
-            arm.location = (px, py, zfn(px, py) if zfn else z)
+            arm.location = (px, py, feet + zfn(px, py) if zfn else z)
             return math.hypot(x1 - x0, y1 - y0) * u
         if "at_xy" in s:
             ax, ay = s["at_xy"]
-            arm.location = (ax, ay, zfn(ax, ay) if zfn else z)
+            arm.location = (ax, ay, feet + zfn(ax, ay) if zfn else z)
         return 0.0
 
     max_turn = 0.30 * max(1, step) / 2.0  # rad per key (~17 derajat per 2 frame = 260 derajat/detik)
