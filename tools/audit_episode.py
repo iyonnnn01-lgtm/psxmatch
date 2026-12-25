@@ -135,6 +135,16 @@ def audit_project(project_dir: Path, allow_unwritten: bool = False) -> Tuple[Lis
     except Exception as exc:  # never block the audit because of the counter
         warnings.append(f"gag_density could not run: {exc}")
 
+    # 2c. Video penjelasan (docs/explainer.md): overlay harus tajam dan tiap langkah berjudul
+    world_p = src / "world.py"
+    if world_p.exists():
+        wtxt = world_p.read_text(encoding="utf-8")
+        if "explainer_kit" in wtxt:
+            if "crisp_camera" not in wtxt:
+                warnings.append("src/world.py uses explainer_kit but never calls crisp_camera(cam): overlays will be blurred by DOF.")
+            if "spawn_step_title" not in wtxt:
+                warnings.append("src/world.py uses explainer_kit without spawn_step_title: explainer videos need a title per step.")
+
     # 3. Check work/DNA.json & work/assets.json
     dna_p = project_dir / "work/DNA.json"
     if not dna_p.exists():

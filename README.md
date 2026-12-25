@@ -20,7 +20,8 @@ Panduan kerja lengkap untuk Claude ada di `SKILL.md` dan aturan keras di `CLAUDE
 4. **Aset luar, hanya bentuknya** (`tools/fetch_hf_assets.py`, `engine_bpy/asset_restyle.py`): props/dunia dari SimReady, Google Poly, 0 A.D., atau pack lokal diambil bentuknya lalu diganti ke material satin gaya skill, dengan anggaran 15.000 segitiga otomatis. Detail di `docs/asset-sources.md`.
 5. **Diegetic viewfinder & prop piksel** (`psx_overlays.py`, `psx_props.py`): thermal viewfinder, target bracket, rewind glitch, rumput 3D lembut, rambu piksel, layar ponsel, LED dot-matrix.
 6. **QA lebih cepat**: `stills` dirender paralel (satu runner per frame, maks. 20) lalu digabung jadi satu sheet; Gate 0 lokal sebelum CI.
-7. **Zero templates**: tiap video dirakit segar dari Pustaka PSX (`work/DNA.json`), 115 manusia Rocketbox, 13 modul audio sintetis.
+7. **Video penjelasan** (`engine_bpy/explainer_kit.py`, `explainer_props.py`): judul langkah, label, lintasan, angka bergerak, figur manekin; lihat `docs/explainer.md`.
+8. **Zero templates**: tiap video dirakit segar dari Pustaka PSX (`work/DNA.json`), 115 manusia Rocketbox, 13 modul audio sintetis.
 
 ## Aset luar (SimReady · Google Poly · 0 A.D. · pack lokal)
 
@@ -65,6 +66,7 @@ Task `support.yml`: `stills`, `castsheet`, `anim_preview`, `timing`, `props_gall
 
 - `CLAUDE.md` — aturan keras v35 (wajib dibaca)
 - `SKILL.md` — alur kerja skill
+- `docs/explainer.md` — video penjelasan / rekonstruksi (judul langkah, label, lintasan, angka)
 - `docs/customization.md` — semua pengaturan di satu tempat (assets.json, mood, sampel, variabel lingkungan, CI)
 - `docs/asset-sources.md` — sumber aset luar, lisensi, tier file, katalog 74 link Retro3D
 - `docs/lessons-learned.md` — aturan pra-render dari kesalahan nyata (wajib sebelum render)
