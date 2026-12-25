@@ -319,8 +319,10 @@ def add_zoom_through_link(
     lens_end: float = 38.0,
     hide_place_a: Optional[List] = None,
     show_place_b: Optional[List] = None,
+    emerge_ratio: float = 0.35,
 ) -> None:
-    """[LINK: zoom_through] Push straight into a screen, doorway, window, or envelope gap and emerge in the new scene!"""
+    """[LINK: zoom_through] Push straight into a screen, doorway, window, or envelope gap and emerge in the new scene!
+    emerge_ratio: posisi muncul antara look_to (0) dan pos_to (1); naikkan bila ada karakter di depan look_to."""
     if bpy is None:
         return
     mid = (frame_a + frame_b) // 2
@@ -337,7 +339,7 @@ def add_zoom_through_link(
     _set_interp([cam, tgt, cam.data], mid - 1, "CONSTANT")
 
     # Emerge pulling smoothly back into the new location
-    emerge_pos = tuple(look_to[i] + (pos_to[i] - look_to[i]) * 0.35 for i in range(3))
+    emerge_pos = tuple(look_to[i] + (pos_to[i] - look_to[i]) * emerge_ratio for i in range(3))
     cam.location = emerge_pos; cam.keyframe_insert(data_path="location", frame=mid)
     tgt.location = look_to; tgt.keyframe_insert(data_path="location", frame=mid)
     cam.data.lens = lens_peak * 0.8; cam.data.keyframe_insert(data_path="lens", frame=mid)

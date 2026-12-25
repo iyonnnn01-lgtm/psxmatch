@@ -111,3 +111,8 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Avatar GLB yang jauh lebih kecil dari biasanya (73 KB vs 1–3 MB) tampil terlipat/rusak. `fetch_rocketbox.py` menolak GLB
   < 500 KB; cek ukuran di log `sync-manifest` kalau satu karakter terlihat aneh sendirian.
 
+## 16. Karakter di tanjakan & label
+- Origin armature Rocketbox TIDAK di telapak kaki: jangan set `arm.location.z = tinggi_lantai`; tambahkan `psx_feet_offset`. Rig cadangan lokal (offset 0) tidak memperlihatkan bug ini, jadi adegan naik/turun WAJIB dicek lewat still CI.
+- Sesudah karakter naik tanjakan, cek juga shot berikutnya (bisa melayang).
+- Label 3D bisa terpotong tepi layar saat kamera pan; `spawn_label` kini menjaganya di dalam layar.
+

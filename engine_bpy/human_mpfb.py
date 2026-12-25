@@ -540,6 +540,7 @@ def _build_custom_realistic_glb(spec: HumanSpec, glb_path: Path, location: Tuple
     arm_obj.location = (location[0], location[1], arm_obj.location.z)
     z_lo, z_hi = _z_extent()
     arm_obj.location = (location[0], location[1], arm_obj.location.z + (location[2] - z_lo))
+    arm_obj["psx_feet_offset"] = float(arm_obj.location.z - location[2])   # dipakai pose_kit (z_of_xy/z_floor)
     print(f"[psxmatch] glb '{spec.char_id}': height {z_hi - z_lo:.2f} m, feet placed at z={location[2]:.2f}")
 
     # Rocketbox FBX faces -Y natively after import; glTF exports often face +Y -> orient cleanly toward -Y camera
@@ -813,6 +814,7 @@ def _build_mpfb_human(spec: HumanSpec, mpfb_api: dict, location: Tuple[float, fl
     scale_k = spec.height / cur_h
     rig_obj.scale = (scale_k, scale_k, scale_k)
     rig_obj.location = location
+    rig_obj["psx_feet_offset"] = 0.0
     rig_obj.rotation_euler = (0.0, 0.0, math.radians(rotation_z_deg))
 
     # Controlled decimate -> ~2.0k-3.4k tris clean PSX/PS2 low-poly realistic human (matches user's T-pose reference!)
@@ -866,6 +868,7 @@ def _build_sculpted_realistic_human(spec: HumanSpec, location: Tuple[float, floa
     arm_obj = bpy.data.objects.new(f"CHAR_{spec.char_id}", arm_data)
     bpy.context.scene.collection.objects.link(arm_obj)
     arm_obj.location = location
+    arm_obj["psx_feet_offset"] = 0.0
     arm_obj.rotation_euler = (0.0, 0.0, math.radians(rotation_z_deg))
     _tag_char(arm_obj)
 
