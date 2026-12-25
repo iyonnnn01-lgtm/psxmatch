@@ -1,218 +1,342 @@
 [
  {
-  "t": 0.1,
-  "sfx": "camera_click",
-  "level": -10,
-  "note": "viewfinder thermal menyala"
- },
- {
-  "t": 2.0,
-  "sfx": "chime",
-  "level": -8,
-  "note": "HP berkedip DAY FIVE (highlight)"
- },
- {
-  "t": 2.1,
-  "sfx": "cloth",
-  "level": -16,
-  "note": "hero mengangkat tangan"
- },
- {
-  "t": 3.65,
-  "sfx": "boing",
-  "level": -6,
-  "note": "hero panik"
- },
- {
-  "t": 3.8,
-  "sfx": "heartbeat",
-  "level": -12,
-  "params": {
-   "n": 8
-  },
-  "note": "jantung berdebar"
- },
- {
-  "t": 3.9,
-  "sfx": "step",
-  "level": -14,
-  "params": {
-   "n": 4,
-   "mat": "carpet",
-   "gap": 0.55,
-   "weight": 0.9
-  },
-  "pan": 0.7,
-  "note": "polisi masuk dan berjalan"
- },
- {
-  "t": 5.8,
-  "sfx": "sting_hit",
-  "level": -5,
-  "note": "hero kaget melihat polisi"
- },
- {
-  "t": 6.67,
-  "sfx": "ting",
-  "level": -9,
-  "note": "target lock menempel di hero"
- },
- {
-  "t": 7.8,
-  "sfx": "riser",
-  "level": -10,
-  "dur": 1.5,
-  "anchor": "end",
-  "note": "menuju layar HP"
- },
- {
-  "t": 9.43,
-  "sfx": "whoosh",
-  "level": -4,
-  "anchor": "peak",
-  "params": {
-   "dir": "down"
-  },
-  "note": "tembus layar HP"
- },
- {
-  "t": 9.43,
-  "sfx": "impact",
-  "level": -8,
-  "note": "mendarat di jalan"
- },
- {
-  "t": 9.6,
-  "sfx": "step",
-  "level": -13,
-  "params": {
-   "n": 34,
-   "mat": "stone",
-   "gap": 0.17,
-   "weight": 1.0
-  },
-  "note": "hero lari"
- },
- {
-  "t": 10.2,
-  "sfx": "step",
-  "level": -14,
-  "params": {
-   "n": 30,
-   "mat": "stone",
-   "gap": 0.17,
-   "weight": 1.0
-  },
-  "pan": -0.3,
-  "note": "polisi mengejar"
- },
- {
-  "t": 10.1,
-  "sfx": "engine_hum",
+  "t": 0.0,
+  "sfx": "wind",
+  "level": -30,
+  "note": "angin gurun",
   "kind": "bed",
-  "dur": 6.4,
-  "level": -27,
-  "params": {
-   "rpm": 1.3
-  },
-  "note": "helikopter lewat"
+  "dur": 35
  },
  {
-  "t": 9.6,
-  "sfx": "alarm",
-  "level": -18,
-  "dist": 0.6,
-  "note": "sirene mobil polisi"
+  "t": 0.1,
+  "sfx": "ting",
+  "level": -8,
+  "note": "judul pembuka"
  },
  {
-  "t": 16.2,
-  "sfx": "swish",
-  "level": -5,
-  "note": "whip pan"
+  "t": 3.2,
+  "sfx": "chime",
+  "level": -10,
+  "note": "label Piramida Agung"
  },
  {
-  "t": 16.3,
+  "t": 3.5,
+  "sfx": "pop",
+  "level": -6,
+  "note": "penanda 1 muncul"
+ },
+ {
+  "t": 5.67,
   "sfx": "whoosh",
-  "level": -5,
+  "level": -6,
+  "note": "zoom ke penanda",
+  "anchor": "peak"
+ },
+ {
+  "t": 6.3,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
   "params": {
-   "dir": "none"
-  }
+   "mat": "stone"
+  },
+  "seed": 0
+ },
+ {
+  "t": 7.2,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 1
+ },
+ {
+  "t": 8.1,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 2
+ },
+ {
+  "t": 9.0,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 3
+ },
+ {
+  "t": 9.9,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 4
+ },
+ {
+  "t": 10.8,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 5
+ },
+ {
+  "t": 11.7,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 6
+ },
+ {
+  "t": 12.6,
+  "sfx": "thunk",
+  "level": -9,
+  "note": "pahat memukul batu",
+  "params": {
+   "mat": "stone"
+  },
+  "seed": 7
+ },
+ {
+  "t": 8.85,
+  "sfx": "pop",
+  "level": -8,
+  "note": "label berat balok"
+ },
+ {
+  "t": 13.33,
+  "sfx": "swish",
+  "level": -4,
+  "note": "whip pan",
+  "anchor": "peak"
+ },
+ {
+  "t": 13.5,
+  "sfx": "water_pour",
+  "level": -10,
+  "note": "pasir dibasahi"
+ },
+ {
+  "t": 14.2,
+  "sfx": "scrape",
+  "level": -12,
+  "note": "kereta luncur bergeser",
+  "seed": 0
+ },
+ {
+  "t": 15.6,
+  "sfx": "scrape",
+  "level": -12,
+  "note": "kereta luncur bergeser",
+  "seed": 1
  },
  {
   "t": 17.0,
-  "sfx": "step",
-  "level": -13,
-  "params": {
-   "n": 14,
-   "mat": "stone",
-   "gap": 0.18,
-   "weight": 1.0
-  },
-  "note": "hero tiba"
+  "sfx": "scrape",
+  "level": -12,
+  "note": "kereta luncur bergeser",
+  "seed": 2
  },
  {
-  "t": 18.7,
-  "sfx": "slide_whistle",
-  "level": -6,
-  "note": "hero sorak melompat"
+  "t": 18.4,
+  "sfx": "scrape",
+  "level": -12,
+  "note": "kereta luncur bergeser",
+  "seed": 3
  },
  {
-  "t": 18.9,
-  "sfx": "boing",
-  "level": -8
+  "t": 19.8,
+  "sfx": "scrape",
+  "level": -12,
+  "note": "kereta luncur bergeser",
+  "seed": 4
  },
  {
-  "t": 19.5,
-  "sfx": "sting_hit",
-  "level": -5,
-  "note": "polisi kaget"
+  "t": 21.2,
+  "sfx": "scrape",
+  "level": -12,
+  "note": "kereta luncur bergeser",
+  "seed": 5
  },
  {
-  "t": 21.4,
-  "sfx": "coin",
-  "level": -7,
-  "note": "polisi menunjuk tumpukan uang"
- },
- {
-  "t": 21.5,
-  "sfx": "sparkle",
-  "level": -12
- },
- {
-  "t": 23.4,
-  "sfx": "sad_trombone",
+  "t": 16.67,
+  "sfx": "clink",
   "level": -9,
-  "note": "hero angkat bahu"
+  "note": "angka tarikan turun",
+  "pitch": 0
  },
  {
-  "t": 26.2,
-  "sfx": "time_warp",
+  "t": 17.53,
+  "sfx": "clink",
+  "level": -9,
+  "note": "angka tarikan turun",
+  "pitch": -2
+ },
+ {
+  "t": 18.4,
+  "sfx": "clink",
+  "level": -9,
+  "note": "angka tarikan turun",
+  "pitch": -4
+ },
+ {
+  "t": 19.27,
+  "sfx": "clink",
+  "level": -9,
+  "note": "angka tarikan turun",
+  "pitch": -6
+ },
+ {
+  "t": 22.67,
+  "sfx": "whoosh",
   "level": -6,
-  "note": "rewind glitch"
+  "note": "tilt ke langit",
+  "anchor": "peak"
  },
  {
-  "t": 27.33,
+  "t": 23.5,
+  "sfx": "creak",
+  "level": -11,
+  "note": "tali di tanjakan",
+  "seed": 0
+ },
+ {
+  "t": 24.9,
+  "sfx": "creak",
+  "level": -11,
+  "note": "tali di tanjakan",
+  "seed": 1
+ },
+ {
+  "t": 26.3,
+  "sfx": "creak",
+  "level": -11,
+  "note": "tali di tanjakan",
+  "seed": 2
+ },
+ {
+  "t": 26.83,
+  "sfx": "thunk",
+  "level": -4,
+  "note": "lapis baru jatuh",
+  "params": {
+   "mat": "stone"
+  },
+  "pitch": 0,
+  "anchor": "peak"
+ },
+ {
+  "t": 26.86,
+  "sfx": "debris",
+  "level": -14,
+  "note": "debu jatuh",
+  "seed": 0
+ },
+ {
+  "t": 27.83,
+  "sfx": "thunk",
+  "level": -4,
+  "note": "lapis baru jatuh",
+  "params": {
+   "mat": "stone"
+  },
+  "pitch": -2,
+  "anchor": "peak"
+ },
+ {
+  "t": 27.86,
+  "sfx": "debris",
+  "level": -14,
+  "note": "debu jatuh",
+  "seed": 1
+ },
+ {
+  "t": 28.83,
+  "sfx": "thunk",
+  "level": -4,
+  "note": "lapis baru jatuh",
+  "params": {
+   "mat": "stone"
+  },
+  "pitch": -4,
+  "anchor": "peak"
+ },
+ {
+  "t": 28.86,
+  "sfx": "debris",
+  "level": -14,
+  "note": "debu jatuh",
+  "seed": 2
+ },
+ {
+  "t": 30.17,
   "sfx": "impact",
-  "level": -7,
-  "note": "kembali di kantor"
+  "level": -5,
+  "note": "flash ke piramida jadi",
+  "anchor": "peak"
  },
  {
-  "t": 27.4,
-  "sfx": "ting",
-  "level": -10,
-  "note": "LED berubah DONE"
+  "t": 30.43,
+  "sfx": "clink",
+  "level": -9,
+  "note": "hitungan balok",
+  "pitch": 0
  },
  {
-  "t": 32.0,
+  "t": 31.17,
+  "sfx": "clink",
+  "level": -9,
+  "note": "hitungan balok",
+  "pitch": 2
+ },
+ {
+  "t": 31.9,
+  "sfx": "clink",
+  "level": -9,
+  "note": "hitungan balok",
+  "pitch": 4
+ },
+ {
+  "t": 32.63,
+  "sfx": "clink",
+  "level": -9,
+  "note": "hitungan balok",
+  "pitch": 6
+ },
+ {
+  "t": 31.0,
   "sfx": "applause",
-  "level": -16,
-  "dur": 3.0,
+  "level": -22,
+  "note": "pekerja bersorak",
   "kind": "bed",
-  "note": "polisi bersorak"
+  "dur": 3.5,
+  "fade_out": 1.0
  },
  {
-  "t": 32.0,
-  "sfx": "powerup",
-  "level": -8
+  "t": 32.4,
+  "sfx": "sting_hit",
+  "level": -7,
+  "note": "punchline bukan alien"
+ },
+ {
+  "t": 33.9,
+  "sfx": "sparkle",
+  "level": -10,
+  "note": "penutup loop"
  }
 ]

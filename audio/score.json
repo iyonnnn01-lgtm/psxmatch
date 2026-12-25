@@ -1,6 +1,50 @@
-{"sections": [
-  {"t0": 0.0,  "t1": 8.7,  "mood": "comedy", "name": "tenggat",  "key": "D", "mode": "minor", "bpm": 112, "intensity": 0.55},
-  {"t0": 8.7,  "t1": 16.3, "mood": "chase",  "name": "kejar",    "bpm": 150, "intensity": 0.85, "arc": "build"},
-  {"t0": 16.3, "t1": 26.7, "mood": "cheerful", "name": "ujung jalan", "bpm": 108, "intensity": 0.7},
-  {"t0": 26.7, "t1": 35.0, "mood": "triumph", "name": "selesai", "intensity": 0.6, "end": "ring"}],
- "ending": "resolve"}
+{
+ "sections": [
+  {
+   "t0": 0.0,
+   "t1": 5.7,
+   "mood": "wonder",
+   "name": "pembuka",
+   "key": "D",
+   "bpm": 84,
+   "intensity": 0.55
+  },
+  {
+   "t0": 5.7,
+   "t1": 13.3,
+   "mood": "explainer",
+   "name": "tambang",
+   "key": "D",
+   "bpm": 104,
+   "intensity": 0.6
+  },
+  {
+   "t0": 13.3,
+   "t1": 22.7,
+   "mood": "explainer",
+   "name": "jalur",
+   "key": "D",
+   "bpm": 104,
+   "intensity": 0.7
+  },
+  {
+   "t0": 22.7,
+   "t1": 30.2,
+   "mood": "wonder",
+   "name": "tanjakan",
+   "key": "D",
+   "bpm": 96,
+   "intensity": 0.8,
+   "arc": "build"
+  },
+  {
+   "t0": 30.2,
+   "t1": 35.0,
+   "mood": "triumph",
+   "name": "jadi",
+   "intensity": 0.65,
+   "end": "ring"
+  }
+ ],
+ "ending": "resolve"
+}

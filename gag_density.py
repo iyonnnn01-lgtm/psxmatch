@@ -24,10 +24,12 @@ GAG_SPAWNS = {
     "spawn_traffic_cam_street", "spawn_thermal_viewfinder", "spawn_rewind_glitch_overlay", "spawn_target_lock_bracket",
     "spawn_thermal_handprint", "spawn_xray_skeleton", "spawn_subsurface_strata", "spawn_mode_micro_flow",
     "spawn_helicopter", "spawn_money_mound", "spawn_led_billboard", "spawn_dust_puff",
+    # video penjelasan (engine_bpy/explainer_kit.py)
+    "spawn_step_title", "spawn_path_trail", "spawn_marker", "spawn_label", "spawn_highlight_ring",
 }
 LINKS = {"add_trigger_wipe_link", "add_whip_pan_link", "add_sky_morph_link", "add_zoom_through_link", "add_impact_glitch_link"}
 GAG_ACTS = {"panic_flail", "cheer_jump", "sprint_in_place", "hold_up_clue", "brush_teeth", "drive_steer", "point_reveal"}
-GAG_KINDS = {"panic", "cheer", "sprint", "hold_up", "brush", "drive", "point"}
+GAG_KINDS = {"panic", "cheer", "sprint", "hold_up", "brush", "drive", "point", "pull", "push", "present", "hit"}
 
 
 def _call_name(node):

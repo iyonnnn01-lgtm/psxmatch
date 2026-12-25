@@ -1,58 +1,13 @@
 {
-  "slug": "demo35",
+  "slug": "explainer-piramida",
   "rocketbox_characters": [
-    {
-      "id": "hero",
-      "role": "casual_man"
-    },
-    {
-      "id": "agent",
-      "role": "fbi"
-    },
-    {
-      "id": "cop",
-      "role": "police"
-    }
+    {"id": "guide", "role": "casual_man"},
+    {"id": "w1", "role": "casual_man"},
+    {"id": "w2", "role": "casual_man"},
+    {"id": "w3", "role": "casual_man"},
+    {"id": "boss", "role": "business"}
   ],
-  "rocketbox_animations": [
-    "idle",
-    "walk",
-    "talk",
-    "sit"
-  ],
+  "rocketbox_animations": ["idle"],
   "characters": [],
-  "props": [
-    {
-      "id": "police_car",
-      "query": "police"
-    },
-    {
-      "id": "sedan",
-      "query": "sedan"
-    },
-    {
-      "id": "workbench",
-      "query": "workbench"
-    },
-    {
-      "source": "simready",
-      "id": "chair_hospital_b01",
-      "as": "kursi_kantor"
-    },
-    {
-      "source": "simready",
-      "id": "crate_white_a20",
-      "as": "peti_putih"
-    },
-    {
-      "source": "poly",
-      "id": "white-picket-fence-4ivpc8obain",
-      "as": "pagar"
-    },
-    {
-      "source": "poly",
-      "id": "water-truck-pub-remix-0rk3kj95eu6",
-      "as": "van_putih"
-    }
-  ]
+  "props": []
 }

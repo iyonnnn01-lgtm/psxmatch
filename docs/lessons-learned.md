@@ -92,3 +92,10 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - `blackdetect` menandai ±0,1 s hitam pada transisi wipe (disengaja); selebihnya tidak ada frame hitam.
 - Loudness mengikuti `mix_final.wav`; `stitch.sh` tidak menormalkan. Normalisasi -14 LUFS dilakukan saat membuat mix (docs/audio.md); nada uji pelan menghasilkan -42 LUFS.
 - Kredit aset HuggingFace sekarang dibuat otomatis (`credits.txt` dari `props/ATTRIBUTION.json`) dan ikut di laporan QA; `credits.txt` yang di-commit tetap diutamakan.
+
+## 14. Karakter berjalan, belok, dan kamera pengikut (video contoh 35 detik)
+- Armature Rocketbox bisa ber-`rotation_mode` QUATERNION, sehingga `rotation_euler.z` tidak berpengaruh: karakter berlari menyamping menghadap kamera. `animate_sequence` sekarang memaksa `XYZ` dan mencetak `[POSE] ... rotation_mode=`; rig cadangan lokal tidak memperlihatkan bug ini, jadi **cek arah hadap di still CI**, bukan di lokal.
+- Gerak jalan memakai profil kecepatan trapesium (`_ease_profile`) dan fase langkah dari jarak tempuh, sehingga kaki tidak meluncur. Belokan dihaluskan (maks 0,30 rad per key).
+- Kamera pengikut: 3 keyframe Bezier tertinggal dari subjek yang kecepatannya di-ease. Key kamera setiap ±8 frame dari fungsi posisi subjek yang sama, dan taruh titik bidik di tengah antara dua karakter.
+- Dua papan LED harus memakai `name=` berbeda; kalau tidak keduanya berbagi material/tekstur dan menampilkan teks yang sama. Sembunyikan papan lewat key `hide_render` di root **dan** anak-anaknya.
+- Video tanpa suara: `audio/mix.py` memakai noise merah muda stasioner sebagai acuan level (tidak ikut di mix) agar target -14 LUFS tetap tercapai.

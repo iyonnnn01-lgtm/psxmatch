@@ -125,6 +125,16 @@ def audit_project(project_dir: Path, allow_unwritten: bool = False) -> Tuple[Lis
                         )
                 prev_place = place
 
+    # 2b. Gag density (warning only): target 8-10 visual gags per 60 s (tools/gag_density.py)
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import gag_density
+        gd = gag_density.measure(project_dir)
+        if gd["seconds"] >= 20 and gd["per60"] < 8:
+            warnings.append(f"Gag density {gd['per60']}/60 s (< 8): add visual gags / comedic acts / trigger links (python3 tools/gag_density.py {project_dir}).")
+    except Exception as exc:  # never block the audit because of the counter
+        warnings.append(f"gag_density could not run: {exc}")
+
     # 3. Check work/DNA.json & work/assets.json
     dna_p = project_dir / "work/DNA.json"
     if not dna_p.exists():
