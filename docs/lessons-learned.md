@@ -107,6 +107,7 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Teks overlay yang menempel 0,6 m dari kamera buram karena DOF: panggil `crisp_camera(cam)`.
 - Tekstur prosedural berkoordinat Object perlu `transform_apply(scale=True)`, kalau tidak butirannya melar.
 - `add_whip_pan_link`/`add_zoom_through_link` default lensa 38 mm: berikan lensa yang dipakai adegan (26).
+- `impact_flash` hanya kilatan 7 frame; dulu layar putih sepanjang link. Cek satu frame di tengah dan 10 frame setelahnya.
 - Avatar GLB yang jauh lebih kecil dari biasanya (73 KB vs 1–3 MB) tampil terlipat/rusak. `fetch_rocketbox.py` menolak GLB
   < 500 KB; cek ukuran di log `sync-manifest` kalau satu karakter terlihat aneh sendirian.
 
