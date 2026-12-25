@@ -374,10 +374,13 @@ def add_impact_glitch_link(
     from .psx_overlays import spawn_rewind_glitch_overlay
 
     mid = (frame_a + frame_b) // 2
+    # rewind: garis VHS selama seluruh link. impact_flash: kilatan SINGKAT (7 frame) di sekitar pertukaran,
+    # kalau tidak layar putih penuh selama seluruh link (>1 detik).
+    o_start, o_end = (mid - 3, mid + 4) if trigger_style == "impact_flash" else (frame_a, frame_b)
     overlay = spawn_rewind_glitch_overlay(
         cam_obj=cam,
-        frame_start=frame_a,
-        frame_end=frame_b,
+        frame_start=o_start,
+        frame_end=o_end,
         style=trigger_style,
     )
 
