@@ -231,6 +231,18 @@ def _update_manifest(out_dir: Path, slot_slug: str, info: dict) -> None:
     mf.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+# Avatar utuh berukuran 1–3 MB. File jauh lebih kecil (mis. 73 KB) ternyata skinning-nya rusak: kaki menyatu, lengan
+# seperti kawat (docs/lessons-learned.md §15). Tolak supaya sumber berikutnya dipakai, termasuk untuk cache lama.
+MIN_AVATAR_GLB = 500_000
+
+
+def _usable_avatar_glb(path: Path) -> bool:
+    if not path.exists() or path.stat().st_size < MIN_AVATAR_GLB:
+        return False
+    with path.open("rb") as fh:
+        return fh.read(4) == b"glTF"
+
+
 def fetch_avatar(role_or_name: str, out_dir: Path, slot_slug: Optional[str] = None, slug_seed: str = "default", variant_index: int = 0) -> bool:
     category, avatar_name = resolve_role_to_avatar(role_or_name, slug_seed=slug_seed, variant_index=variant_index)
     slot = _slug_under(slot_slug or role_or_name)
@@ -239,18 +251,25 @@ def fetch_avatar(role_or_name: str, out_dir: Path, slot_slug: Optional[str] = No
 
     # Reuse cached GLB in project or global cache
     cache_glb = CACHE_DIR / "avatars" / f"{_slug_hyphen(avatar_name)}.glb"
-    if glb_dest.exists() and glb_dest.stat().st_size > 256 and glb_dest.read_bytes()[:4] == b"glTF":
+    if _usable_avatar_glb(glb_dest):
         print(f"[SKIP] Ready: {glb_dest}")
         return True
-    if cache_glb.exists() and cache_glb.stat().st_size > 256 and cache_glb.read_bytes()[:4] == b"glTF":
+    if _usable_avatar_glb(cache_glb):
         shutil.copy2(cache_glb, glb_dest)
         print(f"[CACHE] Copied {avatar_name} -> {glb_dest}")
         return True
 
     # Try Source 1 (ch-bas GLB) -> Source 2 (Hugging Face GLB) -> Source 3 (Official FBX sparse)
     meta = _try_download_chbas_glb(avatar_name, glb_dest, is_anim=False)
+    if meta is not None and not _usable_avatar_glb(glb_dest):
+        print(f"[WARN] {avatar_name}: GLB ch-bas terlalu kecil ({glb_dest.stat().st_size:,} B), pakai sumber lain.", file=sys.stderr)
+        glb_dest.unlink()
+        meta = None
     if meta is None:
         meta = _try_download_hf_rocketbox_glb(avatar_name, glb_dest)
+        if meta is not None and not _usable_avatar_glb(glb_dest):
+            glb_dest.unlink()
+            meta = None
     if meta is not None and glb_dest.exists():
         cache_glb.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(glb_dest, cache_glb)
