@@ -487,11 +487,58 @@ def pose_hit(sk: Skeleton, t: float, **kw):
     return d, delta
 
 
+def pose_smash(sk: Skeleton, t: float, lt: float = 0.0, beats=(), **kw):
+    """Pukulan palu bertenaga: ancang-ancang tinggi, hantam cepat pada tiap `beats` (detik sejak awal segmen)."""
+    d, delta = pose_idle(sk, t)
+    U, F = sk.up, sk.fwd
+    up = 0.30                                   # 0 = menghantam, 1 = terangkat tinggi
+    for b in beats:
+        dt = b - lt
+        if 0.0 < dt <= 0.14:
+            up = dt / 0.14                      # ayunan turun cepat
+            break
+        if 0.14 < dt <= 0.60:
+            up = 0.30 + 0.70 * _smooth((0.60 - dt) / 0.34)
+            break
+        if -0.22 <= dt <= 0.0:
+            up = 0.0                            # tahan sesaat setelah kena
+            break
+    o = sk.out["R"]
+    d["upper_arm_R"] = _mix((1.0 - up, _mix((-0.45, U), (0.85, F), (0.06, o))), (up, _mix((0.75, U), (0.35, F), (0.30, o))))
+    d["forearm_R"] = _mix((1.0 - up, _mix((0.95, F), (-0.30, U))), (up, _mix((0.95, U), (-0.15, F))))
+    d["upper_arm_L"] = _mix((-0.40, U), (0.80, F), (0.05, sk.out["L"]))
+    d["forearm_L"] = _mix((0.90, F), (-0.28, U))
+    d["spine"] = _mix((1.0, U), (0.40 - 0.42 * up, F))
+    d.update(_head_dirs(sk, 0.12 - 0.10 * up, 0.0))
+    return d, delta
+
+
+def pose_strain(sk: Skeleton, t: float, **kw):
+    """Menghela sekuat tenaga tetapi nyaris tidak maju: badan sangat condong, kaki berdesak, tubuh gemetar."""
+    d, delta = pose_pull(sk, t, phase=t * 5.0, amp=0.24, lean=0.50 + 0.03 * math.sin(t * 27.0))
+    d.update(_head_dirs(sk, 0.18, 0.06 * math.sin(t * 9.0)))
+    return d, delta
+
+
+def pose_pour(sk: Skeleton, t: float, **kw):
+    """Menuang air dari kendi: dua tangan memegang di depan, badan membungkuk, kendi dimiringkan."""
+    d, delta = pose_idle(sk, t)
+    U, F = sk.up, sk.fwd
+    for s in ("L", "R"):
+        o = sk.out[s]
+        d[f"upper_arm_{s}"] = _mix((-0.55, U), (0.75, F), (0.02, o))
+        d[f"forearm_{s}"] = _mix((0.95, F), (0.05 + 0.05 * math.sin(t * 6.0), U), (-0.22, o))
+    d["spine"] = _mix((1.0, U), (0.24, F))
+    d.update(_head_dirs(sk, 0.16, 0.0))
+    return d, delta
+
+
 PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_sit, "sit_talk": pose_sit_talk,
            "point": pose_point, "hold_up": pose_hold_up, "panic": pose_panic, "cheer": pose_cheer,
            "sprint": pose_sprint, "drive": pose_drive, "brush": pose_brush,
            "surprise": pose_surprise, "shrug": pose_shrug, "wave": pose_wave,
-           "pull": pose_pull, "push": pose_push, "present": pose_present, "hit": pose_hit}
+           "pull": pose_pull, "push": pose_push, "present": pose_present, "hit": pose_hit,
+           "smash": pose_smash, "strain": pose_strain, "pour": pose_pour}
 MOVING = ("walk", "pull", "push")  # preset yang bergerak dari start_xy ke end_xy dan mengikuti jarak tempuh (fase langkah)
 
 

@@ -1,13 +1,42 @@
 {
   "slug": "explainer-piramida",
   "rocketbox_characters": [
-    {"id": "guide", "role": "casual_man"},
-    {"id": "w1", "role": "casual_man"},
-    {"id": "w2", "role": "casual_man"},
-    {"id": "w3", "role": "casual_man"},
-    {"id": "boss", "role": "business"}
+    {
+      "id": "guide",
+      "role": "casual_man"
+    },
+    {
+      "id": "w1",
+      "role": "casual_man"
+    },
+    {
+      "id": "w2",
+      "role": "casual_man"
+    },
+    {
+      "id": "w3",
+      "role": "casual_man"
+    },
+    {
+      "id": "boss",
+      "role": "business"
+    },
+    {
+      "id": "x1",
+      "role": "casual_man"
+    },
+    {
+      "id": "x2",
+      "role": "casual_man"
+    },
+    {
+      "id": "x3",
+      "role": "casual_man"
+    }
   ],
-  "rocketbox_animations": ["idle"],
+  "rocketbox_animations": [
+    "idle"
+  ],
   "characters": [],
   "props": []
 }
