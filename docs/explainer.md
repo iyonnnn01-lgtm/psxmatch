@@ -41,6 +41,31 @@ Periksa frame tengah tiap transisi; bila karakter menutupi layar setelah `zoom_t
 
 Glyph pixel: huruf A–Z, 0–9, `: ? ! $ - . , / % + ± = > ( ) ' *`. Karakter lain tampil kosong.
 
+## Bisa dipahami tanpa suara (anak kecil pun paham)
+Pakai bila penonton harus mengerti dari gambarnya saja.
+- **Satu shot = satu ide**, diperagakan dengan aksi besar: sebab lalu akibat (dipukul → retak → lepas).
+- **Bandingkan dengan benda yang dikenal** (balok vs 2 mobil), dan **salah vs benar** (pasir kering ✗, pasir basah ✓).
+- Teks cukup 1–2 kata besar (`SIRAM!`, `BERAT!`); jangan kalimat.
+- Kemajuan cerita terlihat lewat `progress_bar` (ikon langkah: sekarang oranye, selesai ✓).
+- Sesuatu harus bergerak atau membentur setiap 1–3 detik; tiap benturan diberi debu/percikan, guncangan kecil, dan SFX pada frame yang sama.
+- Perpindahan tidak boleh berhenti di layar kosong lebih dari ±0,5 detik.
+
+### Kit gerak (`engine_bpy/fx_kit.py`)
+| Fungsi | Guna |
+|---|---|
+| `icon_hud` / `icon_world` | ikon `check`, `cross`, `question`, `exclaim`, `drop`, `hammer`, `ramp`, `pyramid`, `star` |
+| `big_word(cam, kata, f0, f1, sub=)` | kata besar berkontur yang muncul membal; `sub=` untuk "(DIDUGA)" |
+| `progress_bar(cam, ikon, states=)` | baris ikon langkah di atas layar |
+| `gauge(cam, label, nilai, warna, f0, f1)` | meteran (mis. tenaga besar vs kecil) |
+| `burst` / `stream` | debu, percikan, konfeti, air, serpihan / curahan air |
+| `drop_bounce` / `arc_move` | jatuh membal (squash) / lompatan melengkung |
+| `shake(cam, frame)` | guncangan saat benturan |
+| `follow_hand(obj, rig, ...)` | alat mengikuti tangan (palu, kendi) |
+
+Pose tambahan: `smash` (ancang-ancang lalu pukul di `beats`), `strain`, `pour`.
+Prop tambahan di `explainer_props`: UFO, mobil mainan, timbangan (`BalanceScale`), palu, pahat, kendi, batu puncak,
+gundukan pasir, retakan, panah chevron.
+
 ## Pengecualian dari gaya v35 (hanya untuk video penjelasan)
 - Figur manekin satu warna (`recon_mannequin`) menggantikan baju foto Rocketbox.
 - DOF dimatikan.
