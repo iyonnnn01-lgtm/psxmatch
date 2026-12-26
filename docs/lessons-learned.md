@@ -105,7 +105,7 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
   **Bangun karakter di `(0,0,0)`** dan biarkan `animate_sequence` memindahkan. Diagnosa: cetak bbox mesh evaluasi
   (`z` minimum jauh di atas 0 = skin rusak).
 - Teks overlay yang menempel 0,6 m dari kamera buram karena DOF: panggil `crisp_camera(cam)`.
-- Tekstur prosedural berkoordinat Object perlu `transform_apply(scale=True)`, kalau tidak butirannya melar.
+- Tekstur prosedural berkoordinat Object perlu `transform_apply(location=False, rotation=False, scale=True)`, kalau tidak butirannya melar (lihat §17).
 - `add_whip_pan_link`/`add_zoom_through_link` default lensa 38 mm: berikan lensa yang dipakai adegan (26).
 - `impact_flash` hanya kilatan 7 frame; dulu layar putih sepanjang link. Cek satu frame di tengah dan 10 frame setelahnya.
 - Avatar GLB yang jauh lebih kecil dari biasanya (73 KB vs 1–3 MB) tampil terlipat/rusak. `fetch_rocketbox.py` menolak GLB
@@ -116,3 +116,11 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Sesudah karakter naik tanjakan, cek juga shot berikutnya (bisa melayang).
 - Label 3D bisa terpotong tepi layar saat kamera pan; `spawn_label` kini menjaganya di dalam layar.
 
+## 17. Animasi bercerita tanpa suara
+- `bpy.ops.object.transform_apply(scale=True)` juga memakai `location=True, rotation=True` secara bawaan: origin pindah ke (0,0,0) sehingga animasi skala/putar membuat objek lenyap atau dobel. Selalu tulis `location=False, rotation=False`.
+- Whip/sky dengan easing Bezier biasa berhenti di tengah (pemandangan kosong ±1 detik). Link sekarang memakai ease-in lalu ease-out.
+- `zoom_through` yang membidik karakter membuat wajah manekin memenuhi layar: bidik dinding/benda bertekstur.
+- Overlay kamera ikut membesar saat lensa berubah: akhiri teks/ikon sebelum pertengahan `zoom_through`.
+- Motion blur dari whip link berlaku sepanjang video sehingga teks buram saat `shake`: keyframe `motion_blur_shutter` 0 di luar jendela whip.
+- Rig cadangan lokal tidak punya tulang tangan (`hand_R`): `fx_kit.hand_points` memakai ujung lengan bawah.
+- Uji gerak murah: render 1 frame tiap 10 frame (20%, 4 sampel), susun jadi lembar kontak, lalu rapatkan di sekitar transisi.

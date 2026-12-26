@@ -72,6 +72,17 @@ def _set_interp(datablocks: List, frame: int, interp: str) -> None:
                         kp.interpolation = interp
 
 
+def _set_ease(datablocks: List, frame: int, interp: str, easing: str) -> None:
+    """Atur interpolasi + easing untuk segmen yang dimulai di `frame`."""
+    for db in datablocks:
+        if db and db.animation_data and db.animation_data.action:
+            for fcu in iter_fcurves(db):
+                for kp in fcu.keyframe_points:
+                    if int(round(kp.co.x)) == frame:
+                        kp.interpolation = interp
+                        kp.easing = easing
+
+
 def _set_visibility_window(objs: List, show_from: int, hide_at: Optional[int] = None) -> None:
     """Toggle a set/location collection's objects cleanly on the exact hidden swap frame."""
     for o in objs or []:
@@ -254,6 +265,8 @@ def add_whip_pan_link(
     cam.location = pos_to; cam.keyframe_insert(data_path="location", frame=frame_b)
     tgt.location = look_to; tgt.keyframe_insert(data_path="location", frame=frame_b)
     _set_interp([cam, tgt], frame_b, "BEZIER")
+    _set_ease([tgt], frame_a, "CUBIC", "EASE_IN")
+    _set_ease([tgt], mid, "CUBIC", "EASE_OUT")
 
     if hide_place_a:
         for o in hide_place_a:
@@ -296,6 +309,8 @@ def add_sky_morph_link(
     cam.location = pos_to; cam.keyframe_insert(data_path="location", frame=frame_b)
     tgt.location = look_to; tgt.keyframe_insert(data_path="location", frame=frame_b)
     _set_interp([cam, tgt], frame_b, "BEZIER")
+    _set_ease([tgt], frame_a, "QUAD", "EASE_IN")
+    _set_ease([tgt], mid, "QUAD", "EASE_OUT")
 
     if hide_place_a:
         for o in hide_place_a:

@@ -66,7 +66,7 @@ Task `support.yml`: `stills`, `castsheet`, `anim_preview`, `timing`, `props_gall
 
 - `CLAUDE.md` — aturan keras v35 (wajib dibaca)
 - `SKILL.md` — alur kerja skill
-- `docs/explainer.md` — video penjelasan / rekonstruksi (judul langkah, label, lintasan, angka)
+- `docs/explainer.md` — video penjelasan / rekonstruksi (judul langkah, label, lintasan, angka), termasuk gaya "paham tanpa suara" (`engine_bpy/fx_kit.py`)
 - `docs/customization.md` — semua pengaturan di satu tempat (assets.json, mood, sampel, variabel lingkungan, CI)
 - `docs/asset-sources.md` — sumber aset luar, lisensi, tier file, katalog 74 link Retro3D
 - `docs/lessons-learned.md` — aturan pra-render dari kesalahan nyata (wajib sebelum render)
