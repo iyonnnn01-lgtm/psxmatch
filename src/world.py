@@ -12,7 +12,7 @@ from engine_bpy import explainer_props as ep
 from engine_bpy import fx_kit as fx
 from src.cast import build_cast
 
-L1, L2, L3 = (130, 170), (400, 440), (700, 740)     # link: (a, b); tukar lokasi di tengah
+L1, L2, L3 = (130, 170), (406, 434), (706, 734)     # link: (a, b); tukar lokasi di tengah
 M1, M2, M3 = 150, 420, 720
 END = 1199
 
@@ -128,9 +128,9 @@ def _animate_cast(cast):
         _still("idle", 0, 94, (7.0, -3.5), front),
         _move("walk", 95, 127, (5.2, -3.4), (1.45, -3.5)),
         _still("cheer", 128, M1 - 1, (1.45, -3.5), front),
-        _still("present", M1, 269, (-71.25, 0.2), (-69.0, -3.0), hand="L"),
-        _still("surprise", 270, 299, (-71.25, 0.2), (-69.0, -3.0)),
-        _still("cheer", 300, M2 - 1, (-71.25, 0.2), (-70.0, -9.0)),
+        _still("present", M1, 269, (-70.9, 0.2), (-69.0, -3.0), hand="L"),
+        _still("surprise", 270, 299, (-70.9, 0.2), (-69.0, -3.0)),
+        _still("cheer", 300, M2 - 1, (-70.9, 0.2), (-70.0, -9.0)),
         *road(2.85, 0.42),
         *ramp("pull", 2.85, 0.42),
     ])
@@ -322,7 +322,7 @@ def build_world(project_dir: Path, story) -> dict:
 
     cx = bx + 0.62
     quarry = ((cx, -5.4, 2.15), (cx, 0.3, 1.15))
-    add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.0, -11.4, 3.3), (0.1, -3.2, 1.7), quarry[0], quarry[1],
+    add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.0, -11.4, 3.3), (0.1, -1.0, 4.4), quarry[0], quarry[1],
                           lens_start=26, lens_peak=62, lens_end=26, emerge_ratio=0.85)
     weigh = ((TX, -9.5, 2.9), (TX, 0.3, 1.9))
     keyframe_leg_beat(cam, tgt, L1[1], 204, 292, quarry[0], (cx, -5.0, 2.0), (cx - 0.15, -5.0, 2.05),
@@ -400,8 +400,8 @@ def build_world(project_dir: Path, story) -> dict:
     fx.big_word(cam, "ALIEN?", 30, 63, color_hex="#7ef7ff")
     fx.icon_world(cam, "cross", (-0.95, -4.4, 4.5), 62, 93, size=2.3, name="X_ufo")
     fx.big_word(cam, "BUKAN!", 64, 96, color_hex="#ff5a4f")
-    fx.big_word(cam, "MANUSIA!", 112, 140, color_hex="#ffd23f")
-    fx.icon_hud(cam, "check", 114, 140, ny=0.69, size=0.24, name="OK_human")
+    fx.big_word(cam, "MANUSIA!", 108, L1[0] + 2, color_hex="#ffd23f")
+    fx.icon_hud(cam, "check", 110, L1[0] + 2, ny=0.69, size=0.24, name="OK_human")
 
     fx.progress_bar(cam, ["hammer", "drop", "ramp", "pyramid"],
                     [(168, M2, 0), (M2, M3, 1), (M3, 868, 2), (868, 1046, 3), (1046, END + 1, 4)])
@@ -410,7 +410,7 @@ def build_world(project_dir: Path, story) -> dict:
         fx.big_word(cam, "TOK!", f, f + 22, color_hex="#ffffff", name=f"TOK{i}")
     fx.big_word(cam, "KREK!", 264, 298, color_hex="#ff8a3d")
     fx.big_word(cam, "BERAT!", 340, 372, color_hex="#ff5a4f", name="W_heavy1")
-    fx.big_word(cam, "2 MOBIL", 376, L2[0] + 14, color_hex="#ffd23f", sub="±2,5 TON")
+    fx.big_word(cam, "2 MOBIL", 376, L2[0] + 6, color_hex="#ffd23f", sub="±2,5 TON")
 
     fx.icon_hud(cam, "cross", 468, 532, ny=0.70, size=0.27, name="X_dry")
     fx.big_word(cam, "BERAT!", 468, 538, color_hex="#ff5a4f", sub="PASIR KERING", name="W_heavy2", ny=0.215)

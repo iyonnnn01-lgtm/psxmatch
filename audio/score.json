@@ -2,47 +2,57 @@
  "sections": [
   {
    "t0": 0.0,
-   "t1": 5.7,
+   "t1": 5.0,
    "mood": "wonder",
    "name": "pembuka",
    "key": "D",
-   "bpm": 84,
-   "intensity": 0.55
-  },
-  {
-   "t0": 5.7,
-   "t1": 13.3,
-   "mood": "explainer",
-   "name": "tambang",
-   "key": "D",
-   "bpm": 104,
+   "bpm": 96,
    "intensity": 0.6
   },
   {
-   "t0": 13.3,
-   "t1": 22.7,
+   "t0": 5.0,
+   "t1": 14.0,
    "mood": "explainer",
-   "name": "jalur",
+   "name": "tambang",
    "key": "D",
-   "bpm": 104,
-   "intensity": 0.7
+   "bpm": 120,
+   "intensity": 0.65
   },
   {
-   "t0": 22.7,
-   "t1": 30.2,
+   "t0": 14.0,
+   "t1": 20.33,
+   "mood": "explainer",
+   "name": "pasir_kering",
+   "key": "D",
+   "mode": "minor",
+   "bpm": 90,
+   "intensity": 0.5
+  },
+  {
+   "t0": 20.33,
+   "t1": 24.0,
+   "mood": "explainer",
+   "name": "pasir_basah",
+   "key": "D",
+   "bpm": 124,
+   "intensity": 0.75
+  },
+  {
+   "t0": 24.0,
+   "t1": 34.73,
    "mood": "wonder",
    "name": "tanjakan",
    "key": "D",
-   "bpm": 96,
+   "bpm": 110,
    "intensity": 0.8,
    "arc": "build"
   },
   {
-   "t0": 30.2,
-   "t1": 35.0,
+   "t0": 34.73,
+   "t1": 40.0,
    "mood": "triumph",
    "name": "jadi",
-   "intensity": 0.65,
+   "intensity": 0.75,
    "end": "ring"
   }
  ],

@@ -6,13 +6,13 @@ Voice = `voice/voice.wav`, gain only (no EQ, no compression, no pitch).
 ## Files
 | file | content |
 |---|---|
-| `mix.wav` | final mix, 48 kHz, stereo, 24-bit, 1,680,000 samples = 35.000 s |
+| `mix.wav` | final mix, 48 kHz, stereo, 24-bit, 1,920,000 samples = 40.000 s |
 | `stem_voice.wav` / `stem_music.wav` / `stem_sfx.wav` | stems at mix gain (they sum to the mix before the master limiter) |
 
 ## Master loudness (own BS.1770-4 meter)
-- Integrated **-14.0 LUFS**, true peak **-2.0 dBTP**, LRA 1.5 LU, max momentary -10.1 LUFS, max short-term -12.6 LUFS
-- Stems: voice -99.0 LUFS, music -15.2 LUFS, sfx -18.8 LUFS (voice gain +19.41 dB, same gain on every stem)
-- Master limiter (4x oversampled look-ahead, ceiling -2.0 dBTP): max gain reduction 2.26 dB, active (>0.1 dB) on 6.83 % of samples, >0.5 dB on 2.49 %
+- Integrated **-14.0 LUFS**, true peak **-2.0 dBTP**, LRA 4.5 LU, max momentary -10.1 LUFS, max short-term -11.0 LUFS
+- Stems: voice -99.0 LUFS, music -16.2 LUFS, sfx -15.9 LUFS (voice gain +19.90 dB, same gain on every stem)
+- Master limiter (4x oversampled look-ahead, ceiling -2.0 dBTP): max gain reduction 8.40 dB, active (>0.1 dB) on 17.24 % of samples, >0.5 dB on 8.36 %
 
 ffmpeg ebur128 cross-check:
 ```
@@ -21,10 +21,10 @@ Summary:
     I:         -14.0 LUFS
     Threshold: -24.0 LUFS
   Loudness range:
-    LRA:         1.5 LU
-    Threshold: -34.0 LUFS
-    LRA low:   -14.6 LUFS
-    LRA high:  -13.1 LUFS
+    LRA:         4.5 LU
+    Threshold: -34.1 LUFS
+    LRA low:   -16.0 LUFS
+    LRA high:  -11.5 LUFS
   True peak:
     Peak:       -2.0 dBFS
 ```
@@ -34,53 +34,96 @@ bed = music + sfx. margin = voice - bed (integrated over the section). speech me
 
 | section (shots) | time s | voice | music | sfx | bed | margin LU | speech median LU | speech p10 LU |
 |---|---|---|---|---|---|---|---|---|
-| office (1) | 0.00-8.73 | - | -15.6 | -19.0 | -14.3 | -84.7 | nan | nan |
-| street_chase (2) | 8.73-15.67 | - | -15.4 | -19.3 | -13.9 | -85.1 | nan | nan |
-| street_van (3) | 15.67-26.67 | - | -15.4 | -18.3 | -13.8 | -85.2 | nan | nan |
-| office_end (4) | 26.67-35.00 | - | -14.6 | -18.3 | -13.7 | -85.3 | nan | nan |
+| dataran (1) | 0.00-5.00 | - | -16.1 | -17.6 | -13.9 | -85.1 | nan | nan |
+| tambang (2) | 5.00-14.00 | - | -17.1 | -14.6 | -13.6 | -85.4 | nan | nan |
+| jalur (3) | 14.00-24.00 | - | -17.0 | -18.0 | -14.8 | -84.2 | nan | nan |
+| tanjakan (4) | 24.00-40.00 | - | -15.4 | -15.2 | -12.7 | -86.3 | nan | nan |
 
 ## Music map (the mood score, audio/score.json)
-Music target per section, LU under the voice (after a -3 dB speech duck keyed from words.json): tenggat -12.0, kejar -11.5, ujung jalan -12.0, selesai -11.0. Applied section gains (dB): tenggat -16.0, kejar -16.6, ujung jalan -17.3, selesai -16.5.
+Music target per section, LU under the voice (after a -3 dB speech duck keyed from words.json): pembuka -13.0, tambang -14.0, pasir_kering -14.0, pasir_basah -14.0, tanjakan -13.0, jadi -11.0. Applied section gains (dB): pembuka -18.6, tambang -19.5, pasir_kering -19.0, pasir_basah -19.3, tanjakan -18.5, jadi -16.6.
 
 Rides (music only, dB): none
 
-- **tenggat** (comedy) 0.00-8.70 s, key D minor, 112 bpm, 4/4, chords I vi ii V7, intensity 0.55, level -10.0 LU; layers: bass:pluck, perc:comedy, melody:marimba, pulse:stac
-- **kejar** (chase) 8.70-16.30 s, key C minor, 150 bpm, 4/4, chords i VI VII i, intensity 0.85, level -9.5 LU; layers: bass:pluck, perc:driving, pulse:stac, pad:tremolo, brass:hits
-- **ujung jalan** (cheerful) 16.30-26.70 s, key C major, 108 bpm, 4/4, chords I V vi IV, intensity 0.70, level -10.0 LU; layers: pad:warm, bass:pluck, perc:shuffle, melody:glock, arp:marimba
-- **selesai** (triumph) 26.70-35.00 s, key C major, 116 bpm, 4/4, chords I IV V I, intensity 0.60, level -9.0 LU; layers: pad:strings, bass:tuba, perc:triumph, brass:hits, melody:horn
-- 34.10 s (frame 1023): final chord (resolve) rings out
+- **pembuka** (wonder) 0.00-5.00 s, key D lydian, 96 bpm, 4/4, chords I II vi IV, intensity 0.60, level -11.0 LU; layers: pad:strings, bass:sub, perc:soft8, melody:glock, arp:harp
+- **tambang** (explainer) 5.00-14.00 s, key D major, 120 bpm, 4/4, chords I V vi IV, intensity 0.65, level -12.0 LU; layers: pad:warm, bass:pluck, perc:soft8, arp:marimba, melody:keys
+- **pasir_kering** (explainer) 14.00-20.33 s, key D minor, 90 bpm, 4/4, chords I V vi IV, intensity 0.50, level -12.0 LU; layers: pad:warm, bass:pluck, perc:soft8, arp:marimba, melody:keys
+- **pasir_basah** (explainer) 20.33-24.00 s, key D major, 124 bpm, 4/4, chords I V vi IV, intensity 0.75, level -12.0 LU; layers: pad:warm, bass:pluck, perc:soft8, arp:marimba, melody:keys
+- **tanjakan** (wonder) 24.00-34.73 s, key D lydian, 110 bpm, 4/4, chords I II vi IV, intensity 0.80, level -11.0 LU; layers: pad:strings, bass:sub, perc:soft8, melody:glock, arp:harp
+- **jadi** (triumph) 34.73-40.00 s, key C major, 116 bpm, 4/4, chords I IV V I, intensity 0.75, level -9.0 LU; layers: pad:strings, bass:tuba, perc:triumph, brass:hits, melody:horn
+- 39.10 s (frame 1173): final chord (resolve) rings out
 
 ## SFX events
-Level convention: every EVENT has a naive level (LU vs the voice stem, as the event's max momentary loudness); applied = naive - 6 dB (standard mix rule) + distance/intensity offsets. BEDS are integrated loudness, not reduced. 'mix LUFS' = the event's max momentary loudness in the final mix (voice stem = -3.6 LUFS integrated). 
+Level convention: every EVENT has a naive level (LU vs the voice stem, as the event's max momentary loudness); applied = naive - 6 dB (standard mix rule) + distance/intensity offsets. BEDS are integrated loudness, not reduced. 'mix LUFS' = the event's max momentary loudness in the final mix (voice stem = -3.1 LUFS integrated). 
 
 | # | time s | frame | cue | what | naive LU | applied LU | mix LUFS | pan |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 0.100 | 3.0 | camera_click | camera shutter | -10 | -16.0 | -19.6 | +0.00 |
-| 2 | 2.000 | 60.0 | chime | soft ascending chime (glockenspiel) | -8 | -14.0 | -17.6 | +0.00 |
-| 3 | 2.100 | 63.0 | cloth | cloth rustle | -16 | -22.0 | -25.6 | +0.00 |
-| 4 | 3.650 | 109.5 | boing | cartoon spring | -6 | -12.0 | -15.6 | +0.00 |
-| 5 | 3.800 | 114.0 | heartbeat | n heartbeats (lub-dub) {"n": 8} | -12 | -18.0 | -21.6 | +0.00 |
-| 6 | 3.900 | 117.0 | step | n footsteps; mat = stone wood gravel grass sand snow mud metal carpet; gap seconds, weight {"n": 4, "mat": "carpet", "gap": 0.55, "weight": 0.9} | -14 | -20.0 | -23.6 | +0.70 |
-| 7 | 5.800 | 174.0 | sting_hit | bright orchestral stab (surprise) | -5 | -11.0 | -14.6 | +0.00 |
-| 8 | 6.670 | 200.1 | ting | bright glint / ting for a detail catching the light | -9 | -15.0 | -18.6 | +0.00 |
-| 9 | 7.800 | 234.0 | riser | tension build, pitch and noise rise to the end | -10 | -16.0 | -19.6 | +0.00 |
-| 10 | 9.430 | 282.9 | impact | cinematic boom: sub drop + body + tail | -8 | -14.0 | -17.6 | +0.00 |
-| 11 | 9.430 | 282.9 | whoosh | air sweep: dir up / down / none {"dir": "down"} | -4 | -10.0 | -13.6 | +0.00 |
-| 12 | 9.600 | 288.0 | alarm | alarm bell: rapid ringing | -18 | -24.0 | -27.6 | +0.00 |
-| 13 | 9.600 | 288.0 | step | n footsteps; mat = stone wood gravel grass sand snow mud metal carpet; gap seconds, weight {"n": 34, "mat": "stone", "gap": 0.17, "weight": 1.0} | -13 | -19.0 | -22.6 | +0.00 |
-| 14 | 10.100 | 303.0 | engine_hum (bed, integrated) | BED: engine hum; rpm = speed {"rpm": 1.3} | -27 | -27.0 | -30.6 | +0.00 |
-| 15 | 10.200 | 306.0 | step | n footsteps; mat = stone wood gravel grass sand snow mud metal carpet; gap seconds, weight {"n": 30, "mat": "stone", "gap": 0.17, "weight": 1.0} | -14 | -20.0 | -23.6 | -0.30 |
-| 16 | 16.200 | 486.0 | swish | short high swing (sword, arrow, tail) | -5 | -11.0 | -14.6 | +0.00 |
-| 17 | 16.300 | 489.0 | whoosh | air sweep: dir up / down / none {"dir": "none"} | -5 | -11.0 | -14.6 | +0.00 |
-| 18 | 17.000 | 510.0 | step | n footsteps; mat = stone wood gravel grass sand snow mud metal carpet; gap seconds, weight {"n": 14, "mat": "stone", "gap": 0.18, "weight": 1.0} | -13 | -19.0 | -22.6 | +0.00 |
-| 19 | 18.700 | 561.0 | slide_whistle | slide whistle f0 -> f1 | -6 | -12.0 | -15.6 | +0.00 |
-| 20 | 18.900 | 567.0 | boing | cartoon spring | -8 | -14.0 | -17.6 | +0.00 |
-| 21 | 19.500 | 585.0 | sting_hit | bright orchestral stab (surprise) | -5 | -11.0 | -14.6 | +0.00 |
-| 22 | 21.400 | 642.0 | coin | coin ring | -7 | -13.0 | -16.6 | +0.00 |
-| 23 | 21.500 | 645.0 | sparkle | random high twinkles | -12 | -18.0 | -21.6 | +0.00 |
-| 24 | 23.400 | 702.0 | sad_trombone | comedic failure: four falling wah notes | -9 | -15.0 | -18.6 | +0.00 |
-| 25 | 26.200 | 786.0 | time_warp | time jump: reverse swell + chime + low thud | -6 | -12.0 | -15.6 | +0.00 |
-| 26 | 27.330 | 819.9 | impact | cinematic boom: sub drop + body + tail | -7 | -13.0 | -16.6 | +0.00 |
-| 27 | 27.400 | 822.0 | ting | bright glint / ting for a detail catching the light | -10 | -16.0 | -19.6 | +0.00 |
-| 28 | 32.000 | 960.0 | applause (bed, integrated) | BED: applause (stereo) | -16 | -16.0 | -19.6 | +0.00 |
-| 29 | 32.000 | 960.0 | powerup | rising arpeggio sparkle | -8 | -14.0 | -17.6 | +0.00 |
+| 1 | 0.000 | 0.0 | wind (bed, integrated) | BED: wind with gusts (stereo); whistle 0..1 | -31 | -31.0 | -34.1 | +0.00 |
+| 2 | 0.067 | 2.0 | slide_whistle | slide whistle f0 -> f1 {"f0": 500, "f1": 1400} | -12 | -18.0 | -21.1 | +0.00 |
+| 3 | 1.133 | 34.0 | powerup | rising arpeggio sparkle | -14 | -20.0 | -23.1 | +0.00 |
+| 4 | 2.067 | 62.0 | bonk | cartoon bonk | -5 | -11.0 | -14.1 | +0.00 |
+| 5 | 2.133 | 64.0 | sad_trombone | comedic failure: four falling wah notes {"d": 1.2} | -12 | -18.0 | -21.1 | +0.00 |
+| 6 | 2.933 | 88.0 | zip | cartoon zip: fast rising whoosh with a tone | -8 | -14.0 | -17.1 | +0.00 |
+| 7 | 3.333 | 100.0 | pop | pop | -10 | -16.0 | -19.1 | +0.00 |
+| 8 | 3.600 | 108.0 | pop | pop | -10 | -16.0 | -19.1 | +0.00 |
+| 9 | 3.800 | 114.0 | chime | soft ascending chime (glockenspiel) | -8 | -14.0 | -17.1 | +0.00 |
+| 10 | 3.867 | 116.0 | pop | pop | -10 | -16.0 | -19.1 | +0.00 |
+| 11 | 4.133 | 124.0 | pop | pop | -10 | -16.0 | -19.1 | +0.00 |
+| 12 | 5.000 | 150.0 | whoosh | air sweep: dir up / down / none | -6 | -12.0 | -15.1 | +0.00 |
+| 13 | 5.733 | 172.0 | pop | pop | -8 | -14.0 | -17.1 | +0.00 |
+| 14 | 6.667 | 200.0 | clang | struck metal plate: f = pitch, size {"d": 0.5, "f": 880} | -15 | -21.0 | -24.1 | +0.00 |
+| 15 | 6.667 | 200.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "size": 1.3} | -3 | -9.0 | -12.1 | +0.00 |
+| 16 | 7.733 | 232.0 | clang | struck metal plate: f = pitch, size {"d": 0.5, "f": 880} | -15 | -21.0 | -24.1 | +0.00 |
+| 17 | 7.733 | 232.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "size": 1.3} | -3 | -9.0 | -12.1 | +0.00 |
+| 18 | 8.800 | 264.0 | clang | struck metal plate: f = pitch, size {"d": 0.5, "f": 880} | -15 | -21.0 | -24.1 | +0.00 |
+| 19 | 8.800 | 264.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "size": 1.3} | -3 | -9.0 | -12.1 | +0.00 |
+| 20 | 8.933 | 268.0 | snap | wood snap / beam breaking, with splinter ticks | -7 | -13.0 | -16.1 | +0.00 |
+| 21 | 9.333 | 280.0 | stomp | heavy stamp on the ground (spear butt, boot) {"size": 2.0} | -3 | -9.0 | -12.1 | +0.00 |
+| 22 | 9.367 | 281.0 | debris | small stones tumbling | -12 | -18.0 | -21.1 | +0.00 |
+| 23 | 10.133 | 304.0 | swish | short high swing (sword, arrow, tail) | -8 | -14.0 | -17.1 | +0.00 |
+| 24 | 11.200 | 336.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "wood", "size": 1.8} | -4 | -10.0 | -13.1 | +0.00 |
+| 25 | 11.333 | 340.0 | creak | stick-slip creak: f0 pitch, rough | -12 | -18.0 | -21.1 | +0.00 |
+| 26 | 11.867 | 356.0 | boing | cartoon spring | -9 | -15.0 | -18.1 | +0.00 |
+| 27 | 11.867 | 356.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "metal"} | -6 | -12.0 | -15.1 | +0.00 |
+| 28 | 12.467 | 374.0 | boing | cartoon spring | -9 | -15.0 | -18.1 | +0.00 |
+| 29 | 12.467 | 374.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "metal"} | -6 | -12.0 | -15.1 | +0.00 |
+| 30 | 13.133 | 394.0 | chime | soft ascending chime (glockenspiel) | -8 | -14.0 | -17.1 | +0.00 |
+| 31 | 14.000 | 420.0 | whoosh | air sweep: dir up / down / none | -5 | -11.0 | -14.1 | +0.00 |
+| 32 | 14.267 | 428.0 | creak | stick-slip creak: f0 pitch, rough | -10 | -16.0 | -19.1 | +0.00 |
+| 33 | 15.067 | 452.0 | scrape | rough scrape (helmet lifted, metal on stone) {"d": 2.0} | -11 | -17.0 | -20.1 | +0.00 |
+| 34 | 15.600 | 468.0 | sad_trombone | comedic failure: four falling wah notes {"d": 1.6} | -10 | -16.0 | -19.1 | +0.00 |
+| 35 | 18.200 | 546.0 | pop | pop | -8 | -14.0 | -17.1 | +0.00 |
+| 36 | 18.500 | 555.0 | water_pour | water poured {"d": 1.6} | -5 | -11.0 | -14.1 | +0.00 |
+| 37 | 20.000 | 600.0 | splash | water splash (size) {"size": 0.6} | -12 | -18.0 | -21.1 | +0.00 |
+| 38 | 20.333 | 610.0 | slide_whistle | slide whistle f0 -> f1 {"f0": 400, "f1": 1200} | -10 | -16.0 | -19.1 | +0.00 |
+| 39 | 20.467 | 614.0 | scrape | rough scrape (helmet lifted, metal on stone) {"d": 2.4, "rough": 6.0} | -14 | -20.0 | -23.1 | +0.00 |
+| 40 | 21.333 | 640.0 | powerup | rising arpeggio sparkle | -9 | -15.0 | -18.1 | +0.00 |
+| 41 | 24.000 | 720.0 | whoosh | air sweep: dir up / down / none | -6 | -12.0 | -15.1 | +0.00 |
+| 42 | 24.533 | 736.0 | clink | small bright metal/glass tap {"f": 1400} | -13 | -19.0 | -22.1 | +0.00 |
+| 43 | 24.533 | 736.0 | pop | pop | -10 | -16.0 | -19.1 | +0.00 |
+| 44 | 24.767 | 743.0 | clink | small bright metal/glass tap {"f": 1660} | -13 | -19.0 | -22.1 | +0.00 |
+| 45 | 24.933 | 748.0 | chime | soft ascending chime (glockenspiel) | -10 | -16.0 | -19.1 | +0.00 |
+| 46 | 25.000 | 750.0 | clink | small bright metal/glass tap {"f": 1920} | -13 | -19.0 | -22.1 | +0.00 |
+| 47 | 25.000 | 750.0 | scrape | rough scrape (helmet lifted, metal on stone) {"d": 3.0, "rough": 9.0} | -15 | -21.0 | -24.1 | +0.00 |
+| 48 | 25.233 | 757.0 | clink | small bright metal/glass tap {"f": 2180} | -13 | -19.0 | -22.1 | +0.00 |
+| 49 | 25.467 | 764.0 | clink | small bright metal/glass tap {"f": 2440} | -13 | -19.0 | -22.1 | +0.00 |
+| 50 | 28.867 | 866.0 | swish | short high swing (sword, arrow, tail) | -10 | -16.0 | -19.1 | +0.00 |
+| 51 | 30.167 | 905.0 | stomp | heavy stamp on the ground (spear butt, boot) {"size": 2.0} | -4 | -10.0 | -13.1 | +0.00 |
+| 52 | 30.167 | 905.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "pitch": 0.8} | -7 | -13.0 | -16.1 | +0.00 |
+| 53 | 31.167 | 935.0 | stomp | heavy stamp on the ground (spear butt, boot) {"size": 1.8} | -4 | -10.0 | -13.1 | +0.00 |
+| 54 | 31.167 | 935.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "pitch": 0.92} | -7 | -13.0 | -16.1 | +0.00 |
+| 55 | 32.067 | 962.0 | stomp | heavy stamp on the ground (spear butt, boot) {"size": 1.6} | -4 | -10.0 | -13.1 | +0.00 |
+| 56 | 32.067 | 962.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "pitch": 1.04} | -7 | -13.0 | -16.1 | +0.00 |
+| 57 | 32.867 | 986.0 | stomp | heavy stamp on the ground (spear butt, boot) {"size": 1.4} | -4 | -10.0 | -13.1 | +0.00 |
+| 58 | 32.867 | 986.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "pitch": 1.1600000000000001} | -7 | -13.0 | -16.1 | +0.00 |
+| 59 | 33.600 | 1008.0 | stomp | heavy stamp on the ground (spear butt, boot) {"size": 1.2} | -4 | -10.0 | -13.1 | +0.00 |
+| 60 | 33.600 | 1008.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "stone", "pitch": 1.28} | -7 | -13.0 | -16.1 | +0.00 |
+| 61 | 34.067 | 1022.0 | riser | tension build, pitch and noise rise to the end {"d": 0.65} | -14 | -20.0 | -23.1 | +0.00 |
+| 62 | 34.733 | 1042.0 | impact | cinematic boom: sub drop + body + tail | -4 | -10.0 | -13.1 | +0.00 |
+| 63 | 34.767 | 1043.0 | cymbal | cymbal crash | -9 | -15.0 | -18.1 | +0.00 |
+| 64 | 34.867 | 1046.0 | sparkle | random high twinkles | -9 | -15.0 | -18.1 | +0.00 |
+| 65 | 35.000 | 1050.0 | applause (bed, integrated) | BED: applause (stereo) | -13 | -13.0 | -16.1 | +0.00 |
+| 66 | 36.400 | 1092.0 | fanfare | short brass fanfare (midi notes, beats) | -9 | -15.0 | -18.1 | +0.00 |
+| 67 | 36.833 | 1105.0 | slide_whistle | slide whistle f0 -> f1 {"f0": 900, "f1": 1500} | -14 | -20.0 | -23.1 | +0.00 |
+| 68 | 37.500 | 1125.0 | sparkle | random high twinkles | -12 | -18.0 | -21.1 | +0.00 |
+| 69 | 38.000 | 1140.0 | chime | soft ascending chime (glockenspiel) | -9 | -15.0 | -18.1 | +0.00 |
+| 70 | 39.333 | 1180.0 | zip | cartoon zip: fast rising whoosh with a tone | -12 | -18.0 | -21.1 | +0.00 |
