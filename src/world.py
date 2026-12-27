@@ -51,9 +51,9 @@ def _ramp_z(x, y=0.0):
 def _road_x(f):
     """Kereta: macet di pasir kering (420-540), diam saat disiram, meluncur (610-699)."""
     if f < 610:
-        return 66.0 + 0.35 * _ease_profile((f - 430) / 100.0, 0.3, 0.3)
+        return 66.0 + 0.10 * _ease_profile((f - 430) / 100.0, 0.3, 0.3)
     if f < 700:
-        return 66.35 + 5.15 * _ease_profile((f - 610) / 89.0, 0.1, 0.2)
+        return 66.1 + 5.4 * _ease_profile((f - 610) / 89.0, 0.1, 0.2)
     return 71.5 + (f - 699) * 0.012
 
 
@@ -61,9 +61,16 @@ def _ramp_sled_x(f):
     return 131.2 + 5.2 * _ease_profile((f - 728) / 122.0, 0.08, 0.08)
 
 
-def _ropes(prefix, root, dx_end, z_end):
-    for i, y in enumerate((-0.32, 0.32)):
-        r = ep.spawn_rope(f"{prefix}_{i}", (0.85, y, 0.3), (dx_end, y, z_end), radius=0.032)
+PULLERS = ((2.05, -0.42), (2.85, 0.42))   # (jarak di depan kereta, sisi) untuk w1 dan w2
+PUSHER_DX = -1.62
+
+
+def _ropes(prefix, root, slope=0.0):
+    """Tali dari muka balok ke genggaman penarik (pose `haul`), dalam koordinat kereta yang miring `slope`."""
+    for i, (dx, y) in enumerate(PULLERS):
+        x, h = dx - 0.20, 0.87
+        end = (x / math.cos(slope) + h * math.sin(slope), y - 0.14, h * math.cos(slope) - 0.02)
+        r = ep.spawn_rope(f"{prefix}_{i}", (0.76, y - 0.14, 0.50), end, radius=0.030)
         r.parent = root
 
 
@@ -92,35 +99,35 @@ def _animate_cast(cast):
     beats = [(f - M1) / 30.0 for f in STRIKES]
 
     animate_sequence(g, [
-        _still("point", 0, 61, (0.2, -3.9), (-0.9, -1.0)),
-        _still("shrug", 62, 94, (0.2, -3.9), front),
-        _still("talk", 95, 127, (0.2, -3.9), front),
-        _still("cheer", 128, M1 - 1, (0.2, -3.9), front),
+        _still("point", 0, 61, (0.3, -3.9), (-3.0, -4.6)),
+        _still("shrug", 62, 94, (0.3, -3.9), front),
+        _still("talk", 95, 127, (0.3, -3.9), front),
+        _still("cheer", 128, M1 - 1, (0.3, -3.9), front),
         _still("idle", M1, M2 - 1, (-76.0, 2.0), (-70.0, -5.0)),
         _still("idle", M2, 519, (62.0, -2.5), (70.0, -2.5)),
         _move("walk", 520, 547, (64.4, -2.4), (67.15, -1.25)),
         _still("pour", 548, 604, (67.15, -1.25), (80.0, -1.25)),
         _move("walk", 605, 640, (67.15, -1.25), (64.8, -2.8)),
         _still("cheer", 641, M3 - 1, (64.8, -2.8), (66.0, -9.0)),
-        _still("idle", M3, 949, (150.5, -2.0), (143.0, -12.0)),
-        _move("walk", 950, 1040, (150.5, -2.0), (143.1, -4.3)),
-        _still("cheer", 1041, END, (143.1, -4.3), (143.0, -12.0)),
+        _still("idle", M3, 1027, (149.2, -4.0), (143.0, -4.3)),
+        _move("walk", 1028, 1068, (149.2, -4.0), (143.1, -4.3)),
+        _still("cheer", 1069, END, (143.1, -4.3), (143.0, -12.0)),
     ])
     animate_sequence(boss, [
-        _still("idle", 0, 94, (-8.0, -2.0), front),
-        _move("walk", 95, 116, (-5.4, -2.0), (-1.95, -2.3)),
-        _still("cheer", 117, M1 - 1, (-1.95, -2.3), front),
+        _still("idle", 0, 85, (-8.0, -2.0), front),
+        _move("walk", 86, 112, (-5.4, -2.0), (-1.95, -2.3)),
+        _still("cheer", 113, M1 - 1, (-1.95, -2.3), front),
         _still("idle", M1, M2 - 1, (-77.0, 0.0), (-70.0, -5.0)),
         _still("point", M2, M3 - 1, (68.8, 2.6), (90.0, 2.6)),
-        _still("idle", M3, 954, (152.0, -2.4), (143.0, -12.0)),
-        _move("walk", 955, 1045, (152.0, -2.4), (145.4, -4.0)),
-        _still("cheer", 1046, END, (145.4, -4.0), (143.0, -12.0)),
+        _still("idle", M3, 1029, (150.4, -3.6), (145.4, -4.0)),
+        _move("walk", 1030, 1066, (150.4, -3.6), (145.4, -4.0)),
+        _still("cheer", 1067, END, (145.4, -4.0), (143.0, -12.0)),
     ])
 
     def road(dx, dy):
-        return [_still("strain", M2, 540, (_road_x(M2) + dx + 0.1, dy), (100.0, dy)),
-                _still("idle", 541, 609, (_road_x(M2) + dx + 0.1, dy), (100.0, dy)),
-                _move("pull", 610, 699, (66.45 + dx, dy), (71.5 + dx, dy), ease=(0.1, 0.2)),
+        return [_still("tug", M2, 540, (_road_x(M2) + dx + 0.05, dy), (100.0, dy)),
+                _still("idle", 541, 609, (_road_x(M2) + dx + 0.05, dy), (100.0, dy)),
+                _move("haul", 610, 699, (66.1 + dx, dy), (71.5 + dx, dy), ease=(0.1, 0.2)),
                 _still("cheer", 700, M3 - 1, (71.5 + dx, dy), (71.5 + dx, -9.0))]
 
     def ramp(kind, dx, dy):
@@ -131,41 +138,41 @@ def _animate_cast(cast):
 
     w1_x = -68.45
     animate_sequence(w1, [
-        _still("idle", 0, 94, (-7.0, -3.5), front),
-        _move("walk", 95, 116, (-4.4, -3.4), (-1.05, -3.5)),
-        _still("cheer", 117, M1 - 1, (-1.05, -3.5), front),
+        _still("idle", 0, 85, (-7.0, -3.5), front),
+        _move("walk", 86, 112, (-4.4, -3.4), (-1.05, -3.5)),
+        _still("cheer", 113, M1 - 1, (-1.05, -3.5), front),
         _still("smash", M1, 290, (w1_x, 0.45), (-80.0, 0.45), beats=beats),
         _still("cheer", 291, M2 - 1, (w1_x, 0.45), (w1_x, -9.0)),
         *road(2.05, -0.42),
-        *ramp("pull", 2.05, -0.42),
+        *ramp("haul", 2.05, -0.42),
     ])
     animate_sequence(w2, [
-        _still("idle", 0, 94, (7.0, -3.5), front),
-        _move("walk", 95, 116, (4.4, -3.4), (1.3, -3.5)),
-        _still("cheer", 117, M1 - 1, (1.3, -3.5), front),
+        _still("idle", 0, 85, (7.0, -3.5), front),
+        _move("walk", 86, 112, (4.4, -3.4), (1.3, -3.5)),
+        _still("cheer", 113, M1 - 1, (1.3, -3.5), front),
         _still("present", M1, 269, (-70.9, 0.2), (-69.0, -3.0), hand="L"),
         _still("surprise", 270, 299, (-70.9, 0.2), (-69.0, -3.0)),
         _still("cheer", 300, M2 - 1, (-70.9, 0.2), (-70.0, -9.0)),
         *road(2.85, 0.42),
-        *ramp("pull", 2.85, 0.42),
+        *ramp("haul", 2.85, 0.42),
     ])
     animate_sequence(w3, [
-        _still("idle", 0, 94, (8.0, -2.6), front),
-        _move("walk", 95, 116, (5.4, -2.3), (2.0, -2.2)),
-        _still("cheer", 117, M1 - 1, (2.0, -2.2), front),
+        _still("idle", 0, 85, (8.0, -2.6), front),
+        _move("walk", 86, 112, (5.4, -2.3), (2.0, -2.2)),
+        _still("cheer", 113, M1 - 1, (2.0, -2.2), front),
         _still("idle", M1, M2 - 1, (-77.5, 2.5), (-70.0, -5.0)),
-        _still("strain", M2, 540, (_road_x(M2) - 1.3, 0.0), (100.0, 0.0)),
-        _still("idle", 541, 609, (_road_x(M2) - 1.3, 0.0), (100.0, 0.0)),
-        _move("push", 610, 699, (66.45 - 1.3, 0.0), (71.5 - 1.3, 0.0), ease=(0.1, 0.2)),
-        _still("cheer", 700, M3 - 1, (71.5 - 1.3, 0.0), (70.2, -9.0)),
-        *ramp("push", -1.3, 0.0),
+        _still("brace", M2, 540, (_road_x(M2) + PUSHER_DX, 0.0), (100.0, 0.0)),
+        _still("idle", 541, 609, (_road_x(M2) + PUSHER_DX, 0.0), (100.0, 0.0)),
+        _move("shove", 610, 699, (66.1 + PUSHER_DX, 0.0), (71.5 + PUSHER_DX, 0.0), ease=(0.1, 0.2)),
+        _still("cheer", 700, M3 - 1, (71.5 + PUSHER_DX, 0.0), (70.2, -9.0)),
+        *ramp("shove", PUSHER_DX, 0.0),
     ])
-    for cid, start, stop, f0 in (("x1", (154.0, -3.2), (141.0, -3.7), 960), ("x2", (152.5, -4.8), (142.05, -4.9), 950),
-                                 ("x3", (151.0, -3.0), (144.3, -3.8), 952)):
+    for cid, start, stop, f0 in (("x1", (136.6, -3.7), (141.0, -3.7), 1030), ("x2", (137.4, -4.9), (142.05, -4.9), 1026),
+                                 ("x3", (149.6, -3.3), (144.3, -3.8), 1026)):
         animate_sequence(cast[cid], [
             _still("idle", 0, f0 - 1, start, (stop[0], start[1])),
-            _move("walk", f0, 1042, start, stop),
-            _still("cheer", 1043, END, stop, (143.0, -12.0)),
+            _move("walk", f0, 1064, start, stop),
+            _still("cheer", 1065, END, stop, (143.0, -12.0)),
         ])
 
 
@@ -192,7 +199,7 @@ def build_world(project_dir: Path, story) -> dict:
     # ---------- jalur
     ep.build_wet_strip("WET", 66.95, 74.5, 0.0, 1.7, 556, 602)
     road_root, _ = ep.spawn_sled_with_block("SLED_A", (_road_x(M2), 0.0, 0.0))
-    _ropes("ROPE_A", road_root, 1.95, 1.28)
+    _ropes("ROPE_A", road_root)
     for f in list(range(M2, M3, 3)) + [M3]:
         _key(road_root, f, location=(_road_x(f), 0.0, 0.0))
     for i, x in enumerate((63.0, 66.5, 71.0, 74.5, 77.5)):
@@ -206,12 +213,12 @@ def build_world(project_dir: Path, story) -> dict:
         fx.drop_bounce(obj, fr, height=5.0, fall=14, squash=0.16)
     ep.build_ramp("RAMP", (RAMP_X0, 5.0), (RAMP_X1, 5.0), 2.6, RAMP_H)
     ramp_root, _ = ep.spawn_sled_with_block("SLED_B", (_ramp_sled_x(M3), 5.0, _ramp_z(_ramp_sled_x(M3))))
-    _ropes("ROPE_B", ramp_root, 1.95, 1.55)
     slope = math.atan(RAMP_H / (RAMP_X1 - RAMP_X0))
+    _ropes("ROPE_B", ramp_root, slope)
     for f in list(range(M3, 850, 4)) + [850, 880]:
         x = _ramp_sled_x(f)
         _key(ramp_root, f, location=(x, 5.0, _ramp_z(x) + 0.02), rotation_euler=(0.0, -slope, 0.0))
-    for i, (x, y, r) in enumerate(((127.5, 3.0, 25), (128.4, 6.8, -15), (133.4, 1.6, 40), (137.8, 0.4, -30))):
+    for i, (x, y, r) in enumerate(((127.5, 3.0, 25), (128.4, 6.8, -15))):
         ep.spawn_stone_block(f"RAMP_BLK{i}", (1.1, 0.8, 0.65), (x, y, 0.0), rot_z_deg=r)
     cap = ep.spawn_capstone("CAPSTONE", (PYR[0], PYR[1], 6.4), size=1.7)
 
@@ -275,7 +282,7 @@ def build_world(project_dir: Path, story) -> dict:
             _key(car, f, location=(p[0], p[1], p[2] + lift + 3.2 * (1.0 - u * u)))
 
     # ---------- jalur: gundukan pasir kering, kendi air
-    mound = toon.add_dune("MOUND", (_road_x(M2) + 1.15, 0.0, 0.0), 0.92, 0.55, "#c89a55", depth=1.4)
+    mound = toon.add_dune("MOUND", (_road_x(M2) + 1.15, 0.0, 0.0), 1.35, 0.34, "#c89a55", depth=1.5)
     for f, k in ((M2, 0.05), (440, 0.25), (475, 0.8), (510, 1.0), (545, 1.0), (568, 0.02)):
         _key(mound, f, location=(_road_x(f) + 1.15, 0.0, 0.0), scale=(k, max(0.3, k), k))
     ek._show_window(mound, M2, 570)
@@ -333,12 +340,14 @@ def build_world(project_dir: Path, story) -> dict:
     # ---------- kamera
     cam, tgt = create_narrative_camera(location=(0.0, -15.5, 4.6), target=(0.0, 0.0, 4.0), lens_mm=26.0)
     ek.crisp_camera(cam)
-    keyframe_leg_beat(cam, tgt, 0, 96, L1[0], (0.0, -12.4, 3.5), (0.0, -10.0, 2.7), (0.0, -9.7, 2.65),
-                      (0.0, 0.0, 3.5), (0.0, -2.8, 2.25), lens_start=26, lens_end=26)
+    keyframe_leg_beat(cam, tgt, 0, 96, 115, (0.0, -10.4, 3.3), (0.0, -9.2, 2.85), (0.0, -11.3, 3.25),
+                      (0.0, -2.0, 2.7), (0.0, -2.8, 1.7), (0.0, -2.8, 0.45), lens_start=26, lens_end=26)
+    _key(cam, 123, location=(0.0, -11.3, 3.25))   # tahan agar rombongan terlihat, baru mendongak ke celah zoom
+    _key(tgt, 123, location=(0.0, -2.8, 0.45))
 
     cx = bx + 0.62
     quarry = ((cx, -5.4, 2.15), (cx, 0.3, 1.15))
-    add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.0, -9.7, 2.65), (0.1, -1.0, 4.4), quarry[0], quarry[1],
+    add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.0, -11.3, 3.25), (0.1, -1.0, 4.4), quarry[0], quarry[1],
                           lens_start=26, lens_peak=62, lens_end=26, emerge_ratio=0.85)
     weigh = ((TX, -9.5, 2.9), (TX, 0.3, 1.9))
     keyframe_leg_beat(cam, tgt, L1[1], 204, 292, quarry[0], (cx, -5.0, 2.0), (cx - 0.15, -5.0, 2.05),
@@ -412,8 +421,8 @@ def build_world(project_dir: Path, story) -> dict:
         fx.burst(f"CONF{i}", (x, -3.6, 2.2), f, "confetti", count=44, life=70, scale=1.1, seed=60 + i)
 
     # ---------- bahasa gambar di layar (tanpa suara pun terbaca)
-    fx.icon_world(cam, "cross", (-0.95, -4.4, 4.5), 62, 93, size=1.6, name="X_ufo")
-    fx.icon_hud(cam, "check", 110, L1[0] + 2, ny=0.69, size=0.24, name="OK_human")
+    fx.icon_world(cam, "cross", (-0.95, -4.4, 3.95), 62, 93, size=0.9, name="X_ufo")
+    fx.icon_hud(cam, "check", 110, L1[0] + 2, ny=0.76, size=0.24, name="OK_human")
 
     fx.progress_bar(cam, ["hammer", "drop", "ramp", "pyramid"],
                     [(168, M2, 0), (M2, M3, 1), (M3, 868, 2), (868, 1046, 3), (1046, END + 1, 4)])

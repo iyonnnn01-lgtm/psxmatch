@@ -46,7 +46,7 @@ def build_decor() -> None:
     toon.scatter_pebbles("D4_PEB", 128.0, 139.0, -1.5, 3.4, 60, seed=5)
 
     # susunan akhir
-    for i, (x, y, h, lean) in enumerate(((139.0, 0.9, 3.3, -0.2), (147.0, 0.7, 3.8, 0.3), (134.0, 13.0, 4.2, 0.5),
+    for i, (x, y, h, lean) in enumerate(((136.0, 9.0, 4.2, -0.3), (147.0, 0.7, 3.8, 0.3), (134.0, 13.0, 4.2, 0.5),
                                          (151.6, 3.6, 4.0, -0.5))):
         toon.add_palm(f"D5_PALM{i}", (x, y, 0.0), height=h, lean=lean, seed=70 + i)
     toon.add_jar("D5_JAR", (140.7, -2.6, 0.0), 1.1)
