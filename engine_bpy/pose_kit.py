@@ -487,6 +487,39 @@ def pose_hit(sk: Skeleton, t: float, **kw):
     return d, delta
 
 
+def pose_haul(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.36, lean: float = 0.45, **kw):
+    """Menarik tali: badan condong ke depan, dua tangan di BELAKANG pinggul menggenggam tali yang menuju beban.
+    Tangan berada kira-kira 0,14 m di belakang posisi kaki, setinggi 0,86 m (pasang ujung tali di sana)."""
+    d, delta = pose_walk(sk, t, phase=phase, amp=amp, lean=lean, bob=0.02, elbow=0.2)
+    U, F = sk.up, sk.fwd
+    for s in ("L", "R"):
+        d[f"upper_arm_{s}"] = _mix((-0.80, U), (-0.50, F), (0.10, sk.out[s]))
+        d[f"forearm_{s}"] = _mix((-0.75, U), (-0.45, F), (-0.12, sk.out[s]))
+    d.update(_head_dirs(sk, 0.04, 0.0))
+    return d, delta
+
+
+def pose_tug(sk: Skeleton, t: float, **kw):
+    """`haul` di tempat: kaki berdesak, badan makin condong dan gemetar (bebannya nyaris tidak bergerak)."""
+    return pose_haul(sk, t, phase=t * 4.0, amp=0.20, lean=0.60 + 0.04 * math.sin(t * 24.0))
+
+
+def pose_shove(sk: Skeleton, t: float, phase: float = 0.0, amp: float = 0.34, lean: float = 0.45, **kw):
+    """Mendorong beban setinggi pinggang-dada: badan condong, dua tangan menempel di depan."""
+    d, delta = pose_walk(sk, t, phase=phase, amp=amp, lean=lean, bob=0.02, elbow=0.2)
+    U, F = sk.up, sk.fwd
+    for s in ("L", "R"):
+        d[f"upper_arm_{s}"] = _mix((0.62, F), (-0.75, U), (0.08, sk.out[s]))
+        d[f"forearm_{s}"] = _mix((0.97, F), (-0.08, U))
+    d.update(_head_dirs(sk, 0.02, 0.0))
+    return d, delta
+
+
+def pose_brace(sk: Skeleton, t: float, **kw):
+    """`shove` di tempat: mendorong sekuat tenaga tanpa maju."""
+    return pose_shove(sk, t, phase=t * 4.0, amp=0.20, lean=0.55 + 0.04 * math.sin(t * 24.0))
+
+
 def pose_smash(sk: Skeleton, t: float, lt: float = 0.0, beats=(), **kw):
     """Pukulan palu bertenaga: ancang-ancang tinggi, hantam cepat pada tiap `beats` (detik sejak awal segmen)."""
     d, delta = pose_idle(sk, t)
@@ -538,8 +571,9 @@ PRESETS = {"idle": pose_idle, "talk": pose_talk, "walk": pose_walk, "sit": pose_
            "sprint": pose_sprint, "drive": pose_drive, "brush": pose_brush,
            "surprise": pose_surprise, "shrug": pose_shrug, "wave": pose_wave,
            "pull": pose_pull, "push": pose_push, "present": pose_present, "hit": pose_hit,
-           "smash": pose_smash, "strain": pose_strain, "pour": pose_pour}
-MOVING = ("walk", "pull", "push")  # preset yang bergerak dari start_xy ke end_xy dan mengikuti jarak tempuh (fase langkah)
+           "smash": pose_smash, "strain": pose_strain, "pour": pose_pour,
+           "haul": pose_haul, "tug": pose_tug, "shove": pose_shove, "brace": pose_brace}
+MOVING = ("walk", "pull", "push", "haul", "shove")  # preset yang bergerak dari start_xy ke end_xy dan mengikuti jarak tempuh (fase langkah)
 
 
 # ============================================================================ animasi
