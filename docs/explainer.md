@@ -66,9 +66,36 @@ Pose tambahan: `smash` (ancang-ancang lalu pukul di `beats`), `strain`, `pour`.
 Prop tambahan di `explainer_props`: UFO, mobil mainan, timbangan (`BalanceScale`), palu, pahat, kendi, batu puncak,
 gundukan pasir, retakan, panah chevron.
 
+## Gaya kartun (opsional, video penjelasan saja)
+Untuk penonton anak-anak atau bila pengguna memberi contoh kartun bergaris hitam. Karakter dibuat prosedural (tanpa
+Rocketbox), dunia memakai warna datar dua tingkat + garis Freestyle, render bebas noise dan cepat (≤8 sampel).
+
+| Langkah | Panggilan |
+|---|---|
+| Di awal `build_world` | `toon_kit.setup(scene)` (menggantikan `apply_psx_mood`) |
+| Pemeran di `src/cast.py` | `toon_char.build_toon_character(cid, outfit="worker"\|"guide"\|"boss", head="short"\|"band"\|"cap"\|"nemes", ...)` |
+| Hiasan latar | `toon_kit.add_palm` / `add_rock` / `add_jar` / `add_basket` / `add_tuft` / `add_dune` / `add_cloud` / `scatter_pebbles` |
+| Bayangan | `toon_kit.blob_shadows({cid: armature}, warna, f0, f1)` |
+| Paling akhir | `toon_kit.finish(scene, cam)` |
+
+- Nama tulang sama dengan `pose_kit`, jadi preset gerak langsung jalan. Kosongkan `rocketbox_characters` dan
+  `rocketbox_animations` di `work/assets.json`.
+- **Pakaian mengikuti latar** (piramida → kain lilit, tunik, nemes; cerita kota → rancang pakaian kota). Outfit yang
+  tersedia saat ini bertema Mesir kuno; latar lain perlu fungsi pakaian baru di `toon_char.py`.
+- Wajah polos (hidung + telinga) secara default; `face="expressive"` + `set_face(rig, [(frame, mood)])` bila perlu mata
+  dan mulut.
+- Ikon, bilah langkah, meteran, dan angka otomatis versi halus (`toon_hud`) setelah `setup`. Jangan pakai `big_word`
+  (huruf pixel); teks cukup lewat caption.
+- **Caption satu baris, maksimal 3 kata.** `work/words.json`:
+  `{"style": "toon", "phrases": [{"s": 0.07, "e": 1.13, "t": "Siapa yang buat?"}]}`.
+  `captions.py` menolak frasa > 3 kata atau waktu yang bertumpuk. Letaknya y≈1450, jadi HUD bawah taruh di `ny` ≤ 0,11.
+- Objek yang sebagian tertanam di tanah bisa tergaris di bagian tersembunyinya: buat kubah (`add_dune`), bukan bola.
+- Hiasan jangan berada di antara kamera dan aksi (termasuk selama gerak transisi); periksa still tiap lokasi.
+
 ## Pengecualian dari gaya v35 (hanya untuk video penjelasan)
 - Figur manekin satu warna (`recon_mannequin`) menggantikan baju foto Rocketbox.
 - DOF dimatikan.
+- Gaya kartun di atas: view `Standard`, Freestyle ON, tanpa Rocketbox.
 
 Bila pengguna minta video cerita biasa, aturan gaya v35 yang berlaku.
 
