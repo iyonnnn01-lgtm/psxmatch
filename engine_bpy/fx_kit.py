@@ -19,6 +19,7 @@ except ImportError:  # pragma: no cover
     bpy = None
 
 from . import explainer_kit as ek
+from . import toon_hud
 
 # ----------------------------------------------------------------------------------------------
 # Ikon pixel 11x11
@@ -66,6 +67,8 @@ def _draw_icon(buf, w, h, icon: str, x0: int, y0: int, scale: int, rgba):
 
 
 def _badge_image(name: str, icon: str, color_hex: Optional[str] = None):
+    if toon_hud.active():
+        return toon_hud.badge_image(name, icon, color_hex or ICON_COLORS.get(icon, "#333333"))
     s = 64
     buf = ek._blank(s, s)
     c = s / 2.0 - 0.5
@@ -135,6 +138,11 @@ def progress_bar(cam, icons: Sequence[str], states: Sequence[Tuple[int, int, int
     n = len(icons)
     cell, w, h = 52, 52 * n + 4, 56
     for si, (f0, f1, active) in enumerate(states):
+        if toon_hud.active():
+            nm = f"{name}_{si}"
+            img = toon_hud.progress_image(nm, icons, active)
+            planes.append(ek._hud_strip(cam, nm, img, 0.5, ny, wfrac, f0, f1, strength=1.0))
+            continue
         buf = ek._blank(w, h)
         for i, icon in enumerate(icons):
             cx, cy = 2 + cell * i + cell / 2.0 - 0.5, h / 2.0 - 0.5
@@ -159,6 +167,10 @@ def progress_bar(cam, icons: Sequence[str], states: Sequence[Tuple[int, int, int
 
 def gauge(cam, label: str, value: float, color_hex: str, f0: int, f1: int, ny: float = 0.115, name: str = "GAUGE"):
     """Meteran besar (mis. TENAGA): terisi `value` 0..1 dengan warna merah/hijau."""
+    if toon_hud.active():
+        nm = f"{name}_{f0}"
+        return ek._hud_strip(cam, nm, toon_hud.gauge_image(nm, label, value, color_hex), 0.5, ny, 0.64, f0, f1,
+                             strength=1.0, lens_lock=False, dist=0.57)
     w, h = 170, 40
     buf = ek._blank(w, h)
     ek._fill(buf, w, h, 0, 0, w, h, (0.03, 0.03, 0.05, 0.82))

@@ -301,7 +301,16 @@ def spawn_counter_hud(cam_obj, texts: Sequence[str], f0: int, f1: int, ny: float
     w = max(text_width_px(t, sc) for t in texts) + 20
     h = 7 * sc + 14
     planes = []
+    smooth = None
+    if bpy.context.scene.get("psx_toon"):
+        from . import toon_hud
+        smooth = toon_hud.pill_images(name, texts, accent_hex)
     for i, txt in enumerate(texts):
+        if smooth:
+            a = f0 + i * slot
+            b = f1 if i == n - 1 else a + slot
+            planes.append(_hud_strip(cam_obj, f"{name}_{i}", smooth[i], 0.5, ny, wfrac * 0.8, a, b, strength=1.0))
+            continue
         buf = _blank(w, h)
         _fill(buf, w, h, 0, 0, w, h, (0.02, 0.03, 0.05, 0.78))
         _fill(buf, w, h, 0, h - 3, w, 3, (*hex_rgb(accent_hex), 1.0))

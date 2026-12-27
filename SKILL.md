@@ -21,7 +21,7 @@ Baca `docs/camera-semitake.md`, `docs/hybrid-blender-style.md`, `docs/claude-qa-
 - **Multi-Mode Stacking & Anti-Gore:** Bebas menumpuk `XRAY + CUTAWAY + MICRO_FLOW` / `THERMAL` / `HIGHLIGHT`; `[MODE: SPLIT]` dilarang; `[MODE: CUTAWAY]` dilarang membelah manusia/hewan.
 
 ## Video penjelasan / rekonstruksi / simulasi
-Baca **`docs/explainer.md`** lebih dulu. Susun: hook (pertanyaan) → 3–4 langkah bernomor → angka penutup yang menyambung ke awal. Verifikasi fakta sebelum menulis angka. Pakai `explainer_kit.py` + `explainer_props.py`, preset `present`/`hit`/`pull`/`push`, dan `crisp_camera(cam)`. Bila harus dipahami tanpa suara (untuk anak-anak), pakai `fx_kit.py` (ikon ✓/✗, kata besar, progress bar, debu/guncangan; preset `smash`/`strain`/`pour`) sesuai bagian "Bisa dipahami tanpa suara" di `docs/explainer.md`.
+Baca **`docs/explainer.md`** lebih dulu. Susun: hook (pertanyaan) → 3–4 langkah bernomor → angka penutup yang menyambung ke awal. Verifikasi fakta sebelum menulis angka. Pakai `explainer_kit.py` + `explainer_props.py`, preset `present`/`hit`/`pull`/`push`, dan `crisp_camera(cam)`. Bila harus dipahami tanpa suara (untuk anak-anak), pakai `fx_kit.py` (ikon ✓/✗, kata besar, progress bar, debu/guncangan; preset `smash`/`strain`/`pour`) sesuai bagian "Bisa dipahami tanpa suara" di `docs/explainer.md`. Untuk tampilan kartun bergaris hitam (karakter prosedural, outfit sesuai latar, caption 1 baris maks. 3 kata) ikuti bagian "Gaya kartun" (`toon_kit.py` + `toon_char.py`).
 
 ## Alur Produksi 8 Tahap (GitHub Actions ↔ Claude AI)
 1. **Intake:** Tanyakan titik mulai (ide, naskah, voiceover). Susun cerita ~2,8 kata/detik (55–75 detik) dengan **8–10 visual gag** & transisi berpemicu.
