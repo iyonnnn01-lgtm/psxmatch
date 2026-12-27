@@ -10,6 +10,8 @@ Styles:
                  thick hard black pixel outline, positioned at y = 1345 px (~70% of 1920 height) — matching the
                  "HIDE ONE PAPERCLIP" / "A ONE-HOUR HEAD START" retro PS1 video aesthetic.
   classic:       Original Archivo Black white fill + black outline + soft drop shadow.
+  toon:          Video penjelasan gaya kartun: Poppins Bold putih bergaris tipis, SATU baris, maks. 3 kata.
+                 words.json berbentuk {"style": "toon", "phrases": [{"s": detik, "e": detik, "t": "teks"}]}.
 """
 import json, os, re, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -176,6 +178,43 @@ def draw_caption_classic(im, text, scale=SCALE):
     return Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
 
 
+TOON_FONT = os.path.join(HERE, "fonts", "Poppins-Bold.ttf")
+TOON_MAX_WORDS = 3
+TOON_FONT_PX = 80
+TOON_CENTER_Y = 1450
+
+
+def toon_timeline(phrases, fps=30):
+    """[(frame_awal, frame_akhir, teks)] dari frasa; menolak > 3 kata, baris ganda, atau waktu bertumpuk."""
+    tl, last = [], 0
+    for i, p in enumerate(phrases):
+        t = str(p["t"]).strip()
+        a, b = int(round(float(p["s"]) * fps)), int(round(float(p["e"]) * fps))
+        if not t or "\n" in t or len(t.split()) > TOON_MAX_WORDS:
+            raise ValueError(f"phrases[{i}] harus 1 baris, 1-{TOON_MAX_WORDS} kata: {t!r}")
+        if b <= a or a < last:
+            raise ValueError(f"phrases[{i}] waktunya terbalik atau menimpa frasa sebelumnya: {t!r}")
+        tl.append((a, b, t)); last = b
+    return tl
+
+
+def draw_caption_toon(im, text, age=99):
+    """`age` = frame sejak frasa muncul, untuk pantulan kecil."""
+    k = im.height / 1920.0
+    pop = {0: 0.86, 1: 1.06, 2: 1.03}.get(age, 1.0)
+    size = max(8, int(round(TOON_FONT_PX * k * pop)))
+    font = ImageFont.truetype(TOON_FONT, size)
+    while font.getlength(text) > im.width * MAX_W and size > 8:
+        size -= 2; font = ImageFont.truetype(TOON_FONT, size)
+    ow = max(1, int(round(6 * k)))
+    x, y = im.width / 2.0, TOON_CENTER_Y * k
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    ink = (20, 20, 26, 255)
+    d.text((x, y + ow), text, font=font, anchor="mm", fill=(20, 20, 26, 130), stroke_width=ow, stroke_fill=(20, 20, 26, 130))
+    d.text((x, y), text, font=font, anchor="mm", fill=(255, 255, 255, 255), stroke_width=ow, stroke_fill=ink)
+    return Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
+
+
 def draw_caption(im, text, scale=SCALE, style="psx"):
     resolved = resolve_caption_style(style)
     return draw_caption_classic(im, text, scale) if resolved == "classic" and FONT else draw_caption_psx(im, text, scale, resolved)
@@ -184,17 +223,18 @@ def draw_caption(im, text, scale=SCALE, style="psx"):
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     opt = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
-    words = json.load(open(a[0])); src = a[1]; out = opt("--out", "frames_cap")
-    scale = float(opt("--scale", SCALE)); style = resolve_caption_style(opt("--style", "auto"))
+    words = json.load(open(a[0], encoding="utf-8")); src = a[1]; out = opt("--out", "frames_cap")
+    toon = isinstance(words, dict) and words.get("style") == "toon"
+    scale = float(opt("--scale", SCALE)); style = "toon" if toon else resolve_caption_style(opt("--style", "auto"))
     os.makedirs(out, exist_ok=True)
     files = sorted(f for f in os.listdir(src) if re.match(r"f\d{4}\.jpg$", f))
     rng = opt("--frames")
     if rng: lo, hi = map(int, rng.split("-")); files = [f for f in files if lo <= int(f[1:5]) <= hi]
-    tl = timeline(groups(words))
+    tl = toon_timeline(words["phrases"]) if toon else timeline(groups(words))
     for f in files:
         n = int(f[1:5]); im = Image.open(os.path.join(src, f)).convert("RGB")
-        t = next((c for s, e, c in tl if s <= n < e), None)
-        if t: im = draw_caption(im, t, scale, style)
+        hit = next(((s, c) for s, e, c in tl if s <= n < e), None)
+        if hit: im = draw_caption_toon(im, hit[1], n - hit[0]) if toon else draw_caption(im, hit[1], scale, style)
         im.save(os.path.join(out, f), quality=95, subsampling=0)
     print(f"{len(files)} frames -> {out}  ({len(tl)} captions, style {style}, scale {scale})")
 

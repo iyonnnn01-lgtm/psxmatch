@@ -1,1 +1,105 @@
-[]
+{
+ "style": "toon",
+ "phrases": [
+  {
+   "s": 0.0667,
+   "e": 1.1333,
+   "t": "Siapa yang buat?"
+  },
+  {
+   "s": 1.2,
+   "e": 2.0667,
+   "t": "Alien, ya?"
+  },
+  {
+   "s": 2.1333,
+   "e": 3.2,
+   "t": "Bukan alien!"
+  },
+  {
+   "s": 3.3333,
+   "e": 4.8667,
+   "t": "Manusia yang buat!"
+  },
+  {
+   "s": 5.7333,
+   "e": 6.5333,
+   "t": "Batu dipahat"
+  },
+  {
+   "s": 6.6,
+   "e": 8.7333,
+   "t": "Tok! Tok! Tok!"
+  },
+  {
+   "s": 8.8667,
+   "e": 10.0667,
+   "t": "Batu lepas!"
+  },
+  {
+   "s": 10.2,
+   "e": 11.6667,
+   "t": "Satu batu saja"
+  },
+  {
+   "s": 11.8667,
+   "e": 13.4667,
+   "t": "Seberat dua mobil!"
+  },
+  {
+   "s": 14.5333,
+   "e": 15.4667,
+   "t": "Ditarik ramai-ramai"
+  },
+  {
+   "s": 15.5333,
+   "e": 18.0,
+   "t": "Pasir kering: berat!"
+  },
+  {
+   "s": 18.2,
+   "e": 20.2667,
+   "t": "Diduga disiram air"
+  },
+  {
+   "s": 20.4,
+   "e": 23.3333,
+   "t": "Jadi licin!"
+  },
+  {
+   "s": 24.6,
+   "e": 26.7333,
+   "t": "Naik lewat tanjakan"
+  },
+  {
+   "s": 26.8667,
+   "e": 28.9333,
+   "t": "Ini masih teori"
+  },
+  {
+   "s": 30.1333,
+   "e": 32.0667,
+   "t": "Disusun satu-satu"
+  },
+  {
+   "s": 32.1333,
+   "e": 34.5333,
+   "t": "Sekitar 20 tahun"
+  },
+  {
+   "s": 34.8,
+   "e": 36.3333,
+   "t": "Puncaknya dipasang!"
+  },
+  {
+   "s": 36.4667,
+   "e": 37.7333,
+   "t": "Piramida jadi!"
+  },
+  {
+   "s": 37.8667,
+   "e": 39.9667,
+   "t": "Hebat, kan?"
+  }
+ ]
+}

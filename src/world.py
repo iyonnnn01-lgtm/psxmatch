@@ -1,16 +1,18 @@
-"""explainer-piramida v2: cerita bergambar (dataran + UFO, tambang + timbangan, jalur pasir, tanjakan + susunan lapis)."""
+"""explainer-piramida v3: gaya kartun (dataran + UFO, tambang + timbangan, jalur pasir, tanjakan + susunan lapis)."""
 import math
 from pathlib import Path
 import bpy
 from mathutils import Vector
-from engine_bpy.lighting_volumetric import apply_psx_mood
 from engine_bpy.onetake_cam import (create_narrative_camera, keyframe_leg_beat, add_zoom_through_link,
                                     add_whip_pan_link, add_sky_morph_link)
 from engine_bpy.pose_kit import animate_sequence, _ease_profile
 from engine_bpy import explainer_kit as ek
 from engine_bpy import explainer_props as ep
 from engine_bpy import fx_kit as fx
+from engine_bpy import toon_kit as toon
+from engine_bpy import toon_char as tc
 from src.cast import build_cast
+from src.decor import build_decor
 
 L1, L2, L3 = (130, 170), (406, 434), (706, 734)     # link: (a, b); tukar lokasi di tengah
 M1, M2, M3 = 150, 420, 720
@@ -20,7 +22,20 @@ QX, TX, RX = -70.0, -63.8, 70.0                     # tambang, timbangan, jalur
 RAMP_X0, RAMP_X1, RAMP_H = 130.0, 139.0, 2.4
 PYR = (143.0, 8.0)
 STRIKES = (200, 232, 264)
-COLORS = {"guide": "guide", "boss": "overseer"}     # sisanya pekerja
+FACES = {   # (frame, raut)
+    "guide": [(0, "smile"), (30, "wow"), (62, "smile"), (96, "happy"), (150, "smile"), (641, "happy"), (950, "smile"),
+              (1041, "happy")],
+    "boss": [(0, "smile"), (30, "wow"), (95, "smile"), (128, "happy"), (150, "smile"), (1046, "happy")],
+    "w1": [(0, "smile"), (30, "wow"), (95, "smile"), (128, "happy"), (150, "effort"), (291, "happy"), (420, "effort"),
+           (541, "sad"), (610, "effort"), (700, "happy"), (728, "effort"), (851, "happy")],
+    "w2": [(0, "smile"), (30, "wow"), (95, "smile"), (128, "happy"), (150, "smile"), (270, "wow"), (300, "happy"),
+           (420, "effort"), (541, "sad"), (610, "smile"), (700, "happy"), (728, "effort"), (851, "happy")],
+    "w3": [(0, "smile"), (30, "wow"), (95, "smile"), (128, "happy"), (150, "smile"), (420, "effort"), (541, "sad"),
+           (610, "effort"), (700, "happy"), (728, "effort"), (851, "happy")],
+    "x1": [(0, "smile"), (1043, "happy")],
+    "x2": [(0, "smile"), (1043, "happy")],
+    "x3": [(0, "smile"), (1043, "happy")],
+}
 
 
 def _key(obj, frame, **vals):
@@ -93,8 +108,8 @@ def _animate_cast(cast):
     ])
     animate_sequence(boss, [
         _still("idle", 0, 94, (-8.0, -2.0), front),
-        _move("walk", 95, 127, (-6.2, -2.4), (-2.6, -2.7)),
-        _still("cheer", 128, M1 - 1, (-2.6, -2.7), front),
+        _move("walk", 95, 116, (-5.4, -2.0), (-1.95, -2.3)),
+        _still("cheer", 117, M1 - 1, (-1.95, -2.3), front),
         _still("idle", M1, M2 - 1, (-77.0, 0.0), (-70.0, -5.0)),
         _still("point", M2, M3 - 1, (68.8, 2.6), (90.0, 2.6)),
         _still("idle", M3, 954, (152.0, -2.4), (143.0, -12.0)),
@@ -117,8 +132,8 @@ def _animate_cast(cast):
     w1_x = -68.45
     animate_sequence(w1, [
         _still("idle", 0, 94, (-7.0, -3.5), front),
-        _move("walk", 95, 127, (-5.2, -3.4), (-1.35, -3.5)),
-        _still("cheer", 128, M1 - 1, (-1.35, -3.5), front),
+        _move("walk", 95, 116, (-4.4, -3.4), (-1.05, -3.5)),
+        _still("cheer", 117, M1 - 1, (-1.05, -3.5), front),
         _still("smash", M1, 290, (w1_x, 0.45), (-80.0, 0.45), beats=beats),
         _still("cheer", 291, M2 - 1, (w1_x, 0.45), (w1_x, -9.0)),
         *road(2.05, -0.42),
@@ -126,8 +141,8 @@ def _animate_cast(cast):
     ])
     animate_sequence(w2, [
         _still("idle", 0, 94, (7.0, -3.5), front),
-        _move("walk", 95, 127, (5.2, -3.4), (1.45, -3.5)),
-        _still("cheer", 128, M1 - 1, (1.45, -3.5), front),
+        _move("walk", 95, 116, (4.4, -3.4), (1.3, -3.5)),
+        _still("cheer", 117, M1 - 1, (1.3, -3.5), front),
         _still("present", M1, 269, (-70.9, 0.2), (-69.0, -3.0), hand="L"),
         _still("surprise", 270, 299, (-70.9, 0.2), (-69.0, -3.0)),
         _still("cheer", 300, M2 - 1, (-70.9, 0.2), (-70.0, -9.0)),
@@ -136,8 +151,8 @@ def _animate_cast(cast):
     ])
     animate_sequence(w3, [
         _still("idle", 0, 94, (8.0, -2.6), front),
-        _move("walk", 95, 127, (6.4, -2.8), (2.75, -2.6)),
-        _still("cheer", 128, M1 - 1, (2.75, -2.6), front),
+        _move("walk", 95, 116, (5.4, -2.3), (2.0, -2.2)),
+        _still("cheer", 117, M1 - 1, (2.0, -2.2), front),
         _still("idle", M1, M2 - 1, (-77.5, 2.5), (-70.0, -5.0)),
         _still("strain", M2, 540, (_road_x(M2) - 1.3, 0.0), (100.0, 0.0)),
         _still("idle", 541, 609, (_road_x(M2) - 1.3, 0.0), (100.0, 0.0)),
@@ -155,7 +170,7 @@ def _animate_cast(cast):
 
 
 def build_world(project_dir: Path, story) -> dict:
-    apply_psx_mood("desert_heat", enable_world_haze=False)
+    toon.setup(bpy.context.scene)
     ep.build_sand_ground("SAND", center=(40.0, 20.0), size=(340.0, 170.0))
 
     # ---------- dataran: piramida jadi
@@ -202,9 +217,9 @@ def build_world(project_dir: Path, story) -> dict:
 
     # ---------- pemeran
     cast = build_cast(project_dir)
-    for cid, rig in cast.items():
-        ek.recon_mannequin(rig, COLORS.get(cid, "worker"))
     _animate_cast(cast)
+    for cid, rig in cast.items():
+        tc.set_face(rig, FACES[cid])
 
     # ---------- palu, pahat, balok yang dipahat (posisi mengikuti tangan pekerja di saat pukulan)
     ph, d = fx.hand_points(cast["w1"], STRIKES[0], "R")
@@ -228,6 +243,7 @@ def build_world(project_dir: Path, story) -> dict:
                                          (bx - 0.63, yf, zt)], 0.05)]
     for segs, f_on in zip(cracks, (STRIKES[0], STRIKES[1], STRIKES[1])):
         for o in segs:
+            toon.noline(o)
             ek._show_window(o, f_on, 267)
     # balok copot: meloncat maju lalu gepeng
     base_loc = block.location.copy()
@@ -259,7 +275,7 @@ def build_world(project_dir: Path, story) -> dict:
             _key(car, f, location=(p[0], p[1], p[2] + lift + 3.2 * (1.0 - u * u)))
 
     # ---------- jalur: gundukan pasir kering, kendi air
-    mound = ep.spawn_sand_mound("MOUND", (_road_x(M2) + 1.15, 0.0, 0.0), size=(0.46, 1.4, 0.55))
+    mound = toon.add_dune("MOUND", (_road_x(M2) + 1.15, 0.0, 0.0), 0.92, 0.55, "#c89a55", depth=1.4)
     for f, k in ((M2, 0.05), (440, 0.25), (475, 0.8), (510, 1.0), (545, 1.0), (568, 0.02)):
         _key(mound, f, location=(_road_x(f) + 1.15, 0.0, 0.0), scale=(k, max(0.3, k), k))
     ek._show_window(mound, M2, 570)
@@ -317,12 +333,12 @@ def build_world(project_dir: Path, story) -> dict:
     # ---------- kamera
     cam, tgt = create_narrative_camera(location=(0.0, -15.5, 4.6), target=(0.0, 0.0, 4.0), lens_mm=26.0)
     ek.crisp_camera(cam)
-    keyframe_leg_beat(cam, tgt, 0, 96, L1[0], (0.0, -15.5, 4.6), (0.0, -11.8, 3.4), (0.0, -11.4, 3.3),
-                      (0.0, 0.0, 4.0), (0.0, -2.8, 2.6), lens_start=26, lens_end=26)
+    keyframe_leg_beat(cam, tgt, 0, 96, L1[0], (0.0, -12.4, 3.5), (0.0, -10.0, 2.7), (0.0, -9.7, 2.65),
+                      (0.0, 0.0, 3.5), (0.0, -2.8, 2.25), lens_start=26, lens_end=26)
 
     cx = bx + 0.62
     quarry = ((cx, -5.4, 2.15), (cx, 0.3, 1.15))
-    add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.0, -11.4, 3.3), (0.1, -1.0, 4.4), quarry[0], quarry[1],
+    add_zoom_through_link(cam, tgt, L1[0], L1[1], (0.0, -9.7, 2.65), (0.1, -1.0, 4.4), quarry[0], quarry[1],
                           lens_start=26, lens_peak=62, lens_end=26, emerge_ratio=0.85)
     weigh = ((TX, -9.5, 2.9), (TX, 0.3, 1.9))
     keyframe_leg_beat(cam, tgt, L1[1], 204, 292, quarry[0], (cx, -5.0, 2.0), (cx - 0.15, -5.0, 2.05),
@@ -396,40 +412,34 @@ def build_world(project_dir: Path, story) -> dict:
         fx.burst(f"CONF{i}", (x, -3.6, 2.2), f, "confetti", count=44, life=70, scale=1.1, seed=60 + i)
 
     # ---------- bahasa gambar di layar (tanpa suara pun terbaca)
-    ek.spawn_step_title(cam, "Siapa yang membangun?", 0, 96, name="T_hook")
-    fx.big_word(cam, "ALIEN?", 30, 63, color_hex="#7ef7ff")
-    fx.icon_world(cam, "cross", (-0.95, -4.4, 4.5), 62, 93, size=2.3, name="X_ufo")
-    fx.big_word(cam, "BUKAN!", 64, 96, color_hex="#ff5a4f")
-    fx.big_word(cam, "MANUSIA!", 108, L1[0] + 2, color_hex="#ffd23f")
+    fx.icon_world(cam, "cross", (-0.95, -4.4, 4.5), 62, 93, size=1.6, name="X_ufo")
     fx.icon_hud(cam, "check", 110, L1[0] + 2, ny=0.69, size=0.24, name="OK_human")
 
     fx.progress_bar(cam, ["hammer", "drop", "ramp", "pyramid"],
                     [(168, M2, 0), (M2, M3, 1), (M3, 868, 2), (868, 1046, 3), (1046, END + 1, 4)])
-    fx.big_word(cam, "PAHAT!", 172, 197)
-    for i, f in enumerate(STRIKES[:2]):
-        fx.big_word(cam, "TOK!", f, f + 22, color_hex="#ffffff", name=f"TOK{i}")
-    fx.big_word(cam, "KREK!", 264, 298, color_hex="#ff8a3d")
-    fx.big_word(cam, "BERAT!", 340, 372, color_hex="#ff5a4f", name="W_heavy1")
-    fx.big_word(cam, "2 MOBIL", 376, L2[0] + 6, color_hex="#ffd23f", sub="±2,5 TON")
 
     fx.icon_hud(cam, "cross", 468, 532, ny=0.70, size=0.27, name="X_dry")
-    fx.big_word(cam, "BERAT!", 468, 538, color_hex="#ff5a4f", sub="PASIR KERING", name="W_heavy2", ny=0.215)
     fx.gauge(cam, "TENAGA", 1.0, "#e8392f", 448, 540, ny=0.07)
     for i, (dx, y, z) in enumerate(((2.35, -0.42, 2.25), (3.15, 0.42, 2.3), (-1.15, -0.1, 2.3))):
         fx.icon_world(cam, "drop", (66.15 + dx, y - 0.1, z - 0.2), 452 + i * 9, 540, size=0.42, name=f"SWEAT{i}", bob=0.16)
     fx.icon_hud(cam, "drop", 546, 600, ny=0.70, size=0.25, name="I_water")
-    fx.big_word(cam, "SIRAM!", 548, 608, color_hex="#4fc3ff", sub="(DIDUGA)")
     fx.icon_hud(cam, "check", 640, 696, ny=0.70, size=0.27, name="OK_wet")
-    fx.big_word(cam, "LICIN!", 632, 700, color_hex="#3fdc6a", ny=0.205)
     fx.gauge(cam, "TENAGA", 0.45, "#22b455", 620, 700, ny=0.07)
 
-    fx.big_word(cam, "NAIK!", 748, 856, color_hex="#3fdc6a", sub="TANJAKAN (TEORI)")
-    fx.big_word(cam, "SUSUN!", 884, 960, color_hex="#ffd23f")
     ek.spawn_counter_hud(cam, ["TAHUN 1", "TAHUN 5", "TAHUN 10", "TAHUN 15", "± 20 TAHUN"], 900, 1036, ny=0.105,
                          wfrac=0.56, name="HUD_year")
-    fx.big_word(cam, "PUNCAK!", 1042, 1090, color_hex="#ffd23f")
-    fx.big_word(cam, "JADI!", 1092, 1136, color_hex="#3fdc6a")
     fx.icon_hud(cam, "check", 1092, 1118, ny=0.73, size=0.26, name="OK_done")
     fx.icon_world(cam, "star", (143.9, -1.2, 6.5), 1124, 1178, size=1.3, name="UFO_wow", bob=0.18)
-    fx.big_word(cam, "HEBAT!", 1138, END + 1, ny=0.23, color_hex="#ffd23f", sub="BUATAN MANUSIA")
+
+    # ---------- langit, hiasan, bayangan, gaya kartun
+    build_decor()
+    for i, (x, y, z, k) in enumerate(((-13.0, 70.0, 24.0, 2.6), (12.0, 80.0, 32.0, 3.0), (-84.0, 60.0, 19.0, 2.6),
+                                      (-56.0, 70.0, 24.0, 2.8), (60.0, 70.0, 23.0, 2.8), (86.0, 75.0, 28.0, 3.0),
+                                      (128.0, 75.0, 27.0, 3.0), (160.0, 70.0, 22.0, 2.6))):
+        toon.add_cloud(f"CLOUD{i}", (x, y, z), k)
+    for i, (x, y, z, k) in enumerate(((68.5, 11.0, 37.0, 2.4), (77.0, -3.0, 40.0, 1.9), (127.5, 7.0, 39.0, 2.3),
+                                      (137.0, -4.0, 41.0, 2.0), (133.0, 15.0, 35.0, 1.7))):   # dilewati transisi langit
+        toon.add_cloud(f"SKYCLOUD{i}", (x, y, z), k, overhead=True)
+    toon.blob_shadows({cid: rig["armature"] for cid, rig in cast.items()}, "#c4a062", 0, END)
+    toon.finish(bpy.context.scene, cam)
     return {"cast": cast, "camera": cam}
