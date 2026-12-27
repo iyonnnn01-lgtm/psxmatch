@@ -63,6 +63,10 @@ Pakai bila penonton harus mengerti dari gambarnya saja.
 | `follow_hand(obj, rig, ...)` | alat mengikuti tangan (palu, kendi) |
 
 Pose tambahan: `smash` (ancang-ancang lalu pukul di `beats`), `strain`, `pour`.
+Menarik dan mendorong beban (terbaca jelas dari samping): `haul` / `shove` (bergerak `start_xy`→`end_xy`) dan
+`tug` / `brace` (di tempat, bebannya macet). Untuk `haul`/`tug`, ujung tali dipasang di genggaman: ±0,20 m di
+belakang posisi kaki, tinggi 0,87 m, sisi dekat kamera. Pendorong berdiri ±0,9 m dari muka balok. Hindari
+`pull`/`strain` bila dilihat dari samping: tangannya di depan wajah, terlihat seperti bertepuk tangan.
 Prop tambahan di `explainer_props`: UFO, mobil mainan, timbangan (`BalanceScale`), palu, pahat, kendi, batu puncak,
 gundukan pasir, retakan, panah chevron.
 
@@ -91,6 +95,9 @@ Rocketbox), dunia memakai warna datar dua tingkat + garis Freestyle, render beba
   `captions.py` menolak frasa > 3 kata atau waktu yang bertumpuk. Letaknya y≈1450, jadi HUD bawah taruh di `ny` ≤ 0,11.
 - Objek yang sebagian tertanam di tanah bisa tergaris di bagian tersembunyinya: buat kubah (`add_dune`), bukan bola.
 - Hiasan jangan berada di antara kamera dan aksi (termasuk selama gerak transisi); periksa still tiap lokasi.
+- Sebelum menyatakan selesai, buat lembar kontak tiap 10 frame dari video jadi dan periksa semuanya.
+- `add_zoom_through_link` mengarahkan kamera ke `portal_point` mulai dari frame tombol terakhir: tahan posisi
+  dengan tombol tambahan beberapa frame sebelum link bila adegan terakhir perlu terlihat utuh.
 
 ## Pengecualian dari gaya v35 (hanya untuk video penjelasan)
 - Figur manekin satu warna (`recon_mannequin`) menggantikan baju foto Rocketbox.
