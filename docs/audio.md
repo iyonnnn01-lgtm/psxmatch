@@ -1,6 +1,6 @@
 # Sound
 
-**Every sound is made by code in `audio/`: no recordings, no samples, no downloads, no Freesound, nothing CC0 or CC BY.** The output is original, so the video can be used commercially with nothing to credit. Voice is gain-only. The music follows the mood of each part of the story. SFX are built for what happens on screen. Master: **-14 LUFS**, true peak -2 dBTP. The whole soundtrack renders in seconds on every CPU core (SFX and music chunks in parallel, each cached).
+**Score and SFX are written by code in `audio/`: no ready-made songs, no downloaded sound effects, no Freesound.** SFX are pure synthesis. Music is played by recorded instruments when FluidSynth is installed (see "Music player"), otherwise by the plain synth. Voice is gain-only. The music follows the mood of each part of the story. SFX are built for what happens on screen. Master: **-14 LUFS**, true peak -2 dBTP. The whole soundtrack renders in seconds on every CPU core (SFX and music chunks in parallel, each cached).
 
 ## Procedure (after the voice, `work/words.json` and `src/story.ts` exist)
 1. `python3 audio/cuegen.py` writes `cues.suggested.json` (shot changes, time jump, key words of the narration), `score.suggested.json` (one section per light) and `cues.table.md` (shots and words with times and frames). It only suggests.
@@ -8,6 +8,26 @@
 3. Sounds the library does not have are written for the story in `audio/story_sfx.py` (below). Try any sound alone: `python3 audio/sfx.py --render <name> key=value ... -o test.wav`.
 4. `python3 audio/mix.py` -> `mix_final.wav`, and it writes `audio/cues.md` (cue sheet, loudness, per-section margins) and the stems. It stops if the length differs from the picture.
 5. `python3 audio/selftest.py` checks every recipe and mood (crashes, silence, clipping, tempo). `--wav <folder>` writes them as wav files so the user can listen. Claude cannot hear: say so, and judge by `cues.md` numbers plus the user's ears.
+
+## Music player (install once)
+```
+apt-get install -y fluidsynth fluid-soundfont-gm
+```
+- **soundfont** (default when installed): [FluidSynth](https://github.com/FluidSynth/fluidsynth) (LGPL-2.1, run as a program) with **FluidR3 GM** by Frank Wen (MIT licence): recorded ukulele, xylophone, clarinet, upright bass, claps ... Much clearer on phone speakers than the synth. `SOUNDFONT=/path/bank.sf2` picks another bank; read its licence first.
+- **synth** (`"engine": "synth"`, or nothing installed): pure maths, no samples at all.
+- `python3 audio/music.py --plan` and `audio/cues.md` say which player was used. Run `mix.py` where FluidSynth is installed; `mix_final.wav` is what gets committed, CI does not need it.
+
+## Explainer for children: one hook, one tempo
+Moods `curious` (the question), `playful` (work and play), `puzzle` (the problem, minor), `discover` (the clever idea), `celebrate` (done) share a 4-bar hook (melody `style: "theme"`). Give every section the **same `key`, `bpm` and `theme`**; the band then changes with the story while the tune stays the same. A short run (`fill` layer) leads into each next section. `ending_t` on a downbeat of the last section (`t0 + n * 240 / bpm`): the band stops there and the final chord lands.
+```json
+{"sections": [
+  {"t0": 0.0,  "t1": 5.0,  "mood": "curious",   "key": "D", "theme": 7},
+  {"t0": 5.0,  "t1": 14.0, "mood": "playful",   "key": "D", "theme": 7},
+  {"t0": 14.0, "t1": 20.0, "mood": "puzzle",    "key": "D", "theme": 7},
+  {"t0": 20.0, "t1": 24.0, "mood": "discover",  "key": "D", "theme": 7},
+  {"t0": 24.0, "t1": 30.0, "mood": "celebrate", "key": "D", "theme": 7}],
+ "ending": "resolve", "ending_t": 28.29}
+```
 
 ## Music: `audio/score.json`
 Sections with a time range and a **mood**; the music changes where the story's feeling changes (setup, trouble, reveal, payoff), not where the camera cuts. No `score.json`: one section per run of equal light (day = cheerful, golden = warm, night = mystery).
@@ -17,7 +37,7 @@ Sections with a time range and a **mood**; the music changes where the story's f
   {"t0": 10.0, "t1": 20.0, "mood": "<mood after the turn>", "name": "payoff", "intensity": 0.6, "arc": "build", "end": "cut"}],
  "ending": "none", "dips": [{"t0": 8.0, "t1": 8.6, "db": -4}]}
 ```
-Moods (`python3 audio/music.py --moods`): cheerful, warm, calm, wonder, explainer, comedy, heroic, epic, triumph, tense, dread, mystery, sad, chase, waltz, silence. Section keys: `mood`, `t0`, `t1`, `name`, `key`, `mode` (major minor dorian phrygian lydian mixolydian harmonic_minor), `bpm`, `beats` (3 or 4), `prog` (roman numerals `i VI V7 bVII` or chord names `Am F E7`), `bars_per_chord`, `intensity` 0-1 (fewer layers and softer when low), `arc` flat / build / fade, `level` (LU under the voice, default per mood), `end` ring / cut (cut = the music stops dead at `t1`, e.g. on a spoken line), `layers_off: ["perc"]`, `layers: {"melody": {"inst": "flute", "style": "mournful"}}`, `seed` (another take of the same mood). Layers: pad, bass, perc, melody, arp, pulse, brass, drone. `ending`: resolve (final chord on `ending_t`, default 0.9 s before the end), hang (open chord), none, fade, cut. `dips`: music rides under a quiet word.
+Moods (`python3 audio/music.py --moods`): cheerful, warm, calm, wonder, explainer, comedy, heroic, epic, triumph, tense, dread, mystery, sad, chase, waltz, curious, playful, puzzle, discover, celebrate, silence. Section keys: `mood`, `t0`, `t1`, `name`, `key`, `mode` (major minor dorian phrygian lydian mixolydian harmonic_minor), `bpm`, `beats` (3 or 4), `prog` (roman numerals `i VI V7 bVII` or chord names `Am F E7`), `bars_per_chord`, `intensity` 0-1 (fewer layers and softer when low), `arc` flat / build / fade, `level` (LU under the voice, default per mood), `end` ring / cut (cut = the music stops dead at `t1`, e.g. on a spoken line), `layers_off: ["perc"]`, `layers: {"melody": {"inst": "flute", "style": "mournful"}}`, `seed` (another take of the same mood), `theme` (same number = same hook). Layers: pad, bass, perc, melody, arp, strum, pulse, brass, fill, drone. `"engine"` (top level): auto / soundfont / synth. `ending`: resolve (final chord on `ending_t`, default 0.9 s before the end), hang (open chord), none, fade, cut. `dips`: music rides under a quiet word.
 Mood by feeling, not by genre: a funny story about a sad thing can be `sad` with `intensity` 0.4; a reveal is a section change plus a `sting_dread` / `sting_hit` cue; silence before a payoff is a `silence` section.
 `python3 audio/music.py --plan` prints the resolved sections.
 
@@ -43,4 +63,4 @@ Render it alone (`sfx.py --render`), check `cues.md`, then use it by name as `{"
 Speed: `AUDIO_WORKERS=<n>` sets the process count (default all cores, 1 = serial). `audio/_cache/` keeps every rendered sound and music chunk (delete it to force a re-render); a rerun after one changed cue renders only that cue.
 
 ## Licence
-Everything in `audio/` (code) and everything it renders is original work; no third-party audio is read, fetched or embedded. Nothing to attribute.
+Code, scores and SFX in `audio/` are original work. With the soundfont player the music also contains instrument samples from FluidR3 GM, released by its author under the MIT licence (commercial use allowed). The soundfont file is installed from the system packages and is not shipped in this repo or in projects. With `"engine": "synth"` no third-party audio is involved at all.

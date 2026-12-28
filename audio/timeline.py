@@ -90,4 +90,10 @@ def shot_at(t):
 
 
 def words(path):
-    return json.load(open(path, encoding="utf-8"))
+    """spoken words [{"s","e",...}] from work/words.json. The toon caption file ({"style": "toon", "phrases": [...]}) is
+    on-screen text, not speech, so it gives no words (no music ducking). No file: no words."""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
+    return d if isinstance(d, list) else d.get("words", [])

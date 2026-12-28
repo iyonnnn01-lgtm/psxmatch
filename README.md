@@ -21,7 +21,7 @@ Panduan kerja lengkap untuk Claude ada di `SKILL.md` dan aturan keras di `CLAUDE
 5. **Diegetic viewfinder & prop piksel** (`psx_overlays.py`, `psx_props.py`): thermal viewfinder, target bracket, rewind glitch, rumput 3D lembut, rambu piksel, layar ponsel, LED dot-matrix.
 6. **QA lebih cepat**: `stills` dirender paralel (satu runner per frame, maks. 20) lalu digabung jadi satu sheet; Gate 0 lokal sebelum CI.
 7. **Video penjelasan** (`engine_bpy/explainer_kit.py`, `explainer_props.py`): judul langkah, label, lintasan, angka bergerak, figur manekin; lihat `docs/explainer.md`.
-8. **Zero templates**: tiap video dirakit segar dari Pustaka PSX (`work/DNA.json`), 115 manusia Rocketbox, 13 modul audio sintetis.
+8. **Zero templates**: tiap video dirakit segar dari Pustaka PSX (`work/DNA.json`), 115 manusia Rocketbox, skor dan efek suara buatan kode (musik dimainkan FluidSynth + FluidR3 GM, lisensi MIT).
 
 ## Aset luar (SimReady · Google Poly · 0 A.D. · pack lokal)
 
@@ -60,7 +60,7 @@ Task `support.yml`: `stills`, `castsheet`, `anim_preview`, `timing`, `props_gall
 | `tools/` | `setup.sh`, `local_check.sh`, `gh_support.sh`, `audit_episode.py`, `fetch_hf_assets.py`, `fetch_cc0_library.py`, `fetch_rocketbox.py`, `sheet.py`, `fillcheck.py`, `gallery_sheet.py`, dll. |
 | `ci/` + `.github/workflows/` | template workflow dan salinannya (`ci_guard`, `engine`, `psx_assets`, `render`, `publish`, `support`) |
 | `docs/` | panduan (di bawah) |
-| `audio/`, `props/` | modul audio sintetis dan prop proyek |
+| `audio/`, `props/` | modul audio (skor, efek suara, mixer) dan prop proyek |
 
 ## Dokumentasi
 

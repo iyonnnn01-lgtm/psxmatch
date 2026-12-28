@@ -1,6 +1,6 @@
 ---
 name: psxmatch
-description: Make a vertical (1080x1920, 30 fps) animated short in Clean Indie-Hybrid PSX / early-2000s 3D style with Blender Cycles CPU on GitHub Actions - story skits, and explainer / 3D reconstruction / simulation videos ("bagaimana X dibangun", rekonstruksi kejadian, video penjelasan) with step titles, labels, path trails and counters. Strict ZERO-HARDCUT semi one-take camera (every location change needs a trigger - wipe, whip pan, sky tilt, zoom-through, impact/rewind glitch), zero templates, realistic 1:7.8 Microsoft Rocketbox humans (no mini/chibi), synthesized audio at -14 LUFS, and visual QA gates. Use whenever the user asks for a retro 3D / PSX / hybrid animated short, explainer video, YouTube Shorts / TikTok / Reels story, ide cerita, naskah video, video animasi, or attaches a voiceover to be turned into a video.
+description: Make a vertical (1080x1920, 30 fps) animated short in Clean Indie-Hybrid PSX / early-2000s 3D style with Blender Cycles CPU on GitHub Actions - story skits, and explainer / 3D reconstruction / simulation videos ("bagaimana X dibangun", rekonstruksi kejadian, video penjelasan) with step titles, labels, path trails and counters. Strict ZERO-HARDCUT semi one-take camera (every location change needs a trigger - wipe, whip pan, sky tilt, zoom-through, impact/rewind glitch), zero templates, realistic 1:7.8 Microsoft Rocketbox humans (no mini/chibi), original code-written score and SFX at -14 LUFS, and visual QA gates. Use whenever the user asks for a retro 3D / PSX / hybrid animated short, explainer video, YouTube Shorts / TikTok / Reels story, ide cerita, naskah video, video animasi, or attaches a voiceover to be turned into a video.
 ---
 
 # psxmatch (v35 — Clean Indie-Hybrid PSX + ZERO-HARDCUT SEMI ONE TAKE + Rocketbox 1:7,8 + GitHub ↔ Claude QA)
@@ -34,6 +34,6 @@ Baca **`docs/explainer.md`** lebih dulu. Susun: hook (pertanyaan) → 3–4 lang
    - `gh_support.sh cycle ~/shorts/<slug> proj-<slug> stills '{"frames":"30,220,480,820,1200,1550","samples":"24"}'`
 6. **Claude QA Gate 4 (`anim_preview`):**
    - `gh_support.sh cycle ~/shorts/<slug> proj-<slug> anim_preview '{"frames":"0-240","samples":"10"}'` -> verifikasi kelancaran transisi SEMI ONE TAKE & lip-sync sebelum Full HD!
-7. **Audio Sintetis (`audio/` tersinkron ke `src/story.py`):** `python3 audio/cuegen.py` → `audio/score.json` & `audio/cues.json` → `python3 audio/mix.py` -> `mix_final.wav` (-14 LUFS).
+7. **Audio (`audio/` tersinkron ke `src/story.py`):** pasang pemain musik sekali: `apt-get install -y fluidsynth fluid-soundfont-gm` (tanpa itu musik jatuh ke synth polos); untuk video penjelasan anak pakai mood `curious/playful/puzzle/discover/celebrate` dengan `key`, `bpm`, `theme` sama (`docs/audio.md`). Lalu `python3 audio/cuegen.py` → `audio/score.json` & `audio/cues.json` → `python3 audio/mix.py` -> `mix_final.wav` (-14 LUFS).
 8. **20-Chunk Full HD Render & Claude QA Gate 5 (`render-qa`):**
    - `gh_support.sh render-qa ~/shorts/<slug> proj-<slug> "<Judul>" 24 90` -> cek `qa_<run>_sheet.jpg` & `qa_<run>_report.txt` lalu serahkan link `videos/<judul>.mp4`.

@@ -77,6 +77,7 @@ cp "$KIT"/tools/timing.py "$KIT"/tools/acts.py "$KIT"/tools/shots.py "$KIT"/tool
 cp "$KIT"/tools/motion_check.py "$KIT"/tools/shimmer.py "$KIT"/tools/gate.py "$KIT"/tools/camera_measure.py "$KIT"/tools/camera_compare.py "$KIT"/tools/cuts.py "$KIT"/tools/measure_shorts.py "$KIT"/tools/finish.sh "$KIT"/tools/preflight.sh "$KIT"/tools/local_check.sh "$P/"
 cp "$KIT"/tools/fonts/* "$P/fonts/"
 cp "$KIT"/audio/*.py "$P/audio/"
+command -v fluidsynth >/dev/null && [ -f /usr/share/sounds/sf2/FluidR3_GM.sf2 ] || echo "NOTE: for good music run: apt-get install -y fluidsynth fluid-soundfont-gm  (otherwise audio/mix.py uses the plain synth)"
 cp "$KIT"/ci/plan.py "$KIT"/ci/install_blender.sh "$KIT"/ci/install_mpfb.sh "$KIT"/ci/encode_chunk.sh "$KIT"/ci/stitch.sh "$P/ci/"
 cp "$KIT"/ci/render.yml "$KIT"/ci/support.yml "$KIT"/ci/publish.yml "$KIT"/ci/psx_assets.yml "$KIT"/ci/ci_guard.yml "$P/.github/workflows/"
 mkdir -p "$P/.claude"; cp "$KIT"/.claude/settings.json "$P/.claude/settings.json"
