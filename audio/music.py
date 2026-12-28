@@ -1,4 +1,5 @@
-# Mood-driven original score, synthesized from maths (instruments.py + voices.py): no samples, no licence strings.
+# Mood-driven original score. Two players for the same score: "soundfont" (sfont.py: FluidSynth + FluidR3 GM, MIT; recorded instruments,
+# used when installed) and "synth" (instruments.py + voices.py: pure maths). score.json "engine": "auto" (default) | "soundfont" | "synth".
 # The score follows the STORY: audio/score.json lists sections (time range + mood); each mood is a recipe for harmony, tempo, instruments and rhythm,
 # and every key of it can be overridden per section. No score.json: sections are derived from the shots' light (day / golden / night).
 #
@@ -9,7 +10,7 @@
 #
 # Section keys: mood, t0, t1, name, key (C..B, #/b), mode (major minor dorian phrygian lydian mixolydian harmonic_minor), bpm, prog (roman numerals "i","VI","V7" or
 # chord names "Am","F","E7"), bars_per_chord, beats (3 or 4 per bar), intensity 0..1, arc flat|build|fade, level (LU under the voice), end ring|cut,
-# layers_off [..], layers {layer: {overrides}}, seed.   Moods: python3 audio/music.py --moods
+# layers_off [..], layers {layer: {overrides}}, seed, theme (same number = same hook).   Moods: python3 audio/music.py --moods
 # Public contract used by mix.py: SECTIONS, LEVELS, DIPS, ENDING, render_all(), describe().
 import json
 import os
@@ -22,6 +23,7 @@ import voices as V
 import sfxlib
 import timeline as T
 import parallel as P
+import sfont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -129,12 +131,42 @@ MOODS = {
     "waltz": dict(mode="major", bpm=96, beats=3, prog=["I", "V", "vi", "IV"], level=-11.0, help="old-world, charming (3/4): oom-pah-pah bass, strings, music box",
                   layers=dict(bass=dict(inst="pluck", pattern="waltz", vel=.65), pad=dict(inst="strings", vel=.32), perc=dict(pattern="waltz", vel=.4),
                               melody=dict(inst="musicbox", style="lullaby", oct=1, vel=.55, start_bar=1))),
+    # child-friendly explainer set: one shared hook (style "theme"), so give every section the same key and bpm
+    "curious": dict(mode="major", bpm=112, prog=["I", "IV", "I", "V"], level=-11.0, help="kids explainer, the question: pizzicato, clarinet hook, woodblock",
+                    layers=dict(bass=dict(inst="upright", trim=-4.0, pattern="root5", vel=.6), pulse=dict(inst="pizz", rate=2, vel=.34),
+                                perc=dict(pattern="curious", vel=.55), melody=dict(inst="clarinet", trim=2.5, style="theme", oct=1, vel=.62, start_bar=0),
+                                fill=dict(inst="xylophone"))),
+    "playful": dict(mode="major", bpm=112, prog=["I", "IV", "V", "I"], level=-10.0, help="kids explainer, work and play: ukulele, xylophone hook, hand claps",
+                    layers=dict(bass=dict(inst="upright", trim=-4.0, pattern="root5", vel=.7), strum=dict(inst="ukulele", pattern="island", vel=.5),
+                                perc=dict(pattern="kids", vel=.6), melody=dict(inst="xylophone", trim=2.5, style="theme", oct=1, vel=.6, start_bar=0),
+                                fill=dict(inst="glock"))),
+    "puzzle": dict(mode="minor", bpm=112, prog=["i", "iv", "i", "V"], level=-11.5, help="kids explainer, the problem: low bassoon, pizzicato, ticking",
+                   layers=dict(bass=dict(inst="tuba", trim=-4.0, pattern="oompah", vel=.6), pulse=dict(inst="pizz", rate=1, vel=.3),
+                               perc=dict(pattern="tick", vel=.55), melody=dict(inst="bassoon", trim=2.5, style="theme", oct=0, vel=.62, start_bar=0),
+                               fill=dict(inst="marimba"))),
+    "discover": dict(mode="major", bpm=112, prog=["I", "V", "IV", "V"], level=-10.5, help="kids explainer, the clever idea: glockenspiel hook, harp, ukulele",
+                     layers=dict(bass=dict(inst="upright", trim=-4.0, pattern="syncop", vel=.6), strum=dict(inst="ukulele", pattern="light", vel=.42),
+                                 arp=dict(inst="harp", rate=2, shape="up", vel=.34), perc=dict(pattern="soft8", vel=.45),
+                                 melody=dict(inst="glock", trim=2.5, style="theme", oct=1, vel=.6, start_bar=0), fill=dict(inst="xylophone"))),
+    "celebrate": dict(mode="major", bpm=112, prog=["I", "IV", "V", "I"], level=-9.0, help="kids explainer, done!: trumpet hook, ukulele, claps, brass hits",
+                      layers=dict(bass=dict(inst="upright", trim=-4.0, pattern="oompah", vel=.75), strum=dict(inst="ukulele", pattern="island", vel=.55),
+                                  perc=dict(pattern="kids_full", vel=.65, cym=2), melody=dict(inst="trumpet", trim=2.5, style="theme", oct=0, vel=.62, start_bar=0),
+                                  arp=dict(inst="glock", rate=2, shape="updown", vel=.25), brass=dict(pattern="hits", vel=.4), pad=dict(inst="strings", vel=.3))),
     "silence": dict(mode="minor", bpm=60, prog=["i"], level=-30.0, ending="none", help="no music", layers={}),
 }
 DEFAULT_LAYER_MIN = 0.0
-TARGET = {"pad": -4.0, "bass": -2.5, "perc": -9.0, "melody": -5.0, "arp": -7.0, "drone": -4.0, "pulse": -6.0, "brass": -4.5, "ending": -3.0}
-SEND = {"pad": .28, "bass": .08, "perc": .10, "melody": .24, "arp": .22, "drone": .30, "pulse": .12, "brass": .20, "ending": .25}
+TARGET = {"pad": -4.0, "bass": -2.5, "perc": -9.0, "melody": -5.0, "arp": -7.0, "drone": -4.0, "pulse": -6.0, "brass": -4.5, "strum": -6.5, "fill": -7.5, "ending": -3.0}
+SEND = {"pad": .28, "bass": .08, "perc": .10, "melody": .24, "arp": .22, "drone": .30, "pulse": .12, "brass": .20, "strum": .14, "fill": .22, "ending": .25}
+STRUMS = {  # (beat, D down / U up, velocity)
+    "island": [(0, "D", 1.0), (1, "D", .8), (1.5, "U", .6), (2.5, "U", .65), (3, "D", .85), (3.5, "U", .6)],
+    "light": [(0, "D", .9), (2, "D", .7), (3.5, "U", .5)],
+}
 STYLES = {  # melody motifs: (beat, length in beats, kind c = chord tone index 0 root 1 third 2 fifth 3 octave | s = scale steps from the previous note, value)
+    "theme": [  # a fixed 4-bar hook (call, answer, call, landing), played in order and without rest bars
+        [(0, .5, "c", 0), (.5, .5, "c", 1), (1, 1, "c", 2), (2, .5, "c", 2), (2.5, .5, "s", 1), (3, 1, "s", -1)],
+        [(0, .5, "c", 1), (.5, .5, "c", 1), (1, 1, "c", 2), (2, 1.5, "c", 1)],
+        [(0, .5, "c", 0), (.5, .5, "c", 1), (1, 1, "c", 2), (2, .5, "c", 2), (2.5, .5, "s", 1), (3, 1, "s", 1)],
+        [(0, 1, "c", 2), (1, .5, "s", -1), (1.5, .5, "s", -1), (2, 2, "c", 0)]],
     "hook": [[(0, 1.5, "c", 0), (1.5, .5, "s", 1), (2, 1, "c", 2), (3, 1, "s", -1)], [(0, .5, "c", 1), (.5, .5, "s", 1), (1, 1, "c", 2), (2, 2, "c", 3)],
              [(.5, .5, "c", 0), (1, .5, "c", 1), (1.5, .5, "c", 2), (2, 1.5, "s", 1), (3.5, .5, "s", -1)]],
     "lullaby": [[(0, 1, "c", 2), (1, 1, "s", -1), (2, 2, "c", 1)], [(0, 2, "c", 1), (2, 1, "s", 1), (3, 1, "s", -1)], [(0, 1, "c", 0), (1, 1, "c", 1), (2, 2, "c", 2)]],
@@ -157,6 +189,9 @@ PATTERNS = {  # 16th-note steps of a 4/4 bar (12 for 3/4): instrument -> [(step,
     "tick": {"tick": [(0, .6), (4, .4), (8, .6), (12, .4)]},
     "comedy": {"wood": [(0, .8), (6, .5), (8, .8), (12, .6)], "shaker": [(2, .3), (10, .3)]},
     "waltz": {"kick": [(0, .8)], "hat": [(4, .45), (8, .45)]},
+    "curious": {"wood": [(0, .6), (6, .4), (8, .6)], "shaker": [(4, .25), (12, .25)]},
+    "kids": {"kick": [(0, .8), (8, .7)], "clap": [(4, .6), (12, .6)], "shaker": [(i, .22 if i % 4 else .34) for i in range(0, 16, 2)]},
+    "kids_full": {"kick": [(0, .9), (6, .5), (8, .85)], "clap": [(4, .75), (12, .75)], "tamb": [(i, .3 if i % 4 else .45) for i in range(0, 16, 2)]},
 }
 BASS_PATTERNS = {  # (beat, length, which, vel); which: r root, 5 fifth, 3 third, o octave, a chromatic approach to the next root
     "root5": [(0, 1.8, "r", 1), (2, 1.8, "5", .8)],
@@ -273,7 +308,7 @@ def nearest(pool, x):
 
 def melody_plan(sec, spec):
     """deterministic note list [(bar, beat, len_beats, midi, vel)] for the whole section"""
-    r = rng(sec["seed"] * 7 + 3)
+    r = rng(int(sec.get("theme", sec["seed"])) * 7 + 3)
     style = STYLES[spec.get("style", "hook")]
     center = 72 + 12 * (spec.get("oct", 1) - 1) + 0
     pool = scale_notes(sec, center - 10, center + 14)
@@ -285,9 +320,12 @@ def melody_plan(sec, spec):
         if (k - start) % every:
             continue
         phrase = (k - start) // every % 4
-        if phrase == 3:
+        if spec.get("style") == "theme":
+            motif = style[phrase]
+        elif phrase == 3:
             continue                        # rest bar: phrases breathe (A A B _)
-        motif = m1 if phrase != 2 else m2
+        else:
+            motif = m1 if phrase != 2 else m2
         ch = chord_at(sec, k)
         prev = center
         for j, (beat, ln, kind, val) in enumerate(motif):
@@ -300,7 +338,7 @@ def melody_plan(sec, spec):
                 base = nearest(cand, (prev + 5) if val == 3 else (prev if j else center))
             else:
                 i = pool.index(nearest(pool, prev))
-                if phrase == 1 and j == len(motif) - 1:
+                if phrase == 1 and j == len(motif) - 1 and spec.get("style") != "theme":
                     val = -val                 # the answering bar turns the last step the other way
                 base = pool[int(np.clip(i + val, 0, len(pool) - 1))]
             prev = base
@@ -309,8 +347,14 @@ def melody_plan(sec, spec):
     return notes
 
 
+SYNTH_ALIAS = {"xylophone": "marimba", "celesta": "glock", "ukulele": "pluck", "guitar": "pluck", "pizz": "pluck", "upright": "pluck", "bass": "pluck",
+               "clarinet": "flute", "bassoon": "flute", "oboe": "flute", "recorder": "flute", "whistle": "flute", "ocarina": "flute", "piccolo": "flute",
+               "trumpet": "horn", "brass": "horn", "trombone": "horn", "piano": "keys", "accordion": "keys"}
+
+
 def note(inst, f_midi, dur_s, vel, r):
     f = I.m2f(f_midi)
+    inst = SYNTH_ALIAS.get(inst, inst)
     if inst == "glock":
         return I.glock(f, vel, r, 1.2)
     if inst == "vibes":
@@ -368,7 +412,7 @@ def gen_pad(sec, spec, bars, buf, r):
 
 def gen_bass(sec, spec, bars, buf, r):
     pat = BASS_PATTERNS[spec.get("pattern", "root5")]
-    inst = spec.get("inst", "pluck")
+    inst = SYNTH_ALIAS.get(spec.get("inst", "pluck"), spec.get("inst", "pluck"))
     q = sec["q"]
     for k in bars:
         ch = chord_at(sec, k)
@@ -426,6 +470,8 @@ def _hit(inst, vel, r, sec):
         return V.woodblock(vel * .8, r, 2400.0)
     if inst == "heart":
         return sfxlib.heartbeat(r, 1, 60.0, vel)
+    if inst == "tamb":
+        return V.shaker(vel, r)
     raise SystemExit(f"score: percussion '{inst}' unknown")
 
 
@@ -509,11 +555,46 @@ def gen_drone(sec, spec, bars, buf, r):
     place(buf, y, 0.0)
 
 
-GEN = {"pad": gen_pad, "bass": gen_bass, "perc": gen_perc, "arp": gen_arp, "pulse": gen_pulse, "brass": gen_brass}
+def gen_strum(sec, spec, bars, buf, r):
+    q = sec["q"]
+    vo = chord_voicings(sec)
+    for k in bars:
+        notes = vo[(k // sec["bpc"]) % len(vo)]
+        for beat, way, vel in STRUMS[spec.get("pattern", "island")]:
+            if beat >= sec["bpb"]:
+                continue
+            for j, m in enumerate(notes if way == "D" else notes[::-1]):
+                v = vel * spec.get("vel", .5) * bar_vel(sec, k)
+                place(buf, I.pluck(I.m2f(m), v, r, 0.5), k * sec["bar"] + beat * q + j * 0.012)
+
+
+GEN = {"strum": gen_strum, "pad": gen_pad, "bass": gen_bass, "perc": gen_perc, "arp": gen_arp, "pulse": gen_pulse, "brass": gen_brass}
 CHUNK_BARS = 4
 
 
 # ------------------------------------------------------------------ tasks
+def pick_engine():
+    want = os.environ.get("AUDIO_ENGINE") or _plan.get("engine", "auto")
+    if want not in ("auto", "soundfont", "synth"):
+        raise SystemExit(f"score: engine '{want}' unknown (auto soundfont synth)")
+    if want != "synth" and sfont.available():
+        return "soundfont"
+    if want == "soundfont":
+        raise SystemExit("score: engine soundfont needs: apt-get install -y fluidsynth fluid-soundfont-gm")
+    if want == "auto":
+        P.log("music: no FluidSynth / soundfont found, using the plain synth (apt-get install -y fluidsynth fluid-soundfont-gm)")
+    return "synth"
+
+
+ENGINE = pick_engine()
+
+
+def engine_note():
+    if ENGINE == "soundfont":
+        return f"FluidSynth + {os.path.basename(sfont.bank())} (recorded instruments; FluidR3 GM is MIT licensed)"
+    return "synthesized from code (instruments.py + voices.py)"
+
+
 def tasks():
     out = []
     for sec in SECS:
@@ -522,7 +603,11 @@ def tasks():
         for lname, spec in sec["layers"].items():
             if sec["intensity"] < float(spec.get("min", DEFAULT_LAYER_MIN)):
                 continue
-            if lname == "drone":
+            if ENGINE == "synth" and lname == "fill":
+                continue
+            if lname == "fill" and sec["idx"] == SECS[-1]["idx"]:
+                continue
+            if lname == "drone" or ENGINE == "soundfont":
                 chunks = [(0, sec["nbars"])]
             else:
                 step = CHUNK_BARS * (sec["bpc"] if lname == "pad" else 1)
@@ -539,7 +624,9 @@ def _bars_in_time(sec, a, b):
 def run_task(tk):
     sec = SECS[tk["sec"]]
     spec = sec["layers"][tk["layer"]]
-    key = P.key_of("music", P.source_hash("music.py", "instruments.py", "voices.py", "dsp.py", "sfxlib.py"), {k: v for k, v in sec.items()}, tk)
+    bank = sfont.bank() if ENGINE == "soundfont" else None
+    key = P.key_of("music", P.source_hash("music.py", "sfont.py", "instruments.py", "voices.py", "dsp.py", "sfxlib.py"), {k: v for k, v in sec.items()}, tk,
+                   [ENGINE, bank, os.path.getsize(bank) if bank else 0, T.DUR, ENDING, ENDING_T])
     hit = P.cache_get(key)
     if hit is not None:
         return tk, hit
@@ -547,7 +634,12 @@ def run_task(tk):
     length = ns(sec["t1"] - sec["t0"] + TAIL)
     buf = np.zeros((2, length))
     bars = _bars_in_time(sec, tk["a"], tk["b"])
-    if tk["layer"] == "melody":
+    if ENGINE == "soundfont":
+        stop = sec["t1"] - sec["t0"]
+        if tk["sec"] == SECS[-1]["idx"] and (ENDING or sec.get("ending", "resolve")) in ("resolve", "hang"):
+            stop = min(stop, ENDING_T - sec["t0"])          # the band stops on the beat of the final chord
+        buf = sfont.render_layer(sys.modules[__name__], sec, tk["layer"], spec, bars, length, stop)
+    elif tk["layer"] == "melody":
         pn = melody_plan(sec, spec)
         gen_melody(sec, spec, set(bars), buf, r, pn)
     elif tk["layer"] == "drone":
@@ -567,6 +659,8 @@ def _ending_buf(sec_last, r):
     if kind == "hang":
         ch = dict(name="sus", root=ch["root"], tones=[0, 5, 7])
     notes = voicing(ch, None)
+    if ENGINE == "soundfont":
+        return sfont.ending(notes, bass_root(ch), kind == "resolve", ns(4.0))
     buf = np.zeros((2, ns(4.0)))
     place(buf, V.strings([I.m2f(m) for m in notes + [notes[0] + 12]], 2.2, 0.5, r, att=0.12, rel=1.2), 0.0)
     place(buf, I.pluck(I.m2f(bass_root(ch)), 1.2, r, 0.9), 0.0)
@@ -626,7 +720,7 @@ def render_all(ref=-20.0):
 
 
 def describe():
-    rows = []
+    rows = [(-1.0, f"player: {engine_note()}")]
     for s in SECS:
         lay = ", ".join(f"{k}:{v.get('inst', v.get('pattern', ''))}" for k, v in s["layers"].items() if s["intensity"] >= float(v.get("min", 0)))
         prog = " ".join(c["name"] for c in s["chords"])

@@ -1,60 +1,14 @@
 {
+ "engine": "soundfont",
  "sections": [
-  {
-   "t0": 0.0,
-   "t1": 5.0,
-   "mood": "wonder",
-   "name": "pembuka",
-   "key": "D",
-   "bpm": 96,
-   "intensity": 0.6
-  },
-  {
-   "t0": 5.0,
-   "t1": 14.0,
-   "mood": "explainer",
-   "name": "tambang",
-   "key": "D",
-   "bpm": 120,
-   "intensity": 0.65
-  },
-  {
-   "t0": 14.0,
-   "t1": 20.33,
-   "mood": "explainer",
-   "name": "pasir_kering",
-   "key": "D",
-   "mode": "minor",
-   "bpm": 90,
-   "intensity": 0.5
-  },
-  {
-   "t0": 20.33,
-   "t1": 24.0,
-   "mood": "explainer",
-   "name": "pasir_basah",
-   "key": "D",
-   "bpm": 124,
-   "intensity": 0.75
-  },
-  {
-   "t0": 24.0,
-   "t1": 34.73,
-   "mood": "wonder",
-   "name": "tanjakan",
-   "key": "D",
-   "bpm": 110,
-   "intensity": 0.8,
-   "arc": "build"
-  },
-  {
-   "t0": 34.73,
-   "t1": 40.0,
-   "mood": "triumph",
-   "name": "jadi",
-   "intensity": 0.75,
-   "end": "ring"
-  }
+  {"t0": 0.0,   "t1": 5.0,   "mood": "curious",   "name": "pembuka",      "key": "D", "theme": 7, "intensity": 0.65},
+  {"t0": 5.0,   "t1": 14.0,  "mood": "playful",   "name": "tambang",      "key": "D", "theme": 7, "intensity": 0.7},
+  {"t0": 14.0,  "t1": 20.33, "mood": "puzzle",    "name": "pasir_kering", "key": "D", "theme": 7, "intensity": 0.55},
+  {"t0": 20.33, "t1": 24.0,  "mood": "discover",  "name": "pasir_basah",  "key": "D", "theme": 7, "intensity": 0.75},
+  {"t0": 24.0,  "t1": 34.73, "mood": "playful",   "name": "tanjakan",     "key": "D", "theme": 7, "intensity": 0.85, "arc": "build",
+   "layers": {"melody": {"inst": "marimba"}, "arp": {"inst": "glock", "rate": 2, "shape": "up", "vel": 0.25}}},
+  {"t0": 34.73, "t1": 40.0,  "mood": "celebrate", "name": "jadi",         "key": "D", "theme": 7, "intensity": 0.9, "end": "ring"}
  ],
- "ending": "resolve"
+ "ending": "resolve",
+ "ending_t": 39.02
 }
