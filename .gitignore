@@ -11,3 +11,7 @@ out/
 music/
 audio/_cache/
 .DS_Store
+# narasi pengguna dan campuran bersuara tidak pernah masuk repo
+voice.*
+work/voice48.wav
+audio/*.wav

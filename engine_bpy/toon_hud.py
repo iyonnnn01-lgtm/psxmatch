@@ -16,7 +16,10 @@ except ImportError:  # pragma: no cover
     bpy = None
 
 SS = 4  # supersampling
-FONT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts", "Poppins-Bold.ttf")
+_KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+# proyek hasil setup.sh: fonts/ ; repo skill: tools/fonts/
+FONT_FILE = next((p for p in (os.path.join(_KIT, d, "Poppins-Bold.ttf") for d in ("fonts", os.path.join("tools", "fonts")))
+                  if os.path.exists(p)), "")
 INK = "#14141a"
 WHITE = "#ffffff"
 

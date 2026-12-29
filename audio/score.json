@@ -1,14 +1,143 @@
 {
  "engine": "soundfont",
  "sections": [
-  {"t0": 0.0,   "t1": 5.0,   "mood": "curious",   "name": "pembuka",      "key": "D", "theme": 7, "intensity": 0.65},
-  {"t0": 5.0,   "t1": 14.0,  "mood": "playful",   "name": "tambang",      "key": "D", "theme": 7, "intensity": 0.7},
-  {"t0": 14.0,  "t1": 20.33, "mood": "puzzle",    "name": "pasir_kering", "key": "D", "theme": 7, "intensity": 0.55},
-  {"t0": 20.33, "t1": 24.0,  "mood": "discover",  "name": "pasir_basah",  "key": "D", "theme": 7, "intensity": 0.75},
-  {"t0": 24.0,  "t1": 34.73, "mood": "playful",   "name": "tanjakan",     "key": "D", "theme": 7, "intensity": 0.85, "arc": "build",
-   "layers": {"melody": {"inst": "marimba"}, "arp": {"inst": "glock", "rate": 2, "shape": "up", "vel": 0.25}}},
-  {"t0": 34.73, "t1": 40.0,  "mood": "celebrate", "name": "jadi",         "key": "D", "theme": 7, "intensity": 0.9, "end": "ring"}
+  {
+   "t0": 0,
+   "t1": 6.8,
+   "mood": "curious",
+   "name": "pembuka",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.6
+  },
+  {
+   "t0": 6.8,
+   "t1": 18.2,
+   "mood": "playful",
+   "name": "belah_engsel",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.65
+  },
+  {
+   "t0": 18.2,
+   "t1": 21.8,
+   "mood": "puzzle",
+   "name": "rumput_api",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.55
+  },
+  {
+   "t0": 21.8,
+   "t1": 34.1,
+   "mood": "playful",
+   "name": "kaki_pegangan",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.65
+  },
+  {
+   "t0": 34.1,
+   "t1": 37.0,
+   "mood": "puzzle",
+   "name": "abu",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.5
+  },
+  {
+   "t0": 37.0,
+   "t1": 43.7,
+   "mood": "discover",
+   "name": "penampung",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.65
+  },
+  {
+   "t0": 43.7,
+   "t1": 47.8,
+   "mood": "puzzle",
+   "name": "api_mati",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.5
+  },
+  {
+   "t0": 47.8,
+   "t1": 54.4,
+   "mood": "discover",
+   "name": "ventilasi",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.7
+  },
+  {
+   "t0": 54.4,
+   "t1": 57.6,
+   "mood": "puzzle",
+   "name": "gosong",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.5
+  },
+  {
+   "t0": 57.6,
+   "t1": 68.6,
+   "mood": "playful",
+   "name": "jeruji_berat",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.7
+  },
+  {
+   "t0": 68.6,
+   "t1": 80.2,
+   "mood": "discover",
+   "name": "roda_rak",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.7
+  },
+  {
+   "t0": 80.2,
+   "t1": 87.5,
+   "mood": "puzzle",
+   "name": "tertutup",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.5
+  },
+  {
+   "t0": 87.5,
+   "t1": 99.3,
+   "mood": "discover",
+   "name": "termometer",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.7
+  },
+  {
+   "t0": 99.3,
+   "t1": 103.3,
+   "mood": "puzzle",
+   "name": "peringatan",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.5
+  },
+  {
+   "t0": 103.3,
+   "t1": 105.0,
+   "mood": "celebrate",
+   "name": "selesai",
+   "key": "G",
+   "theme": 3,
+   "intensity": 0.8,
+   "end": "ring"
+  }
  ],
  "ending": "resolve",
- "ending_t": 39.02
+ "ending_t": 104.0
 }

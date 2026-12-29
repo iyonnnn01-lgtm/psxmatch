@@ -1,10 +1,10 @@
 {
-  "slug": "explainer-piramida",
-  "seed": 910442117,
-  "mood": "desert_heat",
-  "era": "ps1_1998_crisp",
-  "camGrammar": "docu_steady",
-  "captionStyle": "psx-cyan",
-  "audioPack": "quirky_heist",
-  "leadPalette": "plum_charcoal"
+  "slug": "drum-jadi-pemanggang",
+  "seed": 512309871,
+  "mood": "backyard_sunny",
+  "era": "toon_2d",
+  "camGrammar": "workshop_orbit",
+  "captionStyle": "toon-oneline",
+  "audioPack": "soundfont_playful",
+  "leadPalette": "teal_orange"
 }

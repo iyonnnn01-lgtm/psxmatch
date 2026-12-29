@@ -1,19 +1,18 @@
-"""Pemeran video penjelasan bergaya kartun: pemandu, 3 pekerja, mandor, dan 3 pekerja tambahan."""
+"""Pemeran: Budi (pembuat pemanggang) dan tiga teman, berpakaian santai masa kini."""
 from pathlib import Path
 from engine_bpy.toon_char import build_toon_character
 
 CAST = {
-    "guide": dict(outfit="guide", head="band", style="swoop", hair="#4a2c18", accent="#e0453a", cloth="#2fa39a", skin="#c98a5e"),
-    "w1": dict(outfit="worker", head="cap", accent="#2f7fd1", skin="#a86b43"),
-    "w2": dict(outfit="worker", head="short", style="swoop", hair="#5a3a22", accent="#e8803a", skin="#d99a6c"),
-    "w3": dict(outfit="worker", head="band", style="puff", hair="#241712", accent="#4f9e4a", skin="#b87a50"),
-    "boss": dict(outfit="boss", head="nemes", accent="#1f5fbf", skin="#c98a5e"),
-    "x1": dict(outfit="worker", head="short", style="puff", hair="#2c1b10", accent="#c0473b", skin="#b87a50"),
-    "x2": dict(outfit="worker", head="cap", accent="#8a5cc2", skin="#d99a6c"),
-    "x3": dict(outfit="worker", head="band", style="crop", hair="#4a2c18", accent="#2f7fd1", skin="#a86b43"),
+    "budi": dict(outfit="casual", head="ballcap", skin="#c98a5e", accent="#e8483c", cloth="#20a296", pants="#3b5b8c",
+                 apron="#f29a35"),
+    "f1": dict(outfit="casual", head="short", style="swoop", hair="#2c1b10", skin="#a86b43", accent="#ffffff",
+               cloth="#f0c23c", pants="#4a4a55", shoes="#2f2c33"),
+    "f2": dict(outfit="casual", head="ballcap", hair="#241712", skin="#d99a6c", accent="#2f7fd1", cloth="#9b63c6",
+               pants="#35503c"),
+    "f3": dict(outfit="casual", head="short", style="puff", hair="#4a2c18", skin="#b87a50", accent="#ffe1a8",
+               cloth="#e05a4a", pants="#45546b", shoes="#3b2a1c"),
 }
 
 
 def build_cast(project_dir: Path) -> dict:
-    # semua dibangun di origin; pose_kit yang menaruh di posisinya
     return {cid: build_toon_character(cid, **spec) for cid, spec in CAST.items()}

@@ -1,2 +1,2 @@
 """Video slug -> unique Pustaka PSX variety seed."""
-STORY_SLUG = "explainer-piramida"
+STORY_SLUG = "drum-jadi-pemanggang"
