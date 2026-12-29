@@ -54,10 +54,7 @@ jobs:
       - name: Install Blender, MPFB & asset manifests
         run: |
           bash ci/install_blender.sh
-          bash ci/install_mpfb.sh
-          python3 tools/fetch_cc0_library.py sync-starter --out props || true
-          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
-          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
+          # gaya kartun: semua dibuat dari kode, tidak perlu MPFB / Rocketbox / pustaka CC0
 
       - name: Credits for HuggingFace assets (CC BY / CC BY-SA)
         run: |
@@ -120,10 +117,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil
           bash ci/install_blender.sh
-          bash ci/install_mpfb.sh
-          python3 tools/fetch_cc0_library.py sync-starter --out props || true
-          [ -f work/assets.json ] && python3 tools/fetch_rocketbox.py sync-manifest work/assets.json --out props || true
-          [ -f work/assets.json ] && python3 tools/fetch_cc0_library.py sync-manifest work/assets.json --out props || true
+          # gaya kartun: semua dibuat dari kode, tidak perlu MPFB / Rocketbox / pustaka CC0
 
       - name: Render Chunk ${{ matrix.i }} (Frames ${{ matrix.a }}..${{ matrix.b }})
         env:
