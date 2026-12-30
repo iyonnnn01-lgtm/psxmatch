@@ -124,3 +124,16 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Motion blur dari whip link berlaku sepanjang video sehingga teks buram saat `shake`: keyframe `motion_blur_shutter` 0 di luar jendela whip.
 - Rig cadangan lokal tidak punya tulang tangan (`hand_R`): `fx_kit.hand_points` memakai ujung lengan bawah.
 - Uji gerak murah: render 1 frame tiap 10 frame (20%, 4 sampel), susun jadi lembar kontak, lalu rapatkan di sekitar transisi.
+
+## 18. Gerak, pegangan, dan render kartun (video drum → pemanggang, 105 dtk)
+- Pengguna: tangan karakter terlalu sering terangkat. Penyebabnya preset bergestur dipakai sebagai pengisi diam
+  (± 64 dari 105 dtk tangan setinggi bahu). Dengan preset `work` + IK ke benda: 0,6 dtk.
+- Karakter terpotong di tepi layar lolos dari lembar kontak kecil; `pose_check.py` menemukannya dengan proyeksi
+  tulang ke kamera.
+- `key_vis` bersifat rekursif: menyembunyikan induk ikut menyembunyikan anaknya (gagang, roda muncul/hilang salah).
+- Job CI bisa macet di langkah pemasangan (satu chunk dari 20). Batalkan run sendiri lalu "rerun failed jobs";
+  chunk yang sudah jadi tidak diulang.
+- Proyek kartun tidak memerlukan MPFB/CC0/Rocketbox; `ci/needs_assets.py` melewati unduhannya.
+- Repo publik: jangan commit rekaman suara pengguna tanpa permintaan eksplisit. Commit `mix_final.wav` senyap
+  untuk CI, lalu gabungkan narasi asli secara lokal.
+

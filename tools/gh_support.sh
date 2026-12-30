@@ -126,7 +126,7 @@ case "$cmd" in
     git config user.name psxmatch-qa; git config user.email psxmatch-qa@users.noreply.github.com
     mkdir -p .github/workflows ci tools
     for w in render support publish psx_assets ci_guard; do cp "$K/ci/$w.yml" ".github/workflows/$w.yml"; done
-    cp "$K/ci/install_blender.sh" "$K/ci/install_mpfb.sh" "$K/ci/plan.py" ci/
+    cp "$K/ci/install_blender.sh" "$K/ci/install_mpfb.sh" "$K/ci/plan.py" "$K/ci/needs_assets.py" ci/
     cp "$K/tools/psx_assets.py" "$K/tools/fetch_cc0_library.py" "$K/tools/fetch_rocketbox.py" "$K/tools/dna_pick.py" "$K/tools/audit_episode.py" tools/
     git add -A; git commit -q -m "psxmatch v35 Blender CPU + Claude QA workflows" || echo "workflows already up to date"
     git_ push -q origin HEAD:"$(git rev-parse --abbrev-ref HEAD)"
