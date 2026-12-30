@@ -34,7 +34,8 @@ Tiap perpindahan memakai link sah (`zoom_through`, `whip`, `sky`, `trigger`, `im
 
 Prop sejarah/teknik ada di `engine_bpy/explainer_props.py` (pasir, balok, piramida bertingkat, tanjakan, kereta
 luncur, tali, jalur basah). Tema lain: tulis prop prosedural baru dengan gaya yang sama atau ambil bentuknya saja
-(aturan aset luar). Preset gerak tambahan di `pose_kit`: `present`, `hit`, `pull`, `push` (dan `walk`);
+(aturan aset luar). Preset gerak tambahan di `pose_kit`: `present`, `hit`, `pull`, `push` (dan `walk`; pakai hanya bila aksinya
+memang butuh tangan, lihat "Gerak karakter");
 `z_of_xy=fungsi` membuat karakter naik tanjakan (fungsi mengembalikan tinggi **lantai**; offset kaki rig ditangani pose_kit).
 Label otomatis digeser agar tidak terpotong tepi layar: buat label **setelah** kamera dianimasikan.
 Periksa frame tengah tiap transisi; bila karakter menutupi layar setelah `zoom_through`, naikkan `emerge_ratio` (mis. 0.75).
@@ -84,8 +85,9 @@ Rocketbox), dunia memakai warna datar dua tingkat + garis Freestyle, render beba
 
 - Nama tulang sama dengan `pose_kit`, jadi preset gerak langsung jalan. Kosongkan `rocketbox_characters` dan
   `rocketbox_animations` di `work/assets.json`.
-- **Pakaian mengikuti latar** (piramida → kain lilit, tunik, nemes; cerita kota → rancang pakaian kota). Outfit yang
-  tersedia saat ini bertema Mesir kuno; latar lain perlu fungsi pakaian baru di `toon_char.py`.
+- **Pakaian mengikuti latar.** Mesir kuno: `outfit="worker"|"guide"|"boss"`, `head="nemes"|"band"`. Masa kini:
+  `outfit="casual"` + `head="ballcap"`, warna lewat `cloth`, `pants`, `shoes`, `apron=` (celemek); las:
+  `welding_mask(rig, cid, f_on, f_off)`. Latar lain perlu fungsi pakaian baru di `toon_char.py`.
 - Wajah polos (hidung + telinga) secara default; `face="expressive"` + `set_face(rig, [(frame, mood)])` bila perlu mata
   dan mulut.
 - Ikon, bilah langkah, meteran, dan angka otomatis versi halus (`toon_hud`) setelah `setup`. Jangan pakai `big_word`
@@ -98,6 +100,40 @@ Rocketbox), dunia memakai warna datar dua tingkat + garis Freestyle, render beba
 - Sebelum menyatakan selesai, buat lembar kontak tiap 10 frame dari video jadi dan periksa semuanya.
 - `add_zoom_through_link` mengarahkan kamera ke `portal_point` mulai dari frame tombol terakhir: tahan posisi
   dengan tombol tambahan beberapa frame sebelum link bila adegan terakhir perlu terlihat utuh.
+
+## Gerak karakter (wajib)
+Gerak yang terus-menerus mengangkat tangan terlihat tidak wajar dan mengganggu penjelasan.
+
+- **Lengan turun santai sebagai bawaan.** Tangan hanya naik bila ada benda yang sedang dipegang atau dikerjakan.
+- Jangan pakai `point`, `cheer`, `present`, `shrug`, `wave`, `panic`, atau `hold_up` sebagai pengisi waktu diam.
+  Reaksi diperagakan dengan **menoleh, mengangguk, menggeleng, jongkok, mundur, dan berjalan**.
+- Pakai preset `work` lewat `engine_bpy/choreo.py` (contoh di docstring modul):
+
+| Fungsi | Guna |
+|---|---|
+| `path(holds)` | posisi berdiri per rentang frame; di antaranya karakter berjalan |
+| `facing(keys, xy, speed)` | arah badan; saat berjalan menghadap arah jalan |
+| `looks(keys, default)` | titik yang ditatap (kepala menoleh mulus) |
+| `hands(tasks)` | tangan memegang titik dunia (IK), naik dan turun halus |
+| `work(f0, f1, ...)` | segmen `animate_sequence`, plus `crouch`, `lean`, `nods`, `shakes` |
+| `reach_report(errors, tasks)` | jarak genggaman ke benda; harus < 0,03 m |
+
+- **Alat tidak boleh melayang sendiri** (rol cat, bor, stang las, piring): posisi alat dan genggaman memakai
+  fungsi yang sama.
+- Posisikan karakter di dekat bendanya; bila `reach_report` besar, pindahkan posisi berdiri atau tambah `crouch`.
+- Buat karakter (dan animasikan) **sebelum** membangun dunia: posing di adegan berisi ribuan objek bisa > 10 menit.
+
+### Cek otomatis sebelum render
+```bash
+blender --background --python pose_check.py -- --project .
+```
+`CUT` karakter di tepi layar, `HIGH` tangan setinggi bahu (tiap rentang harus ada alasannya), `JERK` sentakan
+tangan. Rentang di tengah transisi kamera boleh diabaikan; selain itu perbaiki.
+
+### Caption dan transisi
+Caption yang menyebut benda ("Itulah raknya.") harus selesai **sebelum** kamera `sky`/`whip` meninggalkan benda
+itu; kalau tidak, tulisannya tampil di atas langit kosong. Geser awal link ke setelah akhir frasa, lalu geser
+juga perpindahan posisi karakter, `SHOTS`, dan SFX yang menempel di transisi itu.
 
 ## Pengecualian dari gaya v35 (hanya untuk video penjelasan)
 - Figur manekin satu warna (`recon_mannequin`) menggantikan baju foto Rocketbox.

@@ -358,6 +358,114 @@ def _collar(mesh, gold, blue):
     mesh.loft(rings, gold, seg=28, caps=(False, False), mats=[gold, blue, gold])
 
 
+# ------------------------------------------------------------------ pakaian masa kini (outfit="casual")
+def _shirt(mesh, cloth, trim):
+    mesh.loft([((0, 0, 1.00), 0.139, 0.104, _w("pelvis", 1)), ((0, 0, 1.06), 0.126, 0.094, _w("pelvis", .5, "spine", .5)),
+               ((0, 0, 1.18), 0.139, 0.101, _w("spine", 1)), ((0, 0, 1.30), 0.171, 0.116, _w("spine", 1)),
+               ((0, 0, 1.39), 0.183, 0.107, _w("spine", 1)), ((0, 0, 1.45), 0.157, 0.089, _w("spine", 1)),
+               ((0, 0, 1.480), 0.072, 0.062, _w("spine", .5, "neck", .5))], cloth, seg=28, caps=(False, False))
+    mesh.loft([((0, 0.004, 1.478), 0.073, 0.063, _w("spine", .5, "neck", .5)),
+               ((0, 0.004, 1.497), 0.056, 0.053, _w("neck", .6, "spine", .4))], trim, seg=24, caps=(False, False))
+    for s, k in (("L", 1.0), ("R", -1.0)):
+        ua = f"upper_arm_{s}"
+        mesh.ellipsoid((0.158 * k, 0, 1.388), (0.062, 0.064, 0.064), cloth, _w("spine", .55, ua, .45), seg=16, rows=12)
+        mesh.loft([((0.172 * k, 0, 1.405), 0.058, 0.058, _w(ua, 1)), ((0.200 * k, 0, 1.340), 0.058, 0.058, _w(ua, 1)),
+                   ((0.218 * k, 0, 1.25), 0.052, 0.052, _w(ua, 1))], cloth, seg=14, caps=(True, False))
+        mesh.loft([((0.217 * k, 0, 1.258), 0.055, 0.055, _w(ua, 1)), ((0.220 * k, 0, 1.232), 0.055, 0.055, _w(ua, 1))],
+                  trim, seg=14, caps=(False, False))
+
+
+def _pants(mesh, cloth, belt):
+    mesh.loft([((0, 0, 0.885), 0.120, 0.100, _w("pelvis", 1)), ((0, 0, 0.95), 0.142, 0.108, _w("pelvis", 1)),
+               ((0, 0, 1.01), 0.141, 0.106, _w("pelvis", 1))], cloth, seg=28, caps=(True, False))
+    mesh.loft([((0, 0, 1.000), 0.146, 0.111, _w("pelvis", 1)), ((0, 0, 1.042), 0.140, 0.105, _w("pelvis", .7, "spine", .3))],
+              belt, seg=28, caps=(False, False))
+    for s, k in (("L", 1.0), ("R", -1.0)):
+        th, sh = f"thigh_{s}", f"shin_{s}"
+        x = 0.090 * k
+        mesh.loft([((0.076 * k, 0, 0.975), 0.074, 0.084, _w("pelvis", .7, th, .3)),
+                   ((0.087 * k, 0, 0.87), 0.083, 0.083, _w(th, .85, "pelvis", .15)), ((x, -0.003, 0.70), 0.072, 0.072, _w(th, 1)),
+                   ((x, -0.005, 0.535), 0.060, 0.060, _w(th, .85, sh, .15)), ((x, -0.006, 0.50), 0.059, 0.061, _w(th, .5, sh, .5)),
+                   ((x, -0.004, 0.46), 0.059, 0.060, _w(sh, .85, th, .15)), ((x, 0.006, 0.36), 0.061, 0.062, _w(sh, 1)),
+                   ((x, 0.01, 0.105), 0.050, 0.052, _w(sh, 1))], cloth, seg=18, caps=(False, False))
+
+
+def _shoes(mesh, upper, sole):
+    for s, k in (("L", 1.0), ("R", -1.0)):
+        ft, toe = f"foot_{s}", f"toe_{s}"
+        x = 0.090 * k
+        mesh.loft([((x, 0.060, 0.058), 0.044, 0.044, _w(ft, 1)), ((x, 0.010, 0.066), 0.052, 0.054, _w(ft, 1)),
+                   ((x, -0.070, 0.050), 0.055, 0.038, _w(ft, 1)), ((x, -0.135, 0.040), 0.052, 0.030, _w(toe, .7, ft, .3)),
+                   ((x, -0.188, 0.032), 0.030, 0.018, _w(toe, 1))], upper, seg=16)
+        mesh.loft([((x, 0.064, 0.012), 0.048, 0.014, _w(ft, 1)), ((x, -0.050, 0.012), 0.060, 0.014, _w(ft, 1)),
+                   ((x, -0.135, 0.012), 0.056, 0.014, _w(toe, .7, ft, .3)), ((x, -0.196, 0.014), 0.028, 0.012, _w(toe, 1))],
+                  sole, seg=14)
+        mesh.loft([((x, 0.01, 0.075), 0.047, 0.049, _w(ft, .6, f"shin_{s}", .4)),
+                   ((x, 0.01, 0.128), 0.052, 0.054, _w(f"shin_{s}", 1))], upper, seg=14, caps=(False, False))
+
+
+def _apron(mesh, cloth, strap):
+    """Celemek: bidang depan yang mengikuti lengkung badan, plus tali leher dan tali pinggang."""
+    rows = [(1.37, 0.078, 0.176, 0.111), (1.30, 0.092, 0.172, 0.119), (1.18, 0.100, 0.141, 0.104),
+            (1.07, 0.112, 0.130, 0.099), (0.98, 0.135, 0.150, 0.116), (0.86, 0.150, 0.180, 0.132),
+            (0.74, 0.158, 0.185, 0.135), (0.64, 0.160, 0.188, 0.136)]
+    cols = 9
+    ids = []
+    for z, hw, rx, ry in rows:
+        row = []
+        for i in range(cols):
+            x = -hw + 2 * hw * i / (cols - 1)
+            y = -ry * math.sqrt(max(0.15, 1.0 - (x / rx) ** 2)) - 0.014
+            if z >= 1.18:
+                wt = _w("spine", 1)
+            elif z >= 1.02:
+                wt = _w("pelvis", .5, "spine", .5)
+            else:
+                wt = _skirt_weights(rx, top=0.98)
+            row.append(mesh.vert((x, y, z), wt))
+        ids.append(row)
+    for r in range(len(rows) - 1):
+        for i in range(cols - 1):
+            mesh.face((ids[r][i], ids[r][i + 1], ids[r + 1][i + 1], ids[r + 1][i]), cloth)
+    for k in (1.0, -1.0):
+        a = [mesh.vert((k * x, y, z), _w("spine", 1)) for x, y, z in ((0.078, -0.121, 1.37), (0.052, -0.118, 1.37),
+                                                                       (0.030, -0.070, 1.475), (0.052, -0.070, 1.475))]
+        mesh.face(a, strap)
+    mesh.loft([((0, 0, 1.050), 0.146, 0.112, _w("pelvis", .6, "spine", .4)), ((0, 0, 1.080), 0.141, 0.108, _w("pelvis", .4, "spine", .6))],
+              strap, seg=28, caps=(False, False))
+
+
+def _ballcap(mesh, mat, trim):
+    z = HEAD_C[2]
+    mesh.ellipsoid((0, 0.006, z + 0.008), tuple(r * 1.15 for r in HEAD_R), mat, _w("head", 1), seg=36, rows=26,
+                   keep=lambda p: p.z > (0.052 if p.y < -0.05 else 0.028 if p.y < 0.04 else 0.0))
+    mesh.loft([((0, -0.098, z + 0.063), 0.080, 0.009, _w("head", 1)), ((0, -0.150, z + 0.056), 0.076, 0.008, _w("head", 1)),
+               ((0, -0.192, z + 0.047), 0.046, 0.006, _w("head", 1))], trim, seg=18)
+    mesh.ellipsoid((0, 0.006, z + 0.152), (0.014, 0.014, 0.008), trim, _w("head", 1), seg=10, rows=8)
+
+
+def welding_mask(rig: dict, cid: str, f_on: int, f_off: int) -> None:
+    """Topeng las di depan wajah; hanya tampak pada [f_on, f_off]."""
+    arm = rig["armature"]
+    shell = toon_material("TOON_mask", "#34383f")
+    glass = toon_material("TOON_maskglass", "#1d7f8c", flat=True)
+    mesh = _Mesh()
+    mesh.ellipsoid((0, -0.004, HEAD_C[2] - 0.012), tuple(r * 1.36 for r in HEAD_R), shell, _w("head", 1), seg=36, rows=26,
+                   keep=lambda p: p.y < -0.055 and -0.13 < p.z < 0.10)
+    ob = mesh.build(f"MASK_{cid}", arm)
+    win = _Mesh()
+    ids = [win.vert((x, -0.156, HEAD_C[2] + dz), _w("head", 1)) for x, dz in ((-0.055, 0.022), (0.055, 0.022),
+                                                                           (0.055, -0.022), (-0.055, -0.022))]
+    win.face(ids, glass)
+    ob2 = win.build(f"MASKWIN_{cid}", arm, smooth=False)
+    for o in (ob, ob2):
+        for f, hidden in ((0, True), (f_on, False), (f_off, True)):
+            o.hide_render = o.hide_viewport = hidden
+            o.keyframe_insert(data_path="hide_render", frame=f)
+            o.keyframe_insert(data_path="hide_viewport", frame=f)
+    rig["parts"] += [ob, ob2]
+
+
 # ------------------------------------------------------------------ kepala
 def _chin(p):
     if p.z < 0:
@@ -534,8 +642,10 @@ def _headwear(mesh, kind, cloth, accent, gold):
 # ------------------------------------------------------------------ perakitan
 def build_toon_character(cid: str, outfit: str = "worker", skin: str = "#c98a5e", accent: str = "#2f7fd1",
                          head: str = "short", hair: str = "#3a2416", cloth: str = "#f4ead2",
-                         scale: float = 1.0, style: str = "crop", face: str = "plain") -> dict:
-    """outfit: worker | guide | boss. head: short | band | cap | nemes. style rambut: crop | swoop | puff."""
+                         scale: float = 1.0, style: str = "crop", face: str = "plain", pants: str = "#3f5f8f",
+                         shoes: str = "#7a4a26", apron: str = "") -> dict:
+    """outfit: worker | guide | boss | casual. head: short | band | cap | nemes | ballcap. style: crop | swoop | puff.
+    outfit casual memakai `cloth` untuk kemeja, `pants` untuk celana, `shoes`, dan `apron` (opsional)."""
     arm = _armature(f"ARM_{cid}")
     skin_m = toon_material(f"TOON_skin_{skin.lstrip('#')}", skin)
     hair_m = toon_material(f"TOON_hair_{hair.lstrip('#')}", hair)
@@ -549,12 +659,27 @@ def build_toon_character(cid: str, outfit: str = "worker", skin: str = "#c98a5e"
     for s, k in (("L", 1.0), ("R", -1.0)):
         parts.append(_arm_skin(skin_m, s, k).build(f"ARMSKIN_{s}_{cid}", arm, voxel=0.0055, ratio=0.22))
         parts.append(_leg_skin(skin_m, s, k).build(f"LEGSKIN_{s}_{cid}", arm, voxel=0.007, ratio=0.22))
-    sandals = _Mesh()
-    _sandals(sandals, sole, sole)
-    parts.append(sandals.build(f"SANDAL_{cid}", arm))
+    def tm(kind, hexa):
+        return toon_material(f"TOON_{kind}_{hexa.lstrip('#')}", hexa)
+
+    if outfit == "casual":
+        sh = _Mesh()
+        _shoes(sh, tm("shoe", shoes), toon_material("TOON_shoesole", "#f1ece0"))
+        parts.append(sh.build(f"SHOES_{cid}", arm))
+    else:
+        sandals = _Mesh()
+        _sandals(sandals, sole, sole)
+        parts.append(sandals.build(f"SANDAL_{cid}", arm))
 
     clothes = _Mesh()
-    if outfit == "guide":
+    if outfit == "casual":
+        _pants(clothes, tm("pants", pants), toon_material("TOON_belt", "#3b2a1c"))
+        _shirt(clothes, tm("shirt", cloth), acc)
+        if apron:
+            ap = _Mesh()
+            _apron(ap, tm("apron", apron), tm("apron", apron))
+            parts.append(ap.build(f"APRON_{cid}", arm))
+    elif outfit == "guide":
         _tunic(clothes, toon_material(f"TOON_tunic_{cloth.lstrip('#')}", cloth), acc, gold)
     elif outfit == "boss":
         _kilt(clothes, linen, fold, gold, hem=0.46)
@@ -562,13 +687,14 @@ def build_toon_character(cid: str, outfit: str = "worker", skin: str = "#c98a5e"
     else:
         _kilt(clothes, linen, fold, acc)
     parts.append(clothes.build(f"CLOTH_{cid}", arm))
-    pleats = _Mesh()
-    if outfit == "guide":
-        _pleats(pleats, toon_material("TOON_tunic_fold", "#23857d"), 0.50, flare=1.05)
-    else:
-        _pleats(pleats, fold, 0.46 if outfit == "boss" else 0.62)
-    parts.append(pleats.build(f"PLEATS_{cid}", arm))
-    noline(parts[-1])
+    if outfit != "casual":
+        pleats = _Mesh()
+        if outfit == "guide":
+            _pleats(pleats, toon_material("TOON_tunic_fold", "#23857d"), 0.50, flare=1.05)
+        else:
+            _pleats(pleats, fold, 0.46 if outfit == "boss" else 0.62)
+        parts.append(pleats.build(f"PLEATS_{cid}", arm))
+        noline(parts[-1])
 
     parts.append(_head_skin(skin_m).build(f"HEAD_{cid}", arm, voxel=0.005, ratio=0.20))
     ears = _Mesh()
@@ -577,6 +703,11 @@ def build_toon_character(cid: str, outfit: str = "worker", skin: str = "#c98a5e"
     if head in ("short", "band"):
         parts.append(_hair(hair_m, style).build(f"HAIR_{cid}", arm, voxel=0.006, ratio=0.18))
     wear = _Mesh()
+    if head == "ballcap":
+        nape = _Mesh()
+        nape.ellipsoid((0.0, 0.040, HEAD_C[2] - 0.006), (0.100, 0.082, 0.082), hair_m, _w("head", 1), seg=28, rows=20)
+        parts.append(nape.build(f"HAIR_{cid}", arm))
+        _ballcap(wear, acc, acc)
     _headwear(wear, head, linen, acc, gold)
     if wear.v:
         parts.append(wear.build(f"HEADWEAR_{cid}", arm))
