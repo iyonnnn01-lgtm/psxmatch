@@ -13,7 +13,7 @@ Voice = `voice/voice.wav`, gain only (no EQ, no compression, no pitch).
 ## Master loudness (own BS.1770-4 meter)
 - Integrated **-14.0 LUFS**, true peak **-2.0 dBTP**, LRA 1.9 LU, max momentary -9.4 LUFS, max short-term -12.4 LUFS
 - Stems: voice -14.0 LUFS, music -26.5 LUFS, sfx -31.6 LUFS (voice gain +8.36 dB, same gain on every stem)
-- Master limiter (4x oversampled look-ahead, ceiling -2.0 dBTP): max gain reduction 4.58 dB, active (>0.1 dB) on 30.64 % of samples, >0.5 dB on 10.64 %
+- Master limiter (4x oversampled look-ahead, ceiling -2.0 dBTP): max gain reduction 4.58 dB, active (>0.1 dB) on 30.63 % of samples, >0.5 dB on 10.63 %
 
 ffmpeg ebur128 cross-check:
 ```
@@ -46,8 +46,8 @@ bed = music + sfx. margin = voice - bed (integrated over the section). speech me
 | ventilasi (9) | 43.70-54.27 | -14.0 | -26.8 | -32.7 | -25.9 | 11.9 | 12.6 | 9.2 |
 | jeruji (10) | 54.27-63.77 | -14.0 | -26.7 | -33.3 | -25.9 | 11.9 | 12.6 | 9.1 |
 | teduh (11) | 63.77-73.93 | -13.8 | -25.9 | -30.8 | -24.9 | 11.0 | 11.3 | 7.9 |
-| rak (12) | 73.93-80.53 | -13.9 | -26.0 | -32.0 | -25.1 | 11.2 | 11.5 | 7.7 |
-| termometer (13) | 80.53-90.73 | -13.9 | -27.3 | -32.8 | -26.7 | 12.8 | 13.0 | 9.7 |
+| rak (12) | 73.93-81.00 | -14.1 | -26.1 | -32.1 | -25.2 | 11.1 | 11.5 | 7.7 |
+| termometer (13) | 81.00-90.73 | -13.8 | -27.2 | -33.1 | -26.6 | 12.8 | 13.2 | 9.8 |
 | dalam_dial (14) | 90.73-94.30 | -13.3 | -27.3 | -35.1 | -26.8 | 13.5 | 14.0 | 10.3 |
 | atur_suhu (15) | 94.30-99.37 | -14.6 | -26.1 | -33.7 | -25.5 | 10.8 | 11.1 | 7.1 |
 | peringatan (16) | 99.37-105.00 | -13.9 | -27.9 | -31.0 | -26.7 | 12.8 | 13.0 | 10.2 |
@@ -238,7 +238,7 @@ Level convention: every EVENT has a naive level (LU vs the voice stem, as the ev
 | 156 | 78.800 | 2364.0 | thunk | dull hit; mat = wood / stone / earth / flesh / hollow / metal {"mat": "wood", "size": 0.9} | -9 | -15.0 | -29.0 | +0.00 |
 | 157 | 79.467 | 2384.0 | chime | soft ascending chime (glockenspiel) | -10 | -16.0 | -30.0 | +0.00 |
 | 158 | 79.733 | 2392.0 | clink | small bright metal/glass tap | -12 | -18.0 | -32.0 | +0.00 |
-| 159 | 80.167 | 2405.0 | riser | tension build, pitch and noise rise to the end {"d": 0.7} | -22 | -28.0 | -42.0 | +0.00 |
+| 159 | 80.633 | 2419.0 | riser | tension build, pitch and noise rise to the end {"d": 0.7} | -22 | -28.0 | -42.0 | +0.00 |
 | 160 | 83.533 | 2506.0 | pop | pop | -11 | -17.0 | -31.0 | +0.00 |
 | 161 | 83.833 | 2515.0 | pop | pop | -11 | -17.0 | -31.0 | +0.00 |
 | 162 | 84.133 | 2524.0 | pop | pop | -11 | -17.0 | -31.0 | +0.00 |
