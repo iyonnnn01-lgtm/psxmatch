@@ -6,7 +6,7 @@ FPS = 30
 TOTAL = 3150
 _PLAN = [  # (awal, tempat, sambungan)
     (0, "halaman", None), (93, "lempar", "whip"), (204, "bengkel_belah", "impact_glitch"), (440, "belakang", "whip"),
-    (560, "rumput", "whip"), (656, "kaki", "whip"), (766, "panas", "sky"), (1018, "dalam_abu", "zoom_through"),
+    (560, "rumput", "whip"), (656, "kaki", "whip"), (777, "panas", "sky"), (1018, "dalam_abu", "zoom_through"),
     (1311, "ventilasi", "whip"), (1628, "jeruji", "trigger"), (1913, "teduh", "whip"), (2218, "rak", "impact_glitch"),
     (2416, "termometer", "sky"), (2722, "dalam_dial", "zoom_through"), (2829, "atur_suhu", "whip"),
     (2981, "peringatan", "whip"),

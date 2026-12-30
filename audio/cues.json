@@ -487,7 +487,7 @@
   "note": "3 kaki"
  },
  {
-  "t": 25.167,
+  "t": 25.567,
   "sfx": "riser",
   "level": -20,
   "note": "lima menit",
@@ -496,7 +496,7 @@
   }
  },
  {
-  "t": 25.667,
+  "t": 26.067,
   "sfx": "clock_tick",
   "level": -10,
   "note": "jam ngebut",

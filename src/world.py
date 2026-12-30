@@ -83,6 +83,18 @@ def fly_in(obj, f0, f1, offset, lift=0.5):
 
 
 # ====================================================================== pemanggang: semua perubahan keadaan
+LID_YAW = {404: 0.2, 419: 0.45, 424: 0.45, 429: 0.45, 439: 0.45}     # tutup jatuh miring: terbaca sebagai benda lain
+LID = [(0, 0, R, 0), (262, 0, R, 0), (280, -34, R, 0.02), (296, -22, R, 0.0), (305, 0, R, 0), (310, 0, R, 0),
+       (332, -100, R, 0.0), (346, -96, R, 0.0), (356, -104, R, 0.0), (366, -97, R, 0.0), (376, -103, R, 0.0),
+       (388, -100, R, 0.0), (404, -150, -0.3, 0.5), (419, -180, -1.28, 0.0), (424, -170, -1.28, 0.03),
+       (429, -180, -1.28, 0.0), (439, -180, -1.28, 0.0), (440, 0, R, 0),
+       (500, 0, R, 0), (518, -102, R, 0), (532, 0, R, 0), (546, -102, R, 0), (556, -104, R, 0),
+       (652, -105, R, 0), (653, 0, R, 0),
+       (952, 0, R, 0), (984, -105, R, 0), (1009, -105, R, 0),
+       (1318, -105, R, 0), (1334, -100, R, 0), (1358, 0, R, 0), (1362, -5, R, 0), (1366, 0, R, 0),
+       (1627, 0, R, 0), (1630, -105, R, 0), (1906, -105, R, 0), (1913, 0, R, 0), (END, 0, R, 0)]
+
+
 def animate_grill(g):
     root, drum, pivot = g["root"], g["drum"], g["pivot"]
     for f in [0, 1900, 1925] + list(range(1929, 2056, 4)) + [2188, 2192, 2196, 2200, 2204, 2208, 2212, END]:
@@ -107,16 +119,7 @@ def animate_grill(g):
     G.key_vis(g["low_front"], [(0, False), (250, True), (1017, False), (1311, True)])
 
     # ------------- tutup: (frame, sudut buka derajat, y pivot, z pivot)
-    yaw = {404: 0.2, 419: 0.45, 424: 0.45, 429: 0.45, 439: 0.45}     # tutup jatuh miring: terbaca sebagai benda lain
-    lid = [(0, 0, R, 0), (262, 0, R, 0), (280, -34, R, 0.02), (296, -22, R, 0.0), (305, 0, R, 0), (310, 0, R, 0),
-           (332, -100, R, 0.0), (346, -96, R, 0.0), (356, -104, R, 0.0), (366, -97, R, 0.0), (376, -103, R, 0.0),
-           (388, -100, R, 0.0), (404, -150, -0.3, 0.5), (419, -180, -1.28, 0.0), (424, -170, -1.28, 0.03),
-           (429, -180, -1.28, 0.0), (439, -180, -1.28, 0.0), (440, 0, R, 0),
-           (500, 0, R, 0), (518, -102, R, 0), (532, 0, R, 0), (546, -102, R, 0), (556, -104, R, 0),
-           (652, -105, R, 0), (653, 0, R, 0),
-           (952, 0, R, 0), (984, -105, R, 0), (1009, -105, R, 0),
-           (1318, -105, R, 0), (1334, -100, R, 0), (1358, 0, R, 0), (1362, -5, R, 0), (1366, 0, R, 0),
-           (1627, 0, R, 0), (1630, -105, R, 0), (1906, -105, R, 0), (1913, 0, R, 0), (END, 0, R, 0)]
+    yaw, lid = LID_YAW, LID
     for f, a, y, z in lid:
         key(pivot, f, location=(-0.3 if f in (419, 424, 429, 439) else (-0.15 if f == 404 else 0.0), y, z),
             rotation_euler=(math.radians(a), 0.0, yaw.get(f, 0.0)))
@@ -240,64 +243,293 @@ def move(kind, f0, f1, a, b, **kw):
     return dict(kind=kind, f0=f0, f1=f1, start_xy=a, end_xy=b, **kw)
 
 
+# ====================================================================== koreografi: tangan hanya naik bila memegang sesuatu
+def smooth(u):
+    u = max(0.0, min(1.0, u))
+    return u * u * (3 - 2 * u)
+
+
+def track(keys):
+    """[(frame, angka | tuple)] -> fungsi(frame) yang mulus di antara kunci."""
+    def fn(f):
+        if f <= keys[0][0]:
+            v = keys[0][1]
+        elif f >= keys[-1][0]:
+            v = keys[-1][1]
+        else:
+            for (fa, va), (fb, vb) in zip(keys, keys[1:]):
+                if fa <= f <= fb:
+                    u = smooth((f - fa) / float(fb - fa))
+                    v = (va + (vb - va) * u) if not isinstance(va, tuple) else tuple(x + (y - x) * u for x, y in zip(va, vb))
+                    break
+        return Vector(v) if isinstance(v, tuple) else v
+    return fn
+
+
+def lid_angle(f):
+    return track([(k[0], float(k[1])) for k in LID])(f)
+
+
+def lid_point(f, local):
+    """Titik pada tutup (ruang engsel) -> dunia."""
+    a = math.radians(lid_angle(f))
+    x, y, z = local
+    return Vector((grill_x(f) + x, R + y * math.cos(a) - z * math.sin(a), axis_z(f) + y * math.sin(a) + z * math.cos(a)))
+
+
+GRIP_HANDLE = (0.0, -0.745, 0.197)                       # pegangan kayu di ruang engsel
+ROLL_Q = Euler((0.0, 0.0, 0.96)).to_quaternion()
+ROLL_GRIP = Vector((0.0, -0.20, -0.14))
+DRILL_GRIP = Vector((0.0, -0.07, -0.154)) * DRILL_S
+DRILL_TIP = Vector((0.0, 0.24, 0.0)) * DRILL_S
+
+
+def roll_center(f):
+    f = max(30, min(80, f))
+    return Vector((0.34, -0.237, 1.10 - (f - 30) * 0.010 + 0.085 * math.sin((f - 30) * 0.55)))
+
+
+def steak_hold(f):
+    return track([(100, (-0.80, -0.48, 1.10)), (116, (-0.79, -0.48, 1.13)), (124, (-0.93, -0.53, 0.98)),
+                  (130, (-0.74, -0.46, 1.20)), (138, (-0.62, -0.45, 1.24))])(f)
+
+
+def cut_x(f):
+    return -L / 2 + max(0.0, min(1.0, (f - 208) / 40.0)) * L
+
+
+def grinder_at(f):
+    return Vector((cut_x(f), -R - 0.06, R + 0.05 + (0.008 if int(f) % 2 else 0.0)))
+
+
+def sack_at(f):
+    return track([(560, (-0.72, -0.05, 1.05)), (568, (-0.57, -0.05, 1.17)), (598, (-0.54, -0.05, 1.19)),
+                  (606, (-0.70, -0.05, 1.05))])(f)
+
+
+def _drill_keys(keys, f):
+    """[(frame, ujung mata bor, quaternion)] -> (posisi badan, quaternion)."""
+    if f <= keys[0][0]:
+        a = b = keys[0]
+        u = 0.0
+    elif f >= keys[-1][0]:
+        a = b = keys[-1]
+        u = 0.0
+    else:
+        for a, b in zip(keys, keys[1:]):
+            if a[0] <= f <= b[0]:
+                break
+        u = smooth((f - a[0]) / float(b[0] - a[0]))
+    q = a[2].slerp(b[2], u)
+    tip = a[1].lerp(b[1], u)
+    return tip - q @ DRILL_TIP, q
+
+
+def drill1_state(f):
+    side = Euler((0.0, 0.0, -1.0)).to_quaternion()
+    top = Vector((0.75, 0.30, -0.59)).normalized().to_track_quat("Y", "Z")
+    bot_p, top_p = Vector((-0.33, -0.33, H - 0.21)), Vector((-0.30, -0.08, H + R + 0.02))
+    return _drill_keys([(1440, bot_p + Vector((-0.12, -0.08, 0.0)), side), (1448, bot_p, side), (1468, bot_p, side),
+                        (1482, top_p, top), (1503, top_p, top)], f)
+
+
+def therm_point():
+    a = math.radians(137)
+    return Vector((XS + 0.33, R * math.cos(a), H + R * math.sin(a)))
+
+
+def drill2_state(f):
+    q = Euler((0.0, 0.0, 0.95)).to_quaternion()
+    th = therm_point()
+    off = Vector((0.20, -0.14, 0.04))
+    return _drill_keys([(2640, th + off, q), (2648, th, q), (2676, th, q), (2686, th + off, q)], f)
+
+
+def plate_at(f):
+    shelf = Vector((XS - 0.24, -R - 0.17, H - 0.035 + 0.031 + 0.004))
+    if f >= 2394:
+        return shelf
+    wob = track([(2216, 0.25), (2246, 0.25), (2256, 1.0), (2304, 1.0), (2320, 0.2), (2370, 0.0)])(f)
+    i = (f - 2216) / 5.0
+    held = Vector((5.45 + 0.04 * wob * math.sin(i * 1.9), -0.74, 1.14 + 0.04 * wob * math.cos(i * 2.3)))
+    return held.lerp(shelf, smooth((f - 2378) / 16.0))
+
+
+TORCH_LEG = (Vector((0.68, -0.32, 0.38)), Vector((0.455, -0.29, 0.30)))     # (genggaman, ujung)
+TORCH_SUP = (Vector((-0.62, -0.34, 0.99)), Vector((-0.45, -0.29, 0.88)))
+
+HERO_XY = [   # (f0, f1, posisi | fungsi): di antara dua baris pemeran BERJALAN; jeda 1 frame = pindah di balik transisi
+    (0, 92, (0.79, -0.55)), (93, 201, (-1.05, -0.45)), (202, 250, lambda f: (cut_x(f) + 0.55, -0.62)),
+    (262, 300, (0.95, -0.22)), (316, 392, (0.92, 0.30)), (408, 439, (0.98, -0.22)), (440, 488, (-0.75, 0.65)),
+    (502, 558, (-0.90, 0.36)), (559, 611, (-0.95, 0.05)), (624, 655, (-1.15, -0.30)), (656, 765, (1.05, -0.42)),
+    (766, 816, (0.95, -0.32)), (830, 848, (0.72, -0.55)), (860, 894, (0.95, -0.55)), (906, 940, (0.76, -0.52)),
+    (952, 1007, (0.52, -0.62)), (1008, 1310, (1.65, 0.8)), (1311, 1366, (-0.55, -0.62)), (1384, 1422, (-0.95, -0.55)),
+    (1434, 1503, (-1.0, -0.62)), (1515, 1620, (-1.0, -0.55)), (1638, 1722, (-0.92, -0.40)), (1734, 1768, (-0.95, -0.45)),
+    (1780, 1912, (-0.98, -0.45)), (2056, 2185, (4.62, -0.15)), (2216, 2374, (5.12, -0.55)), (2388, 2400, (5.55, -0.66)),
+    (2404, 2415, (5.45, -0.64)), (2416, 2828, (7.0, -0.55)), (2829, 2980, (5.45, -0.66)), (2981, END, (WX + 1.30, -0.12)),
+]
+
+
+def hero_xy(f):
+    prev = None
+    for f0, f1, at in HERO_XY:
+        if f < f0 and prev is None:
+            return at(f0) if callable(at) else at
+        if f < f0:
+            a = prev[2](prev[1]) if callable(prev[2]) else prev[2]
+            b = at(f0) if callable(at) else at
+            u = (f - prev[1]) / float(f0 - prev[1])
+            u = u * u * (3 - 2 * u) * 0.5 + u * 0.5
+            return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+        if f <= f1:
+            return at(f) if callable(at) else at
+        prev = (f0, f1, at)
+    at = prev[2]
+    return at(prev[1]) if callable(at) else at
+
+
+def hero_speed(f):
+    a, b = hero_xy(f - 2), hero_xy(f + 2)
+    d = math.hypot(b[0] - a[0], b[1] - a[1])
+    return d / 4.0 if d < 0.40 else 0.0
+
+
+HERO_FACE = [(0, (0.0, 0.0)), (81, (0.6, -6.0)), (93, (0.0, 0.0)), (141, (1.0, -0.8)), (172, (-0.6, -6.0)),
+             (202, (-3.0, -0.6)), (251, (-0.3, -3.0)), (316, (-1.0, 0.3)), (394, (-0.3, -3.0)), (440, (1.0, 0.62)),
+             (504, (1.0, 0.36)), (559, (0.0, 0.0)), (612, (0.0, -0.4)), (656, (-2.0, -0.42)), (700, (0.3, -6.0)),
+             (828, (0.1, -0.2)), (850, (0.4, -6.0)), (904, (0.0, -3.0)), (936, (0.2, 0.2)), (978, (0.2, -6.0)),
+             (1008, (0.0, 0.0)), (1311, (-0.3, 0.2)), (1366, (0.0, -3.0)), (1434, (0.0, -0.5)), (1506, (0.0, -3.0)),
+             (1638, (0.0, -0.5)), (1692, (0.0, -6.0)), (1730, (0.0, -0.45)), (1780, (0.0, -2.5)), (2056, (5.6, -3.0)),
+             (2216, (6.2, -0.9)), (2388, (6.3, -0.55)), (2402, (5.6, -4.0)), (2416, (6.3, -2.5)), (2634, (6.3, -0.45)),
+             (2698, (6.3, -3.0)), (2829, (6.2, -0.2)), (2946, (5.8, -4.0)), (2981, (WX, -6.0))]
+
+
+def hero_face(f):
+    stationary_task = any(callable(at) and f0 <= f <= f1 for f0, f1, at in HERO_XY)   # memotong: geser menyamping
+    if hero_speed(f) > 0.022 and not stationary_task:                     # saat melangkah, badan menghadap arah jalan
+        a, b = hero_xy(f - 2), hero_xy(f + 2)
+        x, y = hero_xy(f)
+        return (x + (b[0] - a[0]) * 20, y + (b[1] - a[1]) * 20)
+    return [t for f0, t in HERO_FACE if f0 <= f][-1]
+
+
+def _camera_side(f):
+    x, y = hero_xy(f)
+    return Vector((x, y - 6.0, 1.55))
+
+
+HERO_LOOK = [   # (frame, titik | fungsi | None = ke kamera)
+    (0, None), (30, roll_center), (81, None), (94, steak_hold), (112, (0.0, -0.05, 0.9)), (132, (0.0, -0.08, 0.75)),
+    (166, (0.78, -0.62, 0.05)), (186, None), (202, grinder_at), (253, (-0.45, -0.55, 1.36)), (296, (0.0, -0.36, 0.7)),
+    (318, lambda f: lid_point(f, (0.3, -0.70, 0.0))), (398, (-0.3, -1.2, 0.1)), (428, None), (440, (-0.34, 0.45, 0.36)),
+    (484, (0.34, 0.45, 0.36)), (504, lambda f: lid_point(f, (-0.3, -0.70, 0.0))), (556, sack_at), (600, (-0.2, -0.3, 0.3)),
+    (614, (0.0, -0.5, 0.2)), (658, TORCH_LEG[1]), (700, (0.0, -0.3, 0.9)), (730, None), (786, (0.0, -0.1, 1.95)),
+    (808, (0.2, -0.3, 1.1)), (830, (0.42, -0.27, 1.18)), (850, (0.68, -0.74, 1.0)), (880, (0.3, -0.3, 1.1)),
+    (906, (0.1, -0.4, 1.15)), (952, lambda f: lid_point(f, GRIP_HANDLE)), (978, None), (1311, (0.0, 0.0, 1.35)),
+    (1368, (0.0, -0.4, 1.15)), (1388, None), (1436, lambda f: drill1_state(f)[0]), (1506, (-0.45, -0.52, 0.66)),
+    (1564, (-0.3, -0.2, 1.8)), (1604, None), (1640, (0.0, 0.0, 1.15)), (1694, None), (1732, TORCH_SUP[1]),
+    (1772, (0.0, 0.0, 1.1)), (1880, (0.0, 0.0, 1.15)), (1900, None), (2056, (5.4, -0.6, 0.15)), (2134, (6.0, -0.45, 0.13)),
+    (2170, None), (2216, plate_at), (2396, (6.1, -0.4, 0.9)), (2402, None), (2418, (6.25, -0.2, 1.25)), (2506, None),
+    (2560, (XS - 0.37, -0.75, 1.68)), (2598, (XS + 0.37, -0.75, 1.68)), (2626, None), (2638, therm_point()),
+    (2696, therm_point()), (2706, None), (2829, (XS - 0.33, -0.34, 0.71)), (2874, (XS + 0.33, -0.3, 1.19)),
+    (2912, (XS - 0.33, -0.34, 0.71)), (2946, None), (2983, (WX, 0.0, 0.7)), (3012, None),
+]
+
+
+def hero_look(f):
+    def at(v):
+        if v is None:
+            return _camera_side(f)
+        return Vector(v(f)) if callable(v) else Vector(v)
+    i = max(k for k, (f0, _) in enumerate(HERO_LOOK) if f0 <= f)
+    cur = at(HERO_LOOK[i][1])
+    if i and f - HERO_LOOK[i][0] < 12:           # tatapan pindah pelan, tidak patah
+        cur = at(HERO_LOOK[i - 1][1]).lerp(cur, smooth((f - HERO_LOOK[i][0]) / 12.0))
+    return cur
+
+
+HERO_CROUCH = [(0, 0.02), (34, 0.05), (78, 0.40), (92, 0.0), (201, 0.0), (202, 0.48), (249, 0.48), (262, 0.0),
+               (446, 0.0), (453, 0.50), (482, 0.50), (498, 0.0), (558, 0.0), (568, 0.04), (606, 0.04), (614, 0.0),
+               (655, 0.0), (656, 0.55), (696, 0.55), (714, 0.0), (1433, 0.0), (1442, 0.46), (1468, 0.46), (1482, 0.0),
+               (1732, 0.0), (1740, 0.12), (1764, 0.12), (1774, 0.0), (2380, 0.0), (2390, 0.16), (2402, 0.0),
+               (2828, 0.0), (2829, 0.36), (2942, 0.36), (2960, 0.0)]
+HERO_LEAN = [(0, 0.04), (80, 0.14), (94, 0.0), (201, 0.0), (202, 0.26), (249, 0.26), (262, 0.0), (446, 0.0),
+             (454, 0.26), (482, 0.26), (498, 0.0), (560, 0.0), (570, 0.10), (600, 0.10), (612, -0.09), (640, -0.09),
+             (655, 0.0), (656, 0.30), (696, 0.30), (712, 0.0), (828, 0.0), (838, 0.10), (850, -0.08), (868, -0.08),
+             (882, 0.0), (1442, 0.0), (1450, 0.18), (1470, 0.14), (1486, 0.04), (1504, 0.0), (1736, 0.0),
+             (1746, 0.16), (1764, 0.16), (1776, 0.0), (2828, 0.0), (2838, 0.20), (2942, 0.20), (2958, 0.0)]
+
+# (f0, f1, tangan, fungsi titik genggam, ramp)
+HERO_HANDS = [
+    (26, 84, "R", lambda f: roll_center(f) + ROLL_Q @ ROLL_GRIP, 8),
+    (94, 143, "R", lambda f: steak_hold(f) + Vector((-0.03, 0.0, -0.05)), 7),
+    (202, 251, "L", lambda f: grinder_at(f) + Vector((0.22, -0.05, 0.01)), 4),
+    (202, 251, "R", lambda f: grinder_at(f) + Vector((0.11, -0.04, 0.09)), 4),
+    (320, 392, "R", lambda f: lid_point(f, (0.60, -0.69, 0.0)), 10),
+    (452, 482, "R", lambda f: Vector((-0.34, R + 0.11, R + 0.02)), 8),
+    (506, 530, "L", lambda f: lid_point(f, (-0.60, -0.69, 0.0)), 9),
+    (556, 611, "L", lambda f: sack_at(f) + Vector((-0.03, 0.17, -0.05)), 6),
+    (556, 611, "R", lambda f: sack_at(f) + Vector((-0.03, -0.17, -0.05)), 6),
+    (660, 698, "R", lambda f: TORCH_LEG[0] + Vector((0.0, 0.0, 0.008 * math.sin(f * 1.7))), 7),
+    (828, 850, "R", lambda f: Vector((0.43, -0.29, 1.18)), 8),
+    (851, 876, "R", lambda f: Vector((0.68 + 0.03 * math.sin(f * 1.6), -0.76, 1.02 + 0.09 * math.sin(f * 1.45))), 5),
+    (942, 972, "L", lambda f: lid_point(f, GRIP_HANDLE) + Vector((0.15, 0.0, 0.0)), 12),
+    (1340, 1374, "R", lambda f: lid_point(f, GRIP_HANDLE) + Vector((-0.15, 0.0, 0.0)), 12),
+    (1434, 1508, "R", lambda f: drill1_state(f)[0] + drill1_state(f)[1] @ DRILL_GRIP, 12),
+    (1736, 1768, "L", lambda f: TORCH_SUP[0] + Vector((0.0, 0.0, 0.008 * math.sin(f * 1.7))), 7),
+    (2216, 2399, "R", lambda f: plate_at(min(f, 2394)) + Vector((-0.19, 0.0, -0.035)), 6),
+    (2636, 2690, "L", lambda f: drill2_state(f)[0] + drill2_state(f)[1] @ DRILL_GRIP, 8),
+    (2838, 2872, "R", lambda f: Vector((XS - 0.33, -0.36, 0.71 + 0.035 * math.sin(f * 0.5))), 8),
+    (2912, 2944, "R", lambda f: Vector((XS - 0.33, -0.36, 0.71 - 0.035 * math.sin(f * 0.5))), 8),
+]
+
+
+def hero_hands(f):
+    out = {}
+    for f0, f1, side, fn, ramp in HERO_HANDS:
+        if f0 < f < f1:
+            w = smooth((f - f0) / float(ramp)) * smooth((f1 - f) / float(ramp))
+            if w > out.get(side, (None, 0.0))[1]:
+                out[side] = (fn(f), w)
+    return out
+
+
+HERO_NODS = (86, 736, 752, 1612, 1894, 2072, 2704, 2956, 3108, 3128)
+HERO_SHAKES = ((174, 199), (1390, 1424), (1694, 1724), (2508, 2546), (3014, 3062))
+
+
 def animate_cast(cast):
     hero, a, b, c = cast["budi"], cast["f1"], cast["f2"], cast["f3"]
-    cam_side = (0.0, -8.0)
+    errors = []
+
+    def work(f0, f1):
+        return dict(kind="work", f0=f0, f1=f1, at_xy=hero_xy, face_xy=hero_face, speed=hero_speed, look=hero_look,
+                    crouch=track(HERO_CROUCH), lean=track(HERO_LEAN), hands=hero_hands, nods=HERO_NODS,
+                    shakes=HERO_SHAKES, errors=errors)
+
     animate_sequence(hero, [
-        still("point", 0, 80, (0.88, -0.22), (0.0, -0.45)),
-        still("cheer", 81, 92, (0.88, -0.22), cam_side),
-        still("idle", 93, 117, (-1.05, -0.45), (0.0, 0.0)),
-        still("smash", 118, 140, (-1.05, -0.45), (0.0, 0.0), beats=[0.55]),
-        still("surprise", 141, 170, (-1.05, -0.45), (1.0, -0.6)),
-        still("shrug", 171, 201, (-1.05, -0.45), (-0.4, -6.0)),
-        still("hit", 202, 250, (0.92, 0.12), (0.0, 0.0)),
-        still("present", 251, 303, (0.95, -0.05), (-0.2, -3.0), hand="L"),
-        still("hold_up", 304, 336, (0.90, 0.28), (-1.0, 0.2)),
-        still("brace", 337, 389, (0.90, 0.28), (-1.0, 0.2)),
-        still("shrug", 390, 439, (0.98, -0.25), cam_side),
-        still("point", 440, 558, (-1.0, -0.30), (-0.2, 0.36)),
-        still("pour", 559, 611, (-0.95, 0.05), (0.0, 0.0)),
-        still("panic", 612, 655, (-0.98, -0.40), (-0.6, -6.0)),
-        still("hit", 656, 699, (0.98, -0.28), (0.3, 0.0)),
-        still("cheer", 700, 762, (0.98, -0.28), cam_side),
-        still("shrug", 763, 829, (0.95, -0.30), cam_side),
-        still("point", 830, 847, (0.72, -0.55), (0.0, -0.2)),
-        still("panic", 848, 900, (0.95, -0.55), cam_side),
-        still("present", 901, 950, (0.98, -0.45), cam_side, hand="R"),
-        still("hold_up", 951, 1007, (0.80, -0.42), (0.0, -0.3)),
-        still("idle", 1008, 1309, (1.65, 0.8), (0.0, 0.0)),
-        still("hold_up", 1310, 1364, (0.85, -0.38), (0.0, -0.3)),
-        still("shrug", 1365, 1433, (0.95, -0.40), cam_side),
-        still("hit", 1434, 1502, (0.92, -0.30), (0.0, 0.0)),
-        still("present", 1503, 1626, (1.02, -0.22), cam_side, hand="L"),
-        still("hold_up", 1627, 1699, (-0.92, -0.28), (0.0, -0.1)),
-        still("shrug", 1700, 1727, (-0.92, -0.28), cam_side),
-        still("hit", 1728, 1850, (-0.95, -0.22), (0.0, 0.0)),
-        still("cheer", 1851, 1912, (-0.98, -0.30), cam_side),
+        work(0, 1912),
         still("brace", 1913, 1924, (-1.0, -0.22), (6.0, -0.22)),
         move("shove", 1925, 2055, (-1.0, -0.22), (4.6, -0.22)),
-        still("present", 2056, 2185, (4.62, -0.15), (5.6, -3.0), hand="L"),
+        work(2056, 2185),
         move("push", 2186, 2215, (4.65, -0.12), (5.25, -0.12)),
-        still("hold_up", 2216, 2380, (5.12, -0.55), (6.2, -0.9)),
-        still("cheer", 2381, 2412, (5.12, -0.55), (5.6, -6.0)),
-        still("idle", 2413, 2500, (5.15, -0.55), (6.2, -0.1)),
-        still("shrug", 2501, 2550, (5.15, -0.55), (6.0, -6.0)),
-        still("idle", 2551, 2627, (5.15, -0.55), (6.2, -0.3)),
-        still("point", 2628, 2698, (7.18, -0.42), (6.45, -0.2)),
-        still("cheer", 2699, 2825, (7.18, -0.42), (6.2, -6.0)),
-        still("point", 2826, 2940, (5.30, -0.40), (6.0, -0.32)),
-        still("cheer", 2941, 2979, (5.30, -0.40), (5.8, -6.0)),
-        still("present", 2980, 3098, (WX + 1.12, -0.05), (WX, -6.0), hand="R"),
-        still("wave", 3099, END, (WX + 1.12, -0.05), (WX, -6.0)),
+        work(2216, END),
     ])
-    # tiga teman: menggeser pemanggang berat
-    for rig, kind, start, stop, rest in ((a, "shove", (-1.0, 0.27), (4.6, 0.27), (4.35, 0.95)),
-                                         (b, "shove", (-1.55, 0.03), (4.05, 0.03), (3.8, 0.45)),
-                                         (c, "haul", (0.98, -0.02), (6.58, -0.02), (7.1, 0.85))):
+    worst = {}
+    for f, side, err in errors:
+        for f0, f1, sd, _, _ in HERO_HANDS:
+            if sd == side and f0 < f < f1:
+                worst[(f0, sd)] = max(worst.get((f0, sd), 0.0), err)
+    print("[REACH] jarak tangan ke benda (m):", {f"{k[0]}{k[1]}": round(v, 3) for k, v in sorted(worst.items())}, flush=True)
+    # tiga teman: menggeser pemanggang berat, lalu berdiri santai
+    for n, (rig, kind, start, stop, rest) in enumerate(((a, "shove", (-1.0, 0.27), (4.6, 0.27), (4.4, 0.95)),
+                                                        (b, "shove", (-1.55, 0.03), (4.05, 0.03), (4.95, 1.45)),
+                                                        (c, "haul", (0.98, -0.02), (6.58, -0.02), (6.55, 1.05)))):
         animate_sequence(rig, [
             still("brace" if kind == "shove" else "tug", 1900, 1924, start, (start[0] + 6.0, start[1])),
             move(kind, 1925, 2055, start, stop),
-            still("cheer", 2056, 2225, rest, (5.6, -6.0)),
+            dict(kind="work", f0=2056, f1=2225, at_xy=rest, face_xy=(5.6, -6.0), look=(5.4, -0.3, 0.5),
+                 nods=(2078 + n * 9, 2150 + n * 7)),
         ])
         G.key_vis(rig["parts"], [(0, False), (1913, True), (2218, False)])
 
@@ -308,25 +540,30 @@ def props(cam, g, cast):
     hero = cast["budi"]
     rnd = random.Random(11)
 
-    # ---- 0-92: rol cat
-    roller = empty("ROLLER", (0.3, -0.45, 1.1))
-    cyl("ROLL", (0, 0, 0), 0.055, 0.24, mat("#2f3540"), roller, axis="X")
-    box("ROLL_stem", (0.15, 0.0, -0.09), (0.02, 0.02, 0.2), mat("#d8dee6"), roller)
-    cyl("ROLL_grip", (0.15, 0.0, -0.24), 0.028, 0.14, mat("#e8483c"), roller)
-    show([roller], 30, 80)
-    for i, f in enumerate(range(30, 80, 6)):
-        key(roller, f, location=(0.18 if i % 2 else -0.18, -R - 0.07, 1.14 - (f - 30) * 0.0175))
+    # ---- 0-92: rol cat, dipegang dan digosokkan naik-turun
+    roller = empty("ROLLER", (0.34, -0.237, 1.1))
+    roller.rotation_euler = ROLL_Q.to_euler()
+    cyl("ROLL", (0, 0, 0), 0.062, 0.25, mat("#2b2b31"), roller, axis="X")
+    for x in (-0.128, 0.128):
+        cyl(f"ROLL_cap{x:+.0f}{'a' if x < 0 else 'b'}", (x, 0, 0), 0.045, 0.012, mat("#c9d3dd"), roller, axis="X")
+    box("ROLL_arm", (0.145, 0.0, -0.035), (0.016, 0.016, 0.085), mat("#8d96a3"), roller)
+    box("ROLL_cross", (0.072, -0.02, -0.075), (0.155, 0.016, 0.016), mat("#8d96a3"), roller)
+    box("ROLL_shaft", (0.0, -0.09, -0.105), (0.018, 0.17, 0.018), mat("#8d96a3"), roller, rot=(0.42, 0, 0))
+    cyl("ROLL_grip", (0.0, -0.20, -0.14), 0.032, 0.12, mat("#e8483c"), roller, axis="Y")
+    show([roller], 31, 81)
+    for f in range(30, 81, 2):
+        key(roller, f, location=tuple(roll_center(f)))
     for i in range(6):
         fx.burst(f"PAINTDROP{i}", (0.0, -R - 0.05, 1.05 - i * 0.16), 40 + i * 6, "chips", count=5, life=12,
                  scale=0.5, seed=200 + i)
 
     # ---- 93-201: steik dilempar, memantul
-    thrown = G.steak("THROWN", (-0.82, -0.45, 1.15), s=1.35)
-    show([thrown], 100, 250)
-    for f in range(100, 130, 6):
-        key(thrown, f, location=(-0.80, -0.48, 1.12 + (0.03 if (f // 6) % 2 else 0.0)), rotation_euler=(0, 0, 0))
+    thrown = G.steak("THROWN", (-0.80, -0.48, 1.10), s=1.35)
+    show([thrown], 101, 250)
+    for f in range(100, 131, 2):
+        key(thrown, f, location=tuple(steak_hold(f)), rotation_euler=(0, 0, 0))
     hit_top = (0.0, -0.08, 2 * R + 0.06)
-    fx.arc_move(thrown, (-0.82, -0.45, 1.20), hit_top, 130, 152, lift=0.55, spin=5.0)
+    fx.arc_move(thrown, tuple(steak_hold(130)), hit_top, 130, 152, lift=0.55, spin=5.0)
     fx.arc_move(thrown, hit_top, (0.78, -0.62, 0.05), 154, 178, lift=0.75, spin=8.0)
     for f, z in ((180, 0.05), (184, 0.16), (188, 0.05), (192, 0.09), (196, 0.05)):
         key(thrown, f, location=(0.82, -0.63, z))
@@ -342,11 +579,13 @@ def props(cam, g, cast):
     grinder = empty("GRINDER", (0, 0, 0))
     cyl("GR_disc", (0, 0, 0), 0.085, 0.018, mat("#c9d3dd"), grinder, axis="Y")
     cyl("GR_body", (0.13, -0.05, 0.05), 0.05, 0.2, mat("#f0b73a"), grinder, axis="X")
-    box("GR_trigger", (0.22, -0.05, 0.01), (0.05, 0.05, 0.08), mat("#2f2c33"), grinder)
+    cyl("GR_head", (0.02, -0.035, 0.035), 0.045, 0.07, mat("#59606c"), grinder, axis="X")
+    cyl("GR_guard", (0.0, -0.014, 0.012), 0.072, 0.02, mat("#59606c"), grinder, axis="Y")
+    cyl("GR_tail", (0.25, -0.05, 0.04), 0.038, 0.07, mat("#2f2c33"), grinder, axis="X")
+    cyl("GR_knob", (0.11, -0.04, 0.11), 0.022, 0.09, mat("#2f2c33"), grinder)
     show([grinder], 202, 252)
-    for f in range(202, 252, 3):
-        u = max(0.0, min(1.0, (f - 208) / 40.0))
-        key(grinder, f, location=(-L / 2 + u * L, -R - 0.06, R + 0.05 + (0.008 if f % 2 else 0.0)))
+    for f in range(202, 253):
+        key(grinder, f, location=tuple(grinder_at(f)))
     for i, f in enumerate(range(208, 250, 6)):
         u = (f - 208) / 40.0
         fx.burst(f"CUT{i}", (-L / 2 + u * L, -R - 0.08, R), f, "spark", count=12, life=10, scale=0.9, seed=20 + i)
@@ -384,8 +623,9 @@ def props(cam, g, cast):
     cyl("SACK_neck", (0, 0, 0.23), 0.085, 0.09, mat("#a87844"), sack)
     box("SACK_label", (0, -0.13, -0.01), (0.17, 0.012, 0.11), mat("#2b2624"), sack)
     show([sack], 560, 606)
-    for f, x, z, a in ((560, -0.72, 1.05, 0.2), (568, -0.55, 1.18, 1.7), (598, -0.52, 1.2, 2.1), (606, -0.7, 1.05, 0.4)):
-        key(sack, f, location=(x, -0.05, z), rotation_euler=(0.0, a, 0.0))
+    tilt = track([(560, 0.2), (568, 1.7), (598, 2.1), (606, 0.4)])
+    for f in range(560, 607, 2):
+        key(sack, f, location=tuple(sack_at(f)), rotation_euler=(0.0, tilt(f), 0.0))
     scorch = cyl("SCORCH", (0, -0.05, -0.022), 0.88, 0.008, mat("#6d5c2b"), seg=40)
     show([scorch], 612, 1900)
     for f, s in ((612, 0.1), (630, 0.7), (652, 0.95)):
@@ -397,10 +637,9 @@ def props(cam, g, cast):
 
     # ---- las kaki
     tc.welding_mask(hero, "budi", 660, 699)
+    torch_prop("TORCH_LEG", *TORCH_LEG, 667, 692)
     for i in range(4):
-        x = -0.45 if i < 2 else 0.45
-        y = -0.23 if i % 2 == 0 else 0.23
-        fx.burst(f"WELD{i}", (x, y - 0.05, R - 0.05), 675 + i * 8, "spark", count=20, life=12, scale=0.9, seed=50 + i)
+        fx.burst(f"WELD{i}", tuple(TORCH_LEG[1]), 669 + i * 7, "spark", count=18, life=11, scale=0.85, seed=50 + i)
     fx.burst("RISE", (0.0, -0.2, 0.08), 700, "dust", count=18, life=20, seed=55)
     fx.icon_hud(cam, "check", 732, 760, nx=0.18, ny=0.74, size=0.20, name="OK_legs")
 
@@ -417,12 +656,12 @@ def props(cam, g, cast):
         h = empty(f"CK_{nm}", (0, -0.042 if nm == "min" else -0.038, 0), clock)
         box(f"CK_{nm}b", (0, 0, ln / 2), (w, 0.006, ln), mat(col, True), h, line=False)
         hands.append(h)
-    show([clock], 768, 803)
-    pop(clock, 768, base=(1.0, 1.0, 1.0))
-    show([clock], 768, 803)
-    for f in range(768, 804, 2):
-        key(hands[0], f, rotation_euler=(0.0, (f - 768) * 0.55, 0.0))
-        key(hands[1], f, rotation_euler=(0.0, (f - 768) * 0.06, 0.0))
+    show([clock], 779, 808)
+    pop(clock, 779, base=(1.0, 1.0, 1.0))
+    show([clock], 779, 808)
+    for f in range(779, 809, 2):
+        key(hands[0], f, rotation_euler=(0.0, (f - 779) * 0.60, 0.0))
+        key(hands[1], f, rotation_euler=(0.0, (f - 779) * 0.07, 0.0))
     for i, x in enumerate((-0.34, 0.0, 0.34)):
         v, faces = [], []
         for k in range(17):
@@ -476,12 +715,14 @@ def props(cam, g, cast):
 
     # ---- ventilasi: bor, lalu aliran udara
     drill = make_drill("DRILL")
-    show([drill], 1436, 1503)
-    spots = {"bot": (-0.33, -0.33, H - 0.20), "top": (-0.30, -0.10, H + R + 0.02)}
-    side, down = (0.0, 0.0, -1.0), (-math.pi / 2, 0.0, 0.0)
-    for f, p, rot in ((1436, (-0.9, -0.9, 0.8), side), (1446, spots["bot"], side), (1470, spots["bot"], side),
-                      (1480, spots["top"], down), (1500, spots["top"], down)):
-        key(drill, f, location=drill_at(p, rot), rotation_euler=rot)
+    drill.rotation_mode = "QUATERNION"
+    show([drill], 1445, 1498)
+    for f in range(1440, 1504, 2):
+        loc, q = drill1_state(f)
+        drill.location, drill.rotation_quaternion = loc, q
+        drill.keyframe_insert(data_path="location", frame=f)
+        drill.keyframe_insert(data_path="rotation_quaternion", frame=f)
+    spots = {"bot": (-0.33, -0.33, H - 0.21), "top": (-0.30, -0.08, H + R + 0.02)}
     for i, f in enumerate((1450, 1458, 1466)):
         fx.burst(f"DRB{i}", spots["bot"], f, "spark", count=10, life=10, scale=0.6, seed=90 + i)
     for i, f in enumerate((1483, 1491, 1499)):
@@ -510,8 +751,9 @@ def props(cam, g, cast):
             spread=0.4)
     fx.burst("ASHPUFF", (0.0, -0.1, zc), 1700, "dust", count=22, life=20, scale=0.8, seed=99)
     fx.icon_hud(cam, "cross", 1690, 1724, nx=0.5, ny=0.77, size=0.22, name="X_burnt")
-    for i, f in enumerate((1738, 1752)):
-        fx.burst(f"SUPW{i}", (0.0, (-1) ** i * 0.3, H - 0.06), f, "spark", count=18, life=12, seed=100 + i)
+    torch_prop("TORCH_SUP", *TORCH_SUP, 1743, 1761)
+    for i, f in enumerate((1744, 1756)):
+        fx.burst(f"SUPW{i}", tuple(TORCH_SUP[1]), f, "spark", count=18, life=12, seed=100 + i)
     zg = H + 0.015
     for i, x in enumerate((-0.24, 0.22)):
         st = G.steak(f"GOOD{i}", (x, -0.03, zg), s=1.3)
@@ -549,12 +791,10 @@ def props(cam, g, cast):
     G.steak("PL_s1", (-0.07, 0.0, 0.055), parent=plate, s=0.85)
     G.steak("PL_s2", (0.09, -0.02, 0.085), parent=plate, s=0.8)
     show([plate], 2216)
-    for i, f in enumerate(range(2216, 2386, 5)):
-        wob = 1.0 if 2250 <= f <= 2312 else 0.25
-        key(plate, f, location=(5.44 + 0.05 * wob * math.sin(i * 1.9), -0.80, 1.20 + 0.05 * wob * math.cos(i * 2.3)),
-            rotation_euler=(0.22 * wob * math.sin(i * 1.7), 0.26 * wob * math.cos(i * 2.1), 0.0))
-    shelf_z = H - 0.035 + 0.031
-    key(plate, 2394, location=(XS - 0.24, -R - 0.17, shelf_z + 0.004), rotation_euler=(0.0, 0.0, 0.0))
+    for f in range(2216, 2396, 2):
+        wob = track([(2216, 0.25), (2250, 1.0), (2308, 1.0), (2322, 0.2), (2376, 0.0)])(f)
+        key(plate, f, location=tuple(plate_at(f)),
+            rotation_euler=(0.20 * wob * math.sin(f * 0.34), 0.22 * wob * math.cos(f * 0.42), 0.0))
     fx.icon_world(cam, "drop", (5.45, -0.6, 2.05), 2262, 2310, size=0.22, name="SW_plate", bob=0.07)
     tongs = empty("TONGS", (0, 0, 0))
     for dx in (-0.018, 0.018):
@@ -579,13 +819,14 @@ def props(cam, g, cast):
 
     # ---- bor tutup, pasang termometer
     drill2 = make_drill("DRILL2")
-    show([drill2], 2630, 2692)
-    a = math.radians(137)
-    th = Vector((XS + 0.33, R * math.cos(a), H + R * math.sin(a)))
-    side = (0.0, 0.0, 0.95)
-    for f, off in ((2630, (0.7, -0.7, 0.3)), (2646, (0.03, -0.05, 0.0)), (2660, (0.0, 0.0, 0.0)),
-                   (2674, (0.03, -0.05, 0.0)), (2690, (0.6, -0.8, 0.3))):
-        key(drill2, f, location=drill_at((th.x + off[0], th.y + off[1], th.z + off[2]), side), rotation_euler=side)
+    drill2.rotation_mode = "QUATERNION"
+    show([drill2], 2642, 2684)
+    for f in range(2640, 2687, 2):
+        loc, q = drill2_state(f)
+        drill2.location, drill2.rotation_quaternion = loc, q
+        drill2.keyframe_insert(data_path="location", frame=f)
+        drill2.keyframe_insert(data_path="rotation_quaternion", frame=f)
+    th = therm_point()
     for i, f in enumerate((2648, 2656, 2664, 2672)):
         fx.burst(f"DRL{i}", (th.x, th.y - 0.05, th.z), f, "spark", count=12, life=11, scale=0.7, seed=140 + i)
     fx.burst("THERMPOP", (th.x, th.y - 0.08, th.z), 2694, "confetti", count=20, life=22, scale=0.6, seed=145)
@@ -604,13 +845,42 @@ def drill_at(tip, rot):
 
 
 def make_drill(name):
+    """Bor tangan: rumah motor, gigi, penjepit mata bor beralur, gagang pistol, pelatuk, dan baterai."""
     d = empty(name, (0, 0, 0))
     d.scale = (DRILL_S,) * 3
-    cyl(f"{name}_body", (0.0, 0.0, 0.0), 0.06, 0.22, mat("#f0b73a"), d, axis="Y")
-    cyl(f"{name}_chuck", (0.0, 0.135, 0.0), 0.032, 0.06, mat("#59606c"), d, axis="Y")
-    cyl(f"{name}_bit", (0.0, 0.20, 0.0), 0.012, 0.08, mat("#d8dee6"), d, axis="Y")
-    box(f"{name}_grip", (0.0, -0.05, -0.11), (0.055, 0.07, 0.16), mat("#2f2c33"), d, rot=(0.2, 0, 0))
+    yellow, dark, steel, red = mat("#f6b92f"), mat("#2f2c33"), mat("#c9d3dd"), mat("#e8483c")
+    cyl(f"{name}_body", (0.0, -0.01, 0.0), 0.070, 0.17, yellow, d, axis="Y")
+    ball(f"{name}_back", (0.0, -0.095, 0.0), (0.070, 0.045, 0.070), dark, d)
+    cyl(f"{name}_band", (0.0, 0.045, 0.0), 0.073, 0.022, dark, d, axis="Y")
+    for i in range(3):
+        for sx in (-1, 1):
+            box(f"{name}_vent{i}{'a' if sx < 0 else 'b'}", (sx * 0.069, -0.065 + i * 0.025, 0.005), (0.008, 0.010, 0.055),
+                dark, d, line=False)
+    cyl(f"{name}_gear", (0.0, 0.095, 0.0), 0.052, 0.042, steel, d, axis="Y")
+    cyl(f"{name}_ring", (0.0, 0.124, 0.0), 0.040, 0.018, dark, d, axis="Y")
+    cyl(f"{name}_chuck", (0.0, 0.148, 0.0), 0.031, 0.032, steel, d, axis="Y")
+    cyl(f"{name}_jaw", (0.0, 0.170, 0.0), 0.018, 0.016, dark, d, axis="Y")
+    cyl(f"{name}_bit", (0.0, 0.205, 0.0), 0.0095, 0.062, steel, d, axis="Y")
+    for i in range(3):
+        cyl(f"{name}_flute{i}", (0.0, 0.190 + i * 0.018, 0.0), 0.0150, 0.006, steel, d, axis="Y")
+    box(f"{name}_grip", (0.0, -0.062, -0.130), (0.052, 0.068, 0.150), dark, d, rot=(-0.20, 0, 0))
+    box(f"{name}_trigger", (0.0, -0.012, -0.090), (0.022, 0.030, 0.048), red, d)
+    box(f"{name}_batt", (0.0, -0.075, -0.228), (0.090, 0.125, 0.060), dark, d)
+    box(f"{name}_battline", (0.0, -0.075, -0.196), (0.094, 0.129, 0.012), yellow, d, line=False)
     return d
+
+
+def torch_prop(name, grip, tip, f0, f1):
+    """Stang las: gagang, batang elektroda, dan ujung membara dari `grip` ke `tip`."""
+    d = tip - grip
+    t = empty(name, tuple(grip))
+    t.rotation_euler = d.to_track_quat("Y", "Z").to_euler()
+    cyl(f"{name}_handle", (0.0, 0.0, 0.0), 0.028, 0.13, mat("#2f2c33"), t, axis="Y")
+    cyl(f"{name}_guard", (0.0, 0.07, 0.0), 0.045, 0.014, mat("#e8483c"), t, axis="Y")
+    cyl(f"{name}_rod", (0.0, (0.07 + d.length) / 2, 0.0), 0.008, d.length - 0.07, mat("#c9d3dd"), t, axis="Y")
+    ball(f"{name}_tip", (0.0, d.length, 0.0), (0.022,) * 3, mat("#ffb43a", True), t, line=False)
+    show([t], f0, f1)
+    return t
 
 
 def ribs(name, loc, meat, s):
@@ -736,40 +1006,41 @@ def camera_path():
     at(0, *p1a)
     at(60, *p1b)
     # 2 steik memantul
-    p2 = ((0.0, -4.1, 1.55), (-0.05, 0.0, 0.72))
+    p2 = ((-0.05, -4.4, 1.55), (-0.14, 0.0, 0.72))
     whip(86, 100, p1b, p2)
-    at(196, (0.05, -3.75, 1.5), (0.0, 0.0, 0.68))
+    at(196, (-0.05, -4.2, 1.5), (-0.13, 0.0, 0.68))
     # 3 membelah
-    p3 = ((0.2, -2.95, 1.55), (0.02, 0.0, 0.55))
-    add_impact_glitch_link(cam, tgt, 196, 212, (0.05, -3.75, 1.5), (0.0, 0.0, 0.68), p3[0], p3[1],
+    p3 = ((0.22, -3.35, 1.6), (0.12, 0.0, 0.55))
+    add_impact_glitch_link(cam, tgt, 196, 212, (-0.05, -4.2, 1.5), (-0.13, 0.0, 0.68), p3[0], p3[1],
                            trigger_style="impact_flash")
     at(212, *p3)
-    at(258, (0.1, -3.05, 1.55), (-0.02, 0.0, 0.66))
-    at(304, (0.15, -3.25, 1.7), (0.0, 0.0, 0.78))
-    at(388, (0.25, -3.3, 1.75), (0.08, 0.0, 0.8))
+    at(244, (0.45, -3.4, 1.6), (0.36, 0.0, 0.55))
+    at(268, (0.2, -3.45, 1.6), (0.12, 0.0, 0.66))
+    at(304, (0.2, -3.55, 1.7), (0.1, 0.0, 0.78))
+    at(388, (0.3, -3.5, 1.75), (0.14, 0.0, 0.8))
     at(424, (0.1, -3.6, 1.85), (0.0, -0.5, 0.45))
     # 4 engsel (dari belakang)
-    p4 = ((0.55, 2.85, 1.55), (-0.12, 0.2, 0.55))
+    p4 = ((0.15, 3.15, 1.65), (-0.30, 0.2, 0.6))
     whip(433, 447, ((0.1, -3.6, 1.85), (0.0, -0.5, 0.45)), p4)
-    at(497, (0.25, 2.35, 1.2), (-0.05, 0.36, 0.42))
-    at(553, (0.6, 2.95, 1.75), (-0.15, 0.2, 0.65))
+    at(497, (-0.1, 2.95, 1.35), (-0.28, 0.36, 0.52))
+    at(553, (0.2, 3.25, 1.8), (-0.32, 0.2, 0.65))
     # 5 arang & rumput terbakar
     p5 = ((0.2, -3.0, 1.75), (-0.12, 0.0, 0.62))
-    whip(553, 567, ((0.6, 2.95, 1.75), (-0.15, 0.2, 0.65)), p5, d=-1)
-    at(600, (0.15, -2.8, 1.75), (-0.1, 0.0, 0.58))
-    at(649, (0.1, -3.35, 1.5), (-0.1, 0.0, 0.5))
+    whip(553, 567, ((0.2, 3.25, 1.8), (-0.32, 0.2, 0.65)), p5, d=-1)
+    at(600, (0.0, -3.2, 1.8), (-0.24, 0.0, 0.58))
+    at(649, (-0.05, -3.55, 1.55), (-0.22, 0.0, 0.5))
     # 6 kaki
-    p6 = ((-0.45, -3.25, 1.35), (0.05, 0.0, 0.55))
-    whip(649, 663, ((0.1, -3.35, 1.5), (-0.1, 0.0, 0.5)), p6)
-    at(694, (-0.3, -3.1, 1.3), (0.08, 0.0, 0.55))
-    at(732, (0.0, -3.4, 1.5), (0.1, 0.0, 0.8))
+    p6 = ((-0.2, -3.55, 1.4), (0.28, 0.0, 0.55))
+    whip(649, 663, ((-0.05, -3.55, 1.55), (-0.22, 0.0, 0.5)), p6)
+    at(694, (-0.1, -3.45, 1.35), (0.3, 0.0, 0.55))
+    at(732, (0.15, -3.6, 1.5), (0.28, 0.0, 0.8))
     # 7 lima menit kemudian: panas
-    p7a, p7b = ((0.0, -3.4, 1.5), (0.1, 0.0, 0.8)), ((0.15, -3.55, 1.7), (0.08, 0.0, 1.15))
-    add_sky_morph_link(cam, tgt, 755, 777, p7a[0], p7a[1], p7b[0], p7b[1])
+    p7a, p7b = ((0.15, -3.6, 1.5), (0.28, 0.0, 0.8)), ((0.15, -3.55, 1.7), (0.08, 0.0, 1.15))
+    add_sky_morph_link(cam, tgt, 767, 787, p7a[0], p7a[1], p7b[0], p7b[1])
     at(802, *p7b)
-    at(828, (0.2, -2.9, 1.55), (0.2, 0.0, 0.98))
-    at(900, (0.2, -2.75, 1.55), (0.25, 0.0, 1.0))
-    at(935, (0.05, -2.45, 1.45), (0.0, -0.2, 1.05))
+    at(828, (0.35, -3.05, 1.55), (0.38, 0.0, 0.98))
+    at(900, (0.38, -2.95, 1.55), (0.42, 0.0, 1.0))
+    at(935, (0.18, -2.85, 1.5), (0.16, -0.2, 1.05))
     at(1006, (0.12, -3.0, 1.6), (0.12, 0.0, 1.0))
     # 8 di dalam drum: abu (potongan)
     p8 = ((0.02, -2.0, 1.55), (0.0, 0.0, 0.66))
@@ -780,28 +1051,28 @@ def camera_path():
     at(1215, (0.05, -2.35, 1.2), (0.0, 0.0, 0.62))
     at(1304, (0.1, -2.5, 1.15), (0.0, 0.0, 0.62))
     # 9 tutup rapat & ventilasi
-    p9 = ((-0.15, -3.0, 1.6), (0.0, 0.0, 0.9))
+    p9 = ((-0.4, -3.45, 1.65), (-0.3, 0.0, 0.9))
     whip(1304, 1318, ((0.1, -2.5, 1.15), (0.0, 0.0, 0.62)), p9)
-    at(1430, (-0.1, -2.9, 1.55), (0.0, 0.0, 0.9))
-    at(1500, (-0.55, -2.45, 1.45), (-0.2, 0.0, 0.9))
-    at(1580, (-0.35, -2.9, 1.5), (-0.1, 0.0, 0.95))
-    at(1620, (-0.3, -2.95, 1.5), (-0.1, 0.0, 0.95))
+    at(1430, (-0.45, -3.35, 1.6), (-0.35, 0.0, 0.9))
+    at(1500, (-0.75, -3.1, 1.5), (-0.45, 0.0, 0.9))
+    at(1580, (-0.6, -3.35, 1.55), (-0.36, 0.0, 0.95))
+    at(1620, (-0.55, -3.4, 1.55), (-0.35, 0.0, 0.95))
     # 10 jeruji pemanggang
-    p10 = ((0.02, -2.6, 2.35), (-0.08, 0.0, 0.76))
-    add_trigger_wipe_link(cam, tgt, 1620, 1636, (-0.3, -2.95, 1.5), (-0.1, 0.0, 0.95), p10[0], p10[1],
+    p10 = ((-0.15, -3.15, 2.5), (-0.3, 0.0, 0.78))
+    add_trigger_wipe_link(cam, tgt, 1620, 1636, (-0.55, -3.4, 1.55), (-0.35, 0.0, 0.95), p10[0], p10[1],
                           lens_from=26, lens_to=26, wiper_color="#8a5a34")
-    at(1720, (0.0, -2.4, 2.25), (-0.08, 0.0, 0.76))
-    at(1850, (0.03, -2.55, 2.4), (-0.05, 0.0, 0.78))
-    at(1906, (0.05, -2.45, 2.0), (0.0, 0.0, 0.8))
+    at(1720, (-0.17, -2.95, 2.4), (-0.3, 0.0, 0.78))
+    at(1850, (-0.2, -3.1, 2.55), (-0.34, 0.0, 0.8))
+    at(1906, (-0.15, -3.0, 2.15), (-0.3, 0.0, 0.8))
     # 11 berat: digeser bertiga lalu diberi roda
     p11 = ((0.1, -5.2, 1.95), (-0.15, 0.0, 0.85))
-    whip(1906, 1920, ((0.05, -2.45, 2.0), (0.0, 0.0, 0.8)), p11)
+    whip(1906, 1920, ((-0.15, -3.0, 2.15), (-0.3, 0.0, 0.8)), p11)
     for f in range(1932, 2056, 12):
         x = grill_x(f)
         at(f, (x + 0.1, -5.1, 1.9), (x - 0.15, 0.0, 0.85))
     at(2066, (5.7, -4.3, 1.6), (5.45, 0.0, 0.72))
-    at(2110, (5.75, -3.2, 1.05), (5.65, 0.0, 0.45))
-    at(2180, (5.85, -3.3, 1.15), (5.7, 0.0, 0.5))
+    at(2110, (5.55, -3.5, 1.1), (5.4, 0.0, 0.5))
+    at(2180, (5.6, -3.6, 1.2), (5.45, 0.0, 0.55))
     at(2210, (6.0, -3.9, 1.5), (5.9, 0.0, 0.75))
     # 12 rak
     p12 = ((5.75, -3.45, 1.7), (5.82, 0.0, 0.95))
@@ -812,28 +1083,28 @@ def camera_path():
     at(2380, (5.95, -3.05, 1.6), (5.95, 0.0, 0.95))
     at(2405, (5.95, -3.05, 1.6), (5.95, 0.0, 0.95))
     # 13 tutup rapat: termometer
-    p13 = ((6.3, -3.15, 1.6), (6.12, 0.0, 1.12))
+    p13 = ((6.45, -3.6, 1.65), (6.35, 0.0, 1.12))
     add_sky_morph_link(cam, tgt, 2405, 2427, (5.95, -3.05, 1.6), (5.95, 0.0, 0.95), p13[0], p13[1])
-    at(2500, (6.25, -3.0, 1.6), (6.14, 0.0, 1.14))
-    at(2548, (6.2, -3.15, 1.65), (6.14, 0.0, 1.35))
-    at(2625, (6.2, -3.0, 1.62), (6.16, 0.0, 1.35))
-    at(2660, (6.55, -2.35, 1.5), (6.45, 0.0, 1.08))
-    at(2712, (6.55, -2.05, 1.42), (6.5, 0.0, 1.1))
+    at(2500, (6.45, -3.5, 1.65), (6.36, 0.0, 1.14))
+    at(2548, (6.45, -3.6, 1.7), (6.36, 0.0, 1.35))
+    at(2625, (6.45, -3.5, 1.65), (6.38, 0.0, 1.35))
+    at(2660, (6.72, -2.85, 1.55), (6.58, 0.0, 1.08))
+    at(2712, (6.68, -2.55, 1.45), (6.6, 0.0, 1.1))
     # 14 di dalam termometer
     p14 = ((DX, -3.05, 1.35), (DX, 0.0, 1.05))
-    add_zoom_through_link(cam, tgt, 2712, 2732, (6.55, -2.05, 1.42), (6.53, -0.3, 1.17), p14[0], p14[1],
+    add_zoom_through_link(cam, tgt, 2712, 2732, (6.68, -2.55, 1.45), (6.53, -0.3, 1.17), p14[0], p14[1],
                           lens_start=26, lens_peak=50, lens_end=26, emerge_ratio=0.85)
     at(2822, (DX, -2.75, 1.33), (DX, 0.0, 1.08))
     # 15 atur suhu
-    p15 = ((6.02, -3.0, 1.3), (6.02, 0.0, 0.98))
+    p15 = ((5.9, -3.15, 1.3), (5.83, 0.0, 0.98))
     whip(2822, 2836, ((DX, -2.75, 1.33), (DX, 0.0, 1.08)), p15, d=-1)
-    at(2895, (6.02, -2.85, 1.3), (6.02, 0.0, 0.96))
-    at(2974, (6.05, -2.75, 1.35), (6.05, 0.0, 0.98))
+    at(2895, (5.9, -3.05, 1.3), (5.83, 0.0, 0.96))
+    at(2974, (5.9, -3.0, 1.35), (5.84, 0.0, 0.98))
     # 16 peringatan
-    p16 = ((WX + 0.15, -3.95, 1.65), (WX + 0.14, 0.0, 0.93))
-    whip(2974, 2988, ((6.05, -2.75, 1.35), (6.05, 0.0, 0.98)), p16)
-    at(3098, (WX + 0.15, -3.75, 1.6), (WX + 0.14, 0.0, 0.93))
-    at(END, (WX + 0.18, -3.6, 1.58), (WX + 0.16, 0.0, 0.93))
+    p16 = ((WX + 0.24, -4.05, 1.65), (WX + 0.23, 0.0, 0.93))
+    whip(2974, 2988, ((5.9, -3.0, 1.35), (5.84, 0.0, 0.98)), p16)
+    at(3098, (WX + 0.24, -3.9, 1.6), (WX + 0.23, 0.0, 0.93))
+    at(END, (WX + 0.27, -3.8, 1.58), (WX + 0.25, 0.0, 0.93))
 
     scene = bpy.context.scene
     scene.render.use_motion_blur = True

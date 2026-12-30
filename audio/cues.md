@@ -13,7 +13,7 @@ Voice = `voice/voice.wav`, gain only (no EQ, no compression, no pitch).
 ## Master loudness (own BS.1770-4 meter)
 - Integrated **-14.0 LUFS**, true peak **-2.0 dBTP**, LRA 1.9 LU, max momentary -9.4 LUFS, max short-term -12.4 LUFS
 - Stems: voice -14.0 LUFS, music -26.5 LUFS, sfx -31.6 LUFS (voice gain +8.36 dB, same gain on every stem)
-- Master limiter (4x oversampled look-ahead, ceiling -2.0 dBTP): max gain reduction 4.58 dB, active (>0.1 dB) on 30.66 % of samples, >0.5 dB on 10.65 %
+- Master limiter (4x oversampled look-ahead, ceiling -2.0 dBTP): max gain reduction 4.58 dB, active (>0.1 dB) on 30.64 % of samples, >0.5 dB on 10.64 %
 
 ffmpeg ebur128 cross-check:
 ```
@@ -40,8 +40,8 @@ bed = music + sfx. margin = voice - bed (integrated over the section). speech me
 | bengkel_belah (3) | 6.80-14.67 | -13.8 | -26.0 | -29.2 | -24.5 | 10.8 | 11.4 | 7.9 |
 | belakang (4) | 14.67-18.67 | -13.8 | -25.6 | -31.0 | -24.7 | 10.8 | 11.5 | 8.1 |
 | rumput (5) | 18.67-21.87 | -14.1 | -28.0 | -29.1 | -25.5 | 11.5 | 11.6 | 9.7 |
-| kaki (6) | 21.87-25.53 | -13.8 | -26.2 | -32.1 | -25.3 | 11.5 | 11.9 | 7.8 |
-| panas (7) | 25.53-33.93 | -14.0 | -25.8 | -31.8 | -24.9 | 11.0 | 10.7 | 8.1 |
+| kaki (6) | 21.87-25.90 | -14.0 | -26.4 | -32.2 | -25.5 | 11.5 | 12.1 | 7.9 |
+| panas (7) | 25.90-33.93 | -14.1 | -25.7 | -31.9 | -24.8 | 10.8 | 10.6 | 8.0 |
 | dalam_abu (8) | 33.93-43.70 | -14.0 | -26.8 | -34.0 | -26.1 | 12.1 | 12.2 | 9.4 |
 | ventilasi (9) | 43.70-54.27 | -14.0 | -26.8 | -32.7 | -25.9 | 11.9 | 12.6 | 9.2 |
 | jeruji (10) | 54.27-63.77 | -14.0 | -26.7 | -33.3 | -25.9 | 11.9 | 12.6 | 9.1 |
@@ -141,8 +141,8 @@ Level convention: every EVENT has a naive level (LU vs the voice stem, as the ev
 | 59 | 23.267 | 698.0 | clang | struck metal plate: f = pitch, size {"d": 0.3, "f": 880} | -13 | -19.0 | -33.0 | +0.00 |
 | 60 | 23.333 | 700.0 | slide_whistle | slide whistle f0 -> f1 {"f0": 400, "f1": 900} | -14 | -20.0 | -34.0 | +0.00 |
 | 61 | 24.533 | 736.0 | chime | soft ascending chime (glockenspiel) | -10 | -16.0 | -30.0 | +0.00 |
-| 62 | 25.167 | 755.0 | riser | tension build, pitch and noise rise to the end {"d": 0.8} | -20 | -26.0 | -40.0 | +0.00 |
-| 63 | 25.667 | 770.0 | clock_tick | n clock ticks alternating tick / tock {"n": 8, "gap": 0.13} | -10 | -16.0 | -30.0 | +0.00 |
+| 62 | 25.567 | 767.0 | riser | tension build, pitch and noise rise to the end {"d": 0.8} | -20 | -26.0 | -40.0 | +0.00 |
+| 63 | 26.067 | 782.0 | clock_tick | n clock ticks alternating tick / tock {"n": 8, "gap": 0.13} | -10 | -16.0 | -30.0 | +0.00 |
 | 64 | 27.000 | 810.0 | riser | tension build, pitch and noise rise to the end {"d": 1.2} | -18 | -24.0 | -38.0 | +0.00 |
 | 65 | 27.533 | 826.0 | fire (bed, integrated) | BED: fire roar and crackles | -22 | -22.0 | -36.0 | +0.00 |
 | 66 | 28.267 | 848.0 | splat | wet splat | -13 | -19.0 | -33.0 | +0.00 |
