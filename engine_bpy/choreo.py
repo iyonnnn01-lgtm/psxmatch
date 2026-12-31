@@ -48,14 +48,15 @@ def track(keys):
 
 
 def hands(tasks):
-    """tasks: (f0, f1, "R"|"L", titik | fungsi(frame), ramp) -> fungsi `hands` untuk preset `work`."""
+    """tasks: (f0, f1, "R"|"L", titik | fungsi(frame), ramp[, genggaman]) -> fungsi `hands` untuk preset `work`.
+    genggaman: "side" (bawaan: gagang, bor), "top" (telapak ke bawah: tutup, lutut), "under" (menadah: piring)."""
     def fn(f):
         out = {}
-        for f0, f1, side, target, ramp in tasks:
+        for f0, f1, side, target, ramp, *grip in tasks:
             if f0 < f < f1:
                 w = smooth((f - f0) / float(ramp)) * smooth((f1 - f) / float(ramp))
                 if w > out.get(side, (None, 0.0))[1]:
-                    out[side] = (Vector(target(f) if callable(target) else target), w)
+                    out[side] = (Vector(target(f) if callable(target) else target), w, grip[0] if grip else "side")
         return out
     return fn
 
@@ -115,10 +116,10 @@ def looks(keys, default, blend: int = 12):
 
 
 def work(f0: int, f1: int, *, xy, face, speed=None, look=None, hands=None, crouch=0.0, lean=0.0,
-         nods=(), shakes=(), errors=None) -> dict:
+         nods=(), shakes=(), errors=None, pant=0.0) -> dict:
     """Segmen `animate_sequence` untuk preset `work`. `xy`/`face` boleh titik tetap atau fungsi(frame)."""
     return dict(kind="work", f0=f0, f1=f1, at_xy=xy, face_xy=face, speed=speed, look=look, hands=hands,
-                crouch=crouch, lean=lean, nods=nods, shakes=shakes, errors=errors)
+                crouch=crouch, lean=lean, nods=nods, shakes=shakes, errors=errors, pant=pant)
 
 
 def reach_report(errors, tasks) -> dict:
@@ -126,7 +127,7 @@ def reach_report(errors, tasks) -> dict:
     dekatkan posisi berdiri, tambah `crouch`, atau persempit rentang frame."""
     worst = {}
     for f, side, err in errors:
-        for f0, f1, sd, _, _ in tasks:
+        for f0, f1, sd, *_ in tasks:
             if sd == side and f0 < f < f1:
                 worst[f"{f0}{sd}"] = max(worst.get(f"{f0}{sd}", 0.0), round(err, 3))
     return worst

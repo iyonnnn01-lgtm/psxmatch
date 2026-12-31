@@ -120,6 +120,14 @@ Gerak yang terus-menerus mengangkat tangan terlihat tidak wajar dan mengganggu p
 
 - **Alat tidak boleh melayang sendiri** (rol cat, bor, stang las, piring): posisi alat dan genggaman memakai
   fungsi yang sama.
+- Kaki dikunci otomatis (`engine_bpy/footplan.py`): telapak menapak sampai gilirannya melangkah, berbalik pun
+  dengan langkah kecil. Berlaku untuk `work`, `walk`, `push`, `pull`, `shove`, `haul`, `brace`, `tug`, `strain`.
+  Segmen di tangga/tanjakan (`z_of_xy`) tidak dikunci; matikan per segmen dengan `plant=False`.
+- Genggaman diberi arah: `(f0, f1, "R", titik, ramp, "side"|"top"|"under")`.
+- `work` sendiri menambahkan ancang-ancang, ayunan lanjutan, badan yang ikut condong/memutar saat bekerja, serta
+  gerak hidup saat diam (pindah tumpuan, melirik, bernapas). `pant` (0..1) = ngos-ngosan.
+- Perpindahan posisi mendadak (lompatan > 0,15 m dalam 1 frame) hanya boleh di balik transisi kamera.
+- Jarak dua baris posisi harus masuk akal: kecepatan jalan wajar 0,02–0,045 m/frame.
 - Posisikan karakter di dekat bendanya; bila `reach_report` besar, pindahkan posisi berdiri atau tambah `crouch`.
 - Buat karakter (dan animasikan) **sebelum** membangun dunia: posing di adegan berisi ribuan objek bisa > 10 menit.
 
@@ -128,12 +136,39 @@ Gerak yang terus-menerus mengangkat tangan terlihat tidak wajar dan mengganggu p
 blender --background --python pose_check.py -- --project .
 ```
 `CUT` karakter di tepi layar, `HIGH` tangan setinggi bahu (tiap rentang harus ada alasannya), `JERK` sentakan
-tangan. Rentang di tengah transisi kamera boleh diabaikan; selain itu perbaiki.
+tangan, `SLIDE` kaki meluncur, `FREEZE` diam membeku > 1,5 dtk. Rentang di tengah transisi kamera boleh diabaikan;
+selain itu perbaiki.
 
 ### Caption dan transisi
 Caption yang menyebut benda ("Itulah raknya.") harus selesai **sebelum** kamera `sky`/`whip` meninggalkan benda
 itu; kalau tidak, tulisannya tampil di atas langit kosong. Geser awal link ke setelah akhir frasa, lalu geser
 juga perpindahan posisi karakter, `SHOTS`, dan SFX yang menempel di transisi itu.
+
+## Dunia kartun prosedural (`engine_bpy/toon_world.py`)
+Gaya sama dengan `toon_kit` (warna rata, garis hitam), semuanya dibentuk dari kode dan `seed`.
+
+```python
+from engine_bpy import toon_kit as toon, toon_world as world
+toon.setup(scene, sky_hex=world.SKIES["pagi"])        # pagi | siang | sore
+...                                                    # pemeran + animate_sequence DULU
+world.build_theme("taman", seed=3, keep_clear=[(0, 0, 2.0, 1.5)])   # halaman | taman | desa | pantai
+toon.finish(scene, cam)
+```
+
+| Fungsi | Isi |
+|---|---|
+| `build_theme` | dunia lengkap: tanah, bukit/laut, awan, pohon, rumah, rumput, bunga, kolam, kupu-kupu |
+| `foliage`, `scatter` | rumput/bunga/daun ber-instancing (Geometry Nodes) yang bergoyang tertiup angin |
+| `water_material`, `pond`, `sea` | air kartun bergerak; kolam dengan batu, teratai, alang-alang, bebek |
+| `tree` | "round", "fruit", "pine", "palm", dengan daun yang bergoyang |
+| `house`, `hills`, `path_stones`, `butterflies` | rumah berparameter, bukit latar, batu pijakan, kupu-kupu |
+
+Aturan pakai:
+- Isi `keep_clear` dengan elips `(x, y, jari_x, jari_y)` untuk semua area aksi, termasuk jalur jalan pemeran.
+- Instance **tidak diberi garis** (ribuan garis membuat gambar hitam); benda besar tetap bergaris.
+- Jangan memberi garis Freestyle pada bidang raksasa (bukit, tanah): garisnya bisa menembus permukaan lain.
+- Susun untuk bingkai tegak: benda penting dalam ±3,5 m dari tengah. Selalu render 1 frame per lokasi dan lihat.
+- Tema baru: tambah entri di `THEMES` dan cabang di `build_theme`, gunakan fungsi yang sudah ada.
 
 ## Pengecualian dari gaya v35 (hanya untuk video penjelasan)
 - Figur manekin satu warna (`recon_mannequin`) menggantikan baju foto Rocketbox.
