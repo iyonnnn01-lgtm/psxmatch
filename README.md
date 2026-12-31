@@ -21,8 +21,9 @@ Panduan kerja lengkap untuk Claude ada di `SKILL.md` dan aturan keras di `CLAUDE
 5. **Diegetic viewfinder & prop piksel** (`psx_overlays.py`, `psx_props.py`): thermal viewfinder, target bracket, rewind glitch, rumput 3D lembut, rambu piksel, layar ponsel, LED dot-matrix.
 6. **QA lebih cepat**: `stills` dirender paralel (satu runner per frame, maks. 20) lalu digabung jadi satu sheet; Gate 0 lokal sebelum CI.
 7. **Video penjelasan** (`engine_bpy/explainer_kit.py`, `explainer_props.py`): judul langkah, label, lintasan, angka bergerak, figur manekin; lihat `docs/explainer.md`.
-8. **Gerak karakter wajar** (`engine_bpy/choreo.py`, `tools/pose_check.py`): tangan turun santai dan hanya naik saat memegang benda (IK); karakter berjalan, menoleh, dan mengangguk; cek otomatis untuk karakter terpotong dan sentakan.
-9. **Zero templates**: tiap video dirakit segar dari Pustaka PSX (`work/DNA.json`), 115 manusia Rocketbox, skor dan efek suara buatan kode (musik dimainkan FluidSynth + FluidR3 GM, lisensi MIT).
+8. **Gerak karakter wajar** (`engine_bpy/choreo.py`, `tools/pose_check.py`): tangan turun santai dan hanya naik saat memegang benda (IK); karakter berjalan, menoleh, dan mengangguk; kaki menapak (tidak meluncur); cek otomatis untuk karakter terpotong, sentakan, kaki meluncur, dan diam membeku.
+9. **Dunia kartun prosedural** (`engine_bpy/toon_world.py`): empat tema, rumput/daun ber-instancing tertiup angin, air bergerak, pohon/rumah/bukit dari parameter.
+10. **Zero templates**: tiap video dirakit segar dari Pustaka PSX (`work/DNA.json`), 115 manusia Rocketbox, skor dan efek suara buatan kode (musik dimainkan FluidSynth + FluidR3 GM, lisensi MIT).
 
 ## Aset luar (SimReady · Google Poly · 0 A.D. · pack lokal)
 
@@ -57,7 +58,7 @@ Task `support.yml`: `stills`, `castsheet`, `anim_preview`, `timing`, `props_gall
 
 | Folder | Isi |
 |---|---|
-| `engine_bpy/` | mesin Blender: `config`, `lighting_volumetric`, `onetake_cam`, `materials_hybrid`, `asset_restyle`, `world_realism`, `complex_props`, `psx_props`, `psx_overlays`, `human_mpfb`, `rig_lowpoly`, `animation_kit`, `visual_modes`, `render_worker`, `props_gallery`, `compat`, `pose_kit`, `choreo`, `toon_kit`, `toon_char` |
+| `engine_bpy/` | mesin Blender: `config`, `lighting_volumetric`, `onetake_cam`, `materials_hybrid`, `asset_restyle`, `world_realism`, `complex_props`, `psx_props`, `psx_overlays`, `human_mpfb`, `rig_lowpoly`, `animation_kit`, `visual_modes`, `render_worker`, `props_gallery`, `compat`, `pose_kit`, `footplan`, `choreo`, `toon_kit`, `toon_world`, `toon_char` |
 | `tools/` | `setup.sh`, `local_check.sh`, `gh_support.sh`, `audit_episode.py`, `fetch_hf_assets.py`, `fetch_cc0_library.py`, `fetch_rocketbox.py`, `sheet.py`, `fillcheck.py`, `gallery_sheet.py`, dll. |
 | `ci/` + `.github/workflows/` | template workflow dan salinannya (`ci_guard`, `engine`, `psx_assets`, `render`, `publish`, `support`) |
 | `docs/` | panduan (di bawah) |

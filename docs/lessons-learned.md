@@ -137,3 +137,12 @@ Setiap aturan di sini berasal dari kesalahan yang benar-benar terjadi saat mengu
 - Repo publik: jangan commit rekaman suara pengguna tanpa permintaan eksplisit. Commit `mix_final.wav` senyap
   untuk CI, lalu gabungkan narasi asli secara lokal.
 
+## 19. Kaki menapak dan dunia prosedural
+- Ayunan kaki berdasarkan nomor frame membuat karakter meluncur. Jejak kaki direncanakan dari lintasan badan
+  (`footplan.py`) dan lutut diselesaikan dengan IK; segmen berkaki terkunci dikey tiap frame (bukan tiap 2 frame).
+- Ukur, jangan menebak: `pose_check.py` (`SLIDE`, `FREEZE`, `JERK`). Angka bersih belum berarti bagus; lihat frame.
+- Ancang-ancang/ayunan lanjutan jangan dihitung melewati lompatan adegan (nilai `crouch` meloncat = sentakan).
+- Reaksi karakter latar harus terlihat: periksa apakah mereka tertutup benda besar di depan kamera.
+- Ribuan daun/rumput: pakai instancing (satu mesh), taruh di koleksi NOLINE, angin dari `Scene Time`
+  (tanpa keyframe). Bangun dunia setelah pemeran dianimasikan.
+- Air kartun: warna bertingkat + garis Voronoi, digerakkan driver `frame` sederhana (jalan tanpa auto-run skrip).

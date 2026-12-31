@@ -7,6 +7,8 @@ Untuk tiap armature pemeran yang terlihat:
   CUT    frame saat kepala/pinggul berada di 10% tepi kiri/kanan atau di luar layar
   HIGH   frame saat tangan setinggi bahu atau lebih (harus sedikit dan selalu ada alasannya)
   JERK   frame saat tangan menyentak (> --jerk meter dalam satu langkah, relatif pinggul)
+  SLIDE  frame saat badan berjalan tetapi TIDAK ADA telapak yang diam (kaki meluncur)
+  FREEZE rentang > 1,5 dtk saat karakter terlihat tetapi tidak bergerak sama sekali
 Frame di tengah transisi kamera (whip/sky) boleh diabaikan.
 """
 import argparse
@@ -56,7 +58,9 @@ def main() -> int:
     if not rigs:
         print("pose_check: tidak ada armature dengan nama tulang pose_kit/toon_char")
         return 0
-    res = {o.name: {"CUT": [], "HIGH": [], "JERK": [], "prev": None} for o in rigs}
+    res = {o.name: {"CUT": [], "HIGH": [], "JERK": [], "SLIDE": [], "STILL": [], "prev": None, "last": None}
+           for o in rigs}
+    watch = [b for b in ("head", "pelvis", "hand_L", "hand_R", "foot_L", "foot_R")]
     for f in range(0, int(story.TOTAL), a.step):
         sc.frame_set(f)
         cam = sc.camera
@@ -64,9 +68,23 @@ def main() -> int:
             meshes = [c for c in arm.children if c.type == "MESH"]
             r = res[arm.name]
             if meshes and all(c.hide_render for c in meshes):
-                r["prev"] = None
+                r["prev"] = r["last"] = None
                 continue
             mw = arm.matrix_world
+            now = {b: mw @ arm.pose.bones[b].head for b in watch if b in arm.pose.bones}
+            turn = (mw @ arm.pose.bones["head"].matrix).to_quaternion()
+            root = arm.location.copy()
+            if r["last"]:
+                old, old_turn, old_root = r["last"]
+                v = (root - old_root).length / a.step
+                feet = [(now[b] - old[b]).xy.length / a.step for b in ("foot_L", "foot_R") if b in now]
+                if feet and 0.006 < v < 0.12 and min(feet) > 0.35 * v:
+                    r["SLIDE"].append(f)
+                q = world_to_camera_view(sc, cam, now["pelvis"])
+                if (q.z > 0 and 0 < q.x < 1 and max((now[b] - old[b]).length for b in now) / a.step < 0.0025
+                        and old_turn.rotation_difference(turn).angle / a.step < 0.01):
+                    r["STILL"].append(f)
+            r["last"] = (now, turn, root)
             pt = {b: mw @ arm.pose.bones[b].head for b in need}
             scr = {b: world_to_camera_view(sc, cam, v) for b, v in pt.items()}
             if any(q.z > 0 and 0 < q.x < 1 and 0 < q.y < 1 for q in scr.values()):
@@ -82,8 +100,11 @@ def main() -> int:
             r["prev"] = (rel, pt["pelvis"])
     for name, r in res.items():
         print(f"[{name}] tangan tinggi {len(r['HIGH']) * a.step / 30.0:.1f} dtk")
-        for key in ("CUT", "HIGH", "JERK"):
-            print(f"  {key:5s} {runs(r[key], a.step)}")
+        for key in ("CUT", "HIGH", "JERK", "SLIDE"):
+            print(f"  {key:6s} {runs(r[key], a.step)}")
+        frozen = [x for x in runs(r["STILL"], a.step).split(", ")
+                  if "-" in x[1:] and int(x.split("-")[1]) - int(x.split("-")[0]) >= 45]
+        print(f"  FREEZE {', '.join(frozen) or '-'}")
     return 0
 
 
