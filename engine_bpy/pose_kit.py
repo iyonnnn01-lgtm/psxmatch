@@ -16,7 +16,9 @@ Preset: idle, talk, walk, sit, sit_talk (duduk + bicara), point.  Perpindahan an
 Arah depan karakter dideteksi dari ujung kaki (fallback: tegak lurus garis bahu), jadi tidak ada asumsi "menghadap -Y".
 """
 
+import json
 import math
+import os
 from typing import Dict, List, Optional, Sequence, Tuple
 
 try:
@@ -25,6 +27,7 @@ try:
 except ImportError:  # hanya di dalam Blender
     bpy = None
 
+from . import footplan
 from .animation_kit import _BONE_ALIASES
 
 _EXTRA_ALIASES = {
@@ -45,7 +48,7 @@ _CHILD = {"spine": "neck", "neck": "head", "head": "head_top",
 _ALIASES = {**_BONE_ALIASES, **_EXTRA_ALIASES}
 _ORDER = ["pelvis", "spine", "neck", "head", "upper_arm_L", "forearm_L", "upper_arm_R", "forearm_R",
           "thigh_L", "shin_L", "foot_L", "thigh_R", "shin_R", "foot_R"]
-_ALL = _ORDER + ["hand_L", "hand_R", "toe_L", "toe_R", "head_top"]
+_ALL = _ORDER + ["hand_L", "hand_R", "toe_L", "toe_R", "head_top", "fingers_L", "fingers_R"]
 
 
 def _unit(v):
@@ -85,6 +88,11 @@ class Skeleton:
         self.pelvis_z = 0.9
         self.ankle_z = 0.08
         self.head_yaw = 0.0
+        self.spine_yaw = 0.0
+        self.curl = {"L": 0.25, "R": 0.25}
+        self.palm = {}                      # arah hadap telapak yang diminta: {"L": vektor dunia}
+        self.palm_local: Dict[str, Vector] = {}
+        self.seed = sum(map(ord, arm.name)) % 97
         self.refresh()
         missing = [c for c in _ORDER if c not in self.pb]
         print(f"[POSE] {arm.name}: fwd={tuple(round(v, 2) for v in self.fwd)} lat={tuple(round(v, 2) for v in self.lat)} "
@@ -144,6 +152,11 @@ class Skeleton:
             self.pelvis_z = self._world(pb["pelvis"].head).z
         if "foot_L" in pb:
             self.ankle_z = self._world(pb["foot_L"].head).z
+        M = self.arm.matrix_world.to_3x3().normalized()
+        for s in ("L", "R"):                # normal telapak pada pose diam: menghadap ke badan
+            h = pb.get(f"hand_{s}")
+            if h is not None:
+                self.palm_local[s] = (M @ h.matrix.to_3x3()).inverted() @ (-self.out[s])
 
     def side_out(self, canon: str) -> Vector:
         return self.out["L" if canon.endswith("_L") else "R"]
@@ -183,8 +196,47 @@ class Skeleton:
         for canon in _ORDER:
             if canon in dirs:
                 self.aim(canon, dirs[canon])
+                if canon == "spine" and abs(self.spine_yaw) > 1e-4:
+                    self.twist("spine", self.spine_yaw)
         if abs(self.head_yaw) > 1e-4:
             self.twist("head", self.head_yaw)
+        for s in ("L", "R"):
+            if f"hand_{s}" in dirs:
+                self.aim(f"hand_{s}", dirs[f"hand_{s}"])
+                if s in self.palm:
+                    self.roll_palm(s, self.palm[s])
+            self.curl_fingers(s, self.curl.get(s, 0.25))
+
+    def _palm_now(self, s):
+        M = self.arm.matrix_world.to_3x3().normalized()
+        return (M @ self.pb[f"hand_{s}"].matrix.to_3x3() @ self.palm_local[s]).normalized()
+
+    def roll_palm(self, s: str, want) -> None:
+        """Putar pergelangan pada sumbu tangan supaya telapak menghadap `want`."""
+        h = self.pb.get(f"hand_{s}")
+        if h is None or s not in self.palm_local:
+            return
+        axis = _unit(self._world(h.tail) - self._world(h.head))
+        a, b = self._palm_now(s), Vector(want)
+        a, b = a - axis * a.dot(axis), b - axis * b.dot(axis)
+        if a.length < 1e-4 or b.length < 1e-4:
+            return
+        ang = math.atan2(a.cross(b).dot(axis), a.dot(b))
+        M = self.arm.matrix_world.to_3x3().normalized()
+        R = M.inverted() @ Matrix.Rotation(ang, 3, axis) @ M
+        m = h.matrix.copy()
+        newm = (R @ m.to_3x3()).to_4x4()
+        newm.translation = m.translation
+        h.matrix = newm
+        bpy.context.view_layer.update()
+
+    def curl_fingers(self, s: str, curl: float) -> None:
+        fb = self.pb.get(f"fingers_{s}")
+        if fb is None or s not in self.palm_local:
+            return
+        d = _unit(self._world(fb.tail) - self._world(fb.head))
+        n = self._palm_now(s)
+        self.aim(f"fingers_{s}", d * math.cos(curl) + n * math.sin(curl))
 
     def twist(self, canon: str, angle: float) -> None:
         """Putar tulang pada sumbu tegak dunia (menoleh); `aim` tidak bisa menyatakan putaran pada sumbu tulang."""
@@ -605,44 +657,164 @@ def _val(v, frame):
     return v(frame) if callable(v) else v
 
 
+def _plant(sk: Skeleton, d, delta, feet):
+    """Kaki mengikuti rencana jejak (`footplan`): pinggul turun bila perlu, lutut diselesaikan dengan IK."""
+    U, F = sk.up, sk.fwd
+    delta = Vector(delta)
+    for s, other in (("L", "R"), ("R", "L")):
+        u = feet[s][4]
+        if u is not None:                                  # berat pindah ke kaki tumpu
+            delta += sk.out[other] * (0.018 * math.sin(math.pi * u))
+    sk.reset()
+    sk.shift_pelvis(delta)
+    target, drop = {}, 0.0
+    for s in ("L", "R"):
+        x, y, lift = feet[s][:3]
+        tgt = Vector((x, y, sk.ankle_z + lift))
+        hip = sk.head_pos(f"thigh_{s}")
+        leg = (sk.len[f"thigh_{s}"] + sk.len[f"shin_{s}"]) * 0.996
+        h = math.hypot(hip.x - tgt.x, hip.y - tgt.y)
+        drop = max(drop, hip.z - (tgt.z + math.sqrt(max((0.55 * leg) ** 2, leg * leg - h * h))))
+        target[s] = tgt
+    delta -= U * min(0.25, drop)
+    sk.reset()
+    sk.shift_pelvis(delta)
+    heading = math.atan2(F.y, F.x)
+    for s in ("L", "R"):
+        ang, u = feet[s][3], feet[s][4]
+        rot = Matrix.Rotation((ang - heading + math.pi) % (2 * math.pi) - math.pi, 3, "Z")
+        up_d, lo_d, _ = _ik2(sk.head_pos(f"thigh_{s}"), target[s], sk.len[f"thigh_{s}"], sk.len[f"shin_{s}"],
+                             rot @ F + sk.out[s] * 0.12)
+        foot = rot @ sk.rest_dir.get(f"foot_{s}", F)
+        if u is not None:                                  # ujung kaki turun saat lepas, naik saat mendarat
+            foot = foot + U * (math.sin(math.pi * u) * (-0.45 * (1.0 - u) + 0.25 * u))
+        d[f"thigh_{s}"], d[f"shin_{s}"], d[f"foot_{s}"] = up_d, lo_d, _unit(foot)
+    return d, delta
+
+
+def _glance(seed: int, f: float, period: int = 50, blend: int = 11):
+    """Lirikan acak-tetap (-1..1, -1..1) yang berpindah tiap `period` frame."""
+    def rnd(k, j):
+        x = math.sin(k * 127.1 + seed * 311.7 + j * 74.7) * 43758.5453
+        return (x - math.floor(x)) * 2.0 - 1.0
+    g = f + seed * 13
+    k = int(g // period)
+    u = _smooth((g - k * period) / float(blend))
+    def side(k):                      # ganti sisi tiap giliran supaya selalu terlihat bergerak
+        return (0.45 + 0.55 * abs(rnd(k, 0))) * (1.0 if k % 2 else -1.0)
+
+    return (side(k - 1) * (1.0 - u) + side(k) * u, rnd(k - 1, 1) * (1.0 - u) + rnd(k, 1) * u)
+
+
+def _clamp(x, a, b):
+    return max(a, min(b, x))
+
+
+def _change(v, a: float, b: float) -> float:
+    """v(b) - v(a) untuk ancang-ancang/ayunan lanjutan; 0 bila di antaranya ada lompatan (pindah adegan)."""
+    vals = [_val(v, f) for f in range(int(a), int(b) + 1)]
+    if any(abs(y - x) > 0.12 for x, y in zip(vals, vals[1:])):
+        return 0.0
+    return vals[-1] - vals[0]
+
+
 def pose_work(sk: Skeleton, t: float, frame: int = 0, hands=None, crouch=0.0, lean=0.0, look=None, nods=(), shakes=(),
-              speed=None, errors=None, **kw):
-    """Gerak sehari-hari: lengan SELALU turun santai, kecuali `hands(frame)` -> {"R"/"L": (titik_dunia, bobot 0..1)}
-    meminta tangan memegang sesuatu (IK). `look` titik yang ditatap; `nods`/`shakes` angguk & geleng; `speed` > 0
-    membuat kaki melangkah."""
+              speed=None, errors=None, feet=None, rest_fwd=None, root=None, pant=0.0, **kw):
+    """Gerak sehari-hari: lengan SELALU turun santai, kecuali `hands(frame)` ->
+    {"R"/"L": (titik_dunia, bobot 0..1[, "side"|"top"|"under"])} meminta tangan memegang sesuatu (IK).
+    `look` titik yang ditatap; `nods`/`shakes` angguk & geleng; `speed` kecepatan badan (m/frame); `feet` jejak kaki
+    dari `footplan`. Badan ikut bekerja (memutar, condong, menekuk), dan saat diam tetap hidup (pindah tumpuan,
+    melirik, bernapas)."""
     U, F, lat = sk.up, sk.fwd, sk.lat
-    c = max(0.0, _val(crouch, frame))
-    ln = _val(lean, frame)
-    mv = _val(speed, frame) if speed is not None else 0.0
-    breathe = math.sin(t * 2.0) * 0.010
-    sway = math.sin(t * 0.9) * (1.0 - min(1.0, c * 4.0))
-    step = min(1.0, mv / 0.012)
-    phase = frame * 0.42
+    vf = lambda v, f: _val(v, f)
+    def pace(f):                                   # > 0,06 m/frame bukan langkah, melainkan pindah adegan
+        v = vf(speed, f) if speed is not None else 0.0
+        return v if v <= 0.06 else 0.0
+    mv, mv_next, mv_prev = pace(frame), pace(frame + 4), pace(frame - 6)
+    # ancang-ancang (sedikit berlawanan sebelum bergerak) dan ayunan lanjutan (lewat sedikit, lalu menetap)
+    c = vf(crouch, frame)
+    c += -0.14 * _change(crouch, frame, frame + 7) + 0.20 * _change(crouch, frame - 11, frame - 5)
+    c = max(0.0, c)
+    ln = vf(lean, frame)
+    ln += -0.30 * _change(lean, frame, frame + 7) + 0.35 * _change(lean, frame - 11, frame - 5)
+    ln += 1.1 * mv + 2.4 * max(0.0, mv_next - mv) + 2.4 * max(0.0, mv_prev - mv)
+
+    want = {k: v for k, v in (hands(frame) if hands else {}).items() if v[1] > 0.001}
+    before = hands(frame - 5) if hands else {}
+    soon = hands(frame + 8) if hands else {}
+    wmax = max([v[1] for v in want.values()], default=0.0)
+    calm = 1.0 - min(1.0, mv / 0.008)
+    free = calm * (1.0 - wmax)
+
+    # badan ikut bekerja: memutar ke benda, condong, menekuk bila rendah, mengikuti gerak alat
+    spine_yaw, follow = 0.0, Vector((0.0, 0.0, 0.0))
+    if want:
+        sk.reset()
+        chest = sk.head_pos("spine") + U * 0.30
+        total = sum(v[1] for v in want.values())
+        T = Vector((0.0, 0.0, 0.0))
+        for side, v in want.items():
+            T += Vector(v[0]) * (v[1] / total)
+            if side in before:
+                dT = Vector(v[0]) - Vector(before[side][0])
+                if dT.length < 0.6:
+                    follow += Vector((dT.x, dT.y, 0.0)) * min(0.45, 0.045 / max(dT.length, 1e-6))
+                    c += _clamp(-dT.z * 0.5, -0.02, 0.06) * wmax
+        r = T - chest
+        spine_yaw = _clamp(math.atan2(r.dot(lat), max(0.15, r.dot(F))) * 0.38, -0.38, 0.38) * wmax
+        ln += _clamp((r.dot(F) - 0.26) * 0.45, 0.0, 0.16) * wmax
+        c = max(c, _clamp((chest.z - T.z - 0.58) * 0.45, 0.0, 0.14) * wmax)
+        for side, v in want.items():                        # belum sampai: badan ikut mendekat
+            sk.reset()
+            sk.shift_pelvis(-U * c - F * (0.22 * c))
+            sk.aim("spine", _mix((1.0, U), (0.025 + ln + 0.35 * c, F)))
+            sk.twist("spine", spine_yaw)
+            gap = Vector(v[0]) - sk.head_pos(f"upper_arm_{side}")
+            short = gap.length - (sk.len[f"upper_arm_{side}"] + sk.len[f"forearm_{side}"] + GRIP) * 0.95
+            if short > 0.0:
+                flat = Vector((gap.x, gap.y, 0.0))
+                if flat.length > 1e-3:
+                    follow += flat.normalized() * min(0.09, short) * v[1]
+                if gap.z < -0.25:
+                    c += min(0.08, short * 0.8) * v[1]
+        ln += 0.024 * math.sin(frame * 0.42) * wmax         # menekan berirama
+
+    breathe = math.sin(t * 2.1) * 0.016 + math.sin(t * 8.5 + sk.seed) * 0.060 * vf(pant, frame)
+    shift = math.sin(t * 1.45 + sk.seed) * calm * (1.0 - min(1.0, c * 4.0))
+    gy, gp = _glance(sk.seed, frame)
+    gy_late, _ = _glance(sk.seed, frame - 8)
+    spine_yaw += 0.10 * gy_late * free
+
     d = {}
-    d["spine"] = _mix((1.0, U), (0.025 + breathe + ln + 0.35 * c, F), (0.012 * sway, lat))
-    swing = 0.22 * step * math.sin(phase)
-    d.update(_relaxed_arms(sk, bend=0.20 + 0.02 * math.sin(t * 1.3), swing=(swing, -swing), spread=0.17))
+    d["spine"] = _mix((1.0, U), (0.025 + breathe + ln + 0.35 * c, F), (-0.022 * shift, lat))
+    delta = -U * (c + 0.010 * abs(shift) * free) - F * (0.22 * c) + lat * (0.034 * shift) + follow * wmax
+
+    # ayunan lengan berlawanan dengan kaki yang benar-benar melangkah, plus ancang-ancang sebelum meraih
+    swing = {"L": 0.0, "R": 0.0}
+    for side in ("L", "R"):
+        if feet is not None and rest_fwd is not None and root is not None:
+            x, y = feet[side][:2]
+            ahead = (x - root[0]) * F.x + (y - root[1]) * F.y - rest_fwd[side]
+            swing[side] = _clamp(-1.15 * ahead, -0.30, 0.30) * min(1.0, mv / 0.012)
+        swing[side] += 0.045 * math.sin(t * 1.2 + (0.0 if side == "L" else 1.3)) * free
+        now = want[side][1] if side in want else 0.0
+        if side in soon and now < 0.15:
+            swing[side] -= 0.20 * soon[side][1] * (1.0 - now / 0.15)
+    d.update(_relaxed_arms(sk, bend=0.20 + 0.05 * math.sin(t * 1.3), swing=(swing["L"], swing["R"]), spread=0.17))
     d.update(_stand_legs(sk))
-    delta = -U * (c - abs(math.sin(phase)) * 0.018 * step) - F * (0.22 * c) + lat * (0.006 * sway)
+    if feet is not None:
+        d, delta = _plant(sk, d, delta, feet)
 
     sk.reset()
-    ankle = {s: sk.head_pos(f"foot_{s}") for s in ("L", "R")}
     sk.shift_pelvis(delta)
-    if c > 0.015 or step > 0.05:
-        for i, s in enumerate(("L", "R")):
-            lift = max(0.0, math.sin(phase + i * math.pi))
-            tgt = ankle[s] + U * (0.075 * step * lift) + F * (0.09 * step * math.cos(phase + i * math.pi))
-            tgt += F * ((0.07 if s == "L" else -0.09) * min(1.0, c * 3.0))  # jongkok: satu kaki di depan
-            up_d, lo_d, _ = _ik2(sk.head_pos(f"thigh_{s}"), tgt, sk.len[f"thigh_{s}"], sk.len[f"shin_{s}"],
-                                 F + sk.out[s] * 0.12)
-            d[f"thigh_{s}"], d[f"shin_{s}"] = up_d, lo_d
     sk.aim("spine", d["spine"])
+    if abs(spine_yaw) > 1e-4:
+        sk.twist("spine", spine_yaw)
 
-    want = hands(frame) if hands else {}
-    for s, (tgt, w) in want.items():
-        if w <= 0.001:
-            continue
-        tgt = Vector(tgt)
+    curl, palm = {"L": 0.28, "R": 0.28}, {}
+    for s, v in want.items():
+        tgt, w = Vector(v[0]), v[1]
+        grip = v[2] if len(v) > 2 else "side"
         shoulder = sk.head_pos(f"upper_arm_{s}")
         l1, l2 = sk.len[f"upper_arm_{s}"], sk.len[f"forearm_{s}"]
         pole = -U * 0.75 + sk.out[s] * 0.55 - F * 0.35
@@ -651,25 +823,37 @@ def pose_work(sk: Skeleton, t: float, frame: int = 0, hands=None, crouch=0.0, le
             up_d, fore, end = _ik2(shoulder, tgt - fore * GRIP, l1, l2, pole)
         if errors is not None and w > 0.96:
             errors.append((frame, s, (end + fore * GRIP - tgt).length))
-        d[f"upper_arm_{s}"] = _mix((1.0 - w, d[f"upper_arm_{s}"]), (w, up_d))
-        d[f"forearm_{s}"] = _mix((1.0 - w, d[f"forearm_{s}"]), (w, fore))
+        rest_u, rest_f = d[f"upper_arm_{s}"], d[f"forearm_{s}"]
+        d[f"upper_arm_{s}"] = _mix((1.0 - w, rest_u), (w, up_d))
+        d[f"forearm_{s}"] = _mix((1.0 - w, rest_f), (w, fore))
+        bend = {"top": -U * 0.22, "under": U * 0.18, "side": -sk.out[s] * 0.10}[grip]
+        d[f"hand_{s}"] = _mix((1.0 - w, rest_f), (w, _unit(fore + bend)))
+        face_to = {"top": -U, "under": U, "side": -sk.out[s]}[grip]
+        palm[s] = _mix((1.0 - w, -sk.out[s]), (w, face_to))
+        curl[s] = 0.28 + w * ((0.55 if grip == "under" else 1.15) - 0.28)
 
-    yaw, pitch = 0.05 * math.sin(t * 0.7), 0.02 + 0.015 * math.sin(t * 1.1)
+    yaw = 0.05 * math.sin(t * 0.7) + 0.30 * gy * free
+    pitch = 0.02 + 0.015 * math.sin(t * 1.1) + 0.09 * gp * free
     if look is not None:
         p = _val(look, frame)
         if p is not None:
             v = Vector(p) - (sk.head_pos("head") + U * 0.12)
-            yaw = max(-1.0, min(1.0, math.atan2(v.dot(lat), v.dot(F))))
-            pitch = max(-0.42, min(0.55, math.atan2(-v.z, math.hypot(v.x, v.y))))
+            yaw = _clamp(math.atan2(v.dot(lat), v.dot(F)), -1.0, 1.0) + 0.22 * gy * free
+            pitch = _clamp(math.atan2(-v.z, math.hypot(v.x, v.y)), -0.42, 0.55) + 0.07 * gp * free
     for n in nods:
-        if 0 <= frame - n < 14:
-            pitch += 0.30 * math.sin(math.pi * (frame - n) / 14.0)
+        if -5 <= frame - n < 0:                             # ancang-ancang: dagu naik dulu
+            pitch -= 0.09 * math.sin(math.pi * (frame - n + 5) / 5.0)
+        elif 0 <= frame - n < 14:
+            pitch += 0.32 * math.sin(math.pi * (frame - n) / 14.0)
+        elif 14 <= frame - n < 22:                          # pantulan kecil
+            pitch += 0.07 * math.sin(math.pi * (frame - n - 14) / 8.0)
     for a, b in shakes:
         if a <= frame <= b:
             env = _smooth((frame - a) / 8.0) * _smooth((b - frame) / 8.0)
             yaw += 0.42 * math.sin((frame - a) * 0.42) * env
     d.update(_head_dirs(sk, math.tan(pitch) * 0.85, 0.0))
-    sk.head_yaw = yaw
+    sk.head_yaw = yaw - spine_yaw                           # kepala sudah ikut putaran badan
+    sk.spine_yaw, sk.curl, sk.palm = spine_yaw, curl, palm
     return d, delta
 
 
@@ -681,6 +865,8 @@ PRESETS = {"work": pose_work, "idle": pose_idle, "talk": pose_talk, "walk": pose
            "smash": pose_smash, "strain": pose_strain, "pour": pose_pour,
            "haul": pose_haul, "tug": pose_tug, "shove": pose_shove, "brace": pose_brace}
 MOVING = ("walk", "pull", "push", "haul", "shove")  # preset yang bergerak dari start_xy ke end_xy dan mengikuti jarak tempuh (fase langkah)
+PLANTED = ("work", "brace", "tug", "strain") + MOVING  # kakinya diatur rencana jejak (tidak meluncur)
+IDLE_STANCES = ((0.0, 0.0), (0.11, 0.01), (-0.02, 0.045), (0.05, -0.005))  # (maju, lebar) kuda-kuda saat diam
 
 
 # ============================================================================ animasi
@@ -765,7 +951,15 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
             arm.location = (ax, ay, feet + zfn(ax, ay) if zfn else z)
         return 0.0
 
+    planted = any(s["kind"] in PLANTED for s in segs)
+    if planted:
+        step = 1                                   # telapak harus diam di tiap frame, bukan hasil interpolasi
     max_turn = 0.30 * max(1, step) / 2.0  # rad per key (~17 derajat per 2 frame = 260 derajat/detik)
+
+    fwd0, yaw0 = sk.fwd.copy(), float(arm.rotation_euler.z)   # arah hadap dihitung tanpa memposekan ulang
+
+    def heading():
+        return Matrix.Rotation(arm.rotation_euler.z - yaw0, 3, "Z") @ fwd0
 
     def face(s, f, jumped=False):
         if s["kind"] in MOVING:
@@ -779,42 +973,90 @@ def animate_sequence(rig: dict, segments: Sequence[dict], fps: int = 30, step: i
             tgt = Vector((fx_ - arm.location.x, fy_ - arm.location.y, 0))
         else:
             return
-        sk.refresh()
+        sk.fwd = heading()
         dz = _yaw_to_face(sk, tgt)
         if f != f_start and not jumped:  # belok halus, bukan patah; frame pertama boleh langsung menghadap
-            dz = max(-max_turn, min(max_turn, dz))
+            limit = min(max_turn, max(0.025, abs(dz) * 0.2)) if step == 1 else max_turn   # melambat di ujung putaran
+            dz = max(-limit, min(limit, dz))
         arm.rotation_euler.z += dz
 
     frames = list(range(f_start, f_end + 1, max(1, step)))
     if frames[-1] != f_end:
         frames.append(f_end)
-    prev_pose_fn = None
+    feet_plan, rest_off = {}, {}
+    if planted:                                    # lintasan 1: posisi & arah badan tiap frame -> jejak kaki
+        start_loc, start_yaw = arm.location.copy(), arm.rotation_euler.z
+        sk.refresh()
+        fwd, root0 = sk.fwd.copy(), arm.matrix_world.translation.copy()
+        for side in ("L", "R"):
+            v = sk.head_pos(f"foot_{side}") - root0
+            rest_off[side] = (v.x * fwd.x + v.y * fwd.y, -v.x * fwd.y + v.y * fwd.x)
+        xy, yaws = [], []
+        for f in frames:
+            s = segs[seg_at(f)]
+            before = arm.location.copy()
+            place(s, f)
+            face(s, f, (arm.location - before).length > footplan.TELEPORT)
+            xy.append((arm.location.x, arm.location.y))
+            yaws.append(math.atan2(heading().y, heading().x))
+
+        def stance(k):
+            f = frames[k]
+            s = segs[seg_at(f)]
+            kind = s["kind"]
+            if kind == "work":
+                c = min(1.0, max(0.0, _val(s.get("crouch", 0.0), f)) * 3.0)   # jongkok: satu kaki di depan
+                fwd_add, wide = IDLE_STANCES[int((f + sk.seed * 11) // 118) % len(IDLE_STANCES)]
+                return {"L": (0.07 * c + fwd_add * (1.0 - c), wide), "R": (-0.09 * c, -wide)}
+            if kind in ("brace", "tug", "strain"):
+                return {"L": (-0.02, 0.02), "R": (-0.24, -0.02)}
+            return {"L": (-0.10, 0.0), "R": (-0.10, 0.0)} if kind != "walk" else {"L": (0.0, 0.0), "R": (0.0, 0.0)}
+
+        feet_plan = dict(zip(frames, footplan.plan(xy, yaws, rest_off, stance)))
+        far, steps, at = footplan.stats(xy, yaws, rest_off, list(feet_plan.values()))
+        print(f"[FOOT] {arm.name}: {steps} langkah, telapak terjauh dari badan {far:.2f} m (frame {frames[at]})", flush=True)
+        if os.environ.get("FOOT_DUMP"):
+            with open(os.path.join(os.environ["FOOT_DUMP"], f"{arm.name}.json"), "w") as fh:
+                json.dump(dict(frames=frames, xy=xy, yaw=yaws, rest=rest_off,
+                               feet=[feet_plan[f] for f in frames]), fh)
+        arm.location, arm.rotation_euler.z = start_loc, start_yaw
+
+    def pose(s, t, phase, lt, frame, seg_frame):
+        kw = {k: v for k, v in s.items() if k not in ("kind", "f0", "f1", "ease")}
+        feet = feet_plan.get(seg_frame)
+        if s["kind"] == "work":
+            kw.update(feet=feet, root=(arm.location.x, arm.location.y),
+                      rest_fwd={k: v[0] for k, v in rest_off.items()} or None)
+        d, delta = PRESETS[s["kind"]](sk, t, phase=phase, lt=lt, frame=frame, **kw)
+        if s["kind"] in PLANTED and s["kind"] != "work" and feet is not None:
+            d, delta = _plant(sk, d, delta, feet)
+        return d, delta
+
     for f in frames:
         i = seg_at(f)
         s = segs[i]
         before = arm.location.copy()
         trav = place(s, f)
-        face(s, f, (arm.location - before).length > 0.45)
-        sk.head_yaw = 0.0
+        face(s, f, (arm.location - before).length > footplan.TELEPORT)
+        sk.head_yaw, sk.spine_yaw, sk.curl, sk.palm = 0.0, 0.0, {"L": 0.25, "R": 0.25}, {}
         sk.refresh()
         t = (f - f_start) / float(fps)
-        kw = {k: v for k, v in s.items() if k not in ("kind", "f0", "f1", "ease")}
         phase = (trav / stride_m) * math.pi * 2.0 / 2.0 if s["kind"] in MOVING else 0.0
-        cur = PRESETS[s["kind"]](sk, t, phase=phase, lt=(f - s["f0"]) / float(fps), frame=f, **kw)
-        yaw_cur = sk.head_yaw
+        cur = pose(s, t, phase, (f - s["f0"]) / float(fps), f, f)
+        yaw_cur, extra = sk.head_yaw, (sk.spine_yaw, sk.curl, sk.palm)
         if i > 0 and f - s["f0"] < blend:
             ps = segs[i - 1]
-            pk = {k: v for k, v in ps.items() if k not in ("kind", "f0", "f1", "ease")}
             pphase = 0.0
             if ps["kind"] in MOVING:
                 (x0, y0), (x1, y1) = ps["start_xy"], ps["end_xy"]
                 pphase = (math.hypot(x1 - x0, y1 - y0) / stride_m) * math.pi
             sk.head_yaw = 0.0
-            prev = PRESETS[ps["kind"]](sk, t, phase=pphase, lt=(ps["f1"] - ps["f0"]) / float(fps), frame=ps["f1"], **pk)
+            prev = pose(ps, t, pphase, (ps["f1"] - ps["f0"]) / float(fps), ps["f1"], f)
             w = _smooth((f - s["f0"]) / float(blend))
             yaw_cur = sk.head_yaw * (1.0 - w) + yaw_cur * w
             cur = _blend(prev, cur, w)
         sk.head_yaw = yaw_cur
+        sk.spine_yaw, sk.curl, sk.palm = extra
         dirs, delta = cur
         sk.apply(dirs, delta)
         arm.keyframe_insert(data_path="location", frame=f)

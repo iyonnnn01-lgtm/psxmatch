@@ -3,6 +3,7 @@ import math
 import random
 
 from engine_bpy import toon_kit as toon
+from engine_bpy import toon_world as world
 from src.grill import mat, empty, box, cyl, ball, mesh, noline
 
 
@@ -32,6 +33,13 @@ def tree(name, x, y, h=2.6, r=1.15, seed=0):
              (0.1, -0.25, h + r * 1.05, r * 0.66)]
     for i, (dx, dy, z, rr) in enumerate(blobs):
         ball(f"{name}_leaf{i}", (x + dx, y + dy, z), (rr, rr * 0.8, rr * 0.78), mat(greens[i % 3]), seg=18, rows=12)
+    pts = []                                                  # daun lepas yang bergoyang di sisi depan tajuk
+    for dx, dy, z, rr in blobs:
+        for _ in range(55):
+            a, b = rnd.uniform(-0.35, 1.15), rnd.uniform(math.pi * 1.05, math.pi * 1.95)
+            pts.append((x + dx + rr * math.cos(a) * math.cos(b), y + dy + rr * 0.8 * math.cos(a) * math.sin(b) - 0.02,
+                        z + rr * 0.78 * math.sin(a)))
+    world.scatter(f"{name}_sway", world.leaf_proto(greens[(seed + 1) % 3]), pts, wind=0.5, turn=0.9, seed=seed)
 
 
 def bush(name, x, y, r, seed=0):
@@ -54,17 +62,26 @@ def house(x, y):
         box(f"H_crossb{i}", (x + dx, y - 1.18, 1.45), (0.78, 0.02, 0.05), mat("#ffffff"), line=False)
 
 
-def build(dial_x, warn_x):
+POND = (2.35, 3.75, 1.15, 0.7)     # x, y, jari_x, jari_y: sudut belakang, di luar jalur kerja
+
+
+def build(dial_x, warn_x, frames=3150):
     mesh("LAWN", [(-110, -60, -0.03), (110, -60, -0.03), (110, 110, -0.03), (-110, 110, -0.03)], [(0, 1, 2, 3)],
          mat("#8ccb52", True), smooth=False, line=False)
-    rnd = random.Random(3)
-    spots = [(rnd.uniform(-7, 12), rnd.uniform(-6, 5)) for _ in range(110)]
-    spots += [(warn_x + rnd.uniform(-4, 4), rnd.uniform(-2.5, 4)) for _ in range(30)]
-    spots += [(dial_x + rnd.uniform(-3, 3), rnd.uniform(0.6, 4)) for _ in range(20)]
-    for i, (x, y) in enumerate(spots):
-        if (abs(x) < 1.5 and abs(y) < 1.4) or (4.4 < x < 7.4 and -1.2 < y < 0.9):
-            continue
-        toon.add_tuft(f"TUFT{i}", (x, y, -0.02), height=rnd.uniform(0.09, 0.17), seed=i)
+    # zona aksi dibiarkan bersih; sisanya rumput + petak bunga yang bergoyang (instancing)
+    clear = [(0.0, -0.1, 2.0, 1.5), (2.6, 0.0, 4.6, 0.95), (5.9, -0.2, 2.2, 1.45), (warn_x, -0.1, 1.9, 1.4),
+             (dial_x, -0.1, 1.9, 1.3), (POND[0], POND[1], 1.55, 1.15)]
+    world.foliage("YARD", (-7.3, 12.3, -8.3, 5.4), theme="halaman", grass=950, flowers=220, keep_clear=clear, seed=3,
+                  z=-0.025)
+    world.foliage("WARN", (warn_x - 4.8, warn_x + 4.8, -5.0, 3.2), grass=260, flowers=60, keep_clear=clear, seed=11,
+                  z=-0.025)
+    world.foliage("DIAL", (dial_x - 3.8, dial_x + 3.8, -5.0, 3.0), grass=220, flowers=50, keep_clear=clear, seed=17,
+                  z=-0.025)
+    world.pond("POND", *POND, seed=5, z=-0.012)
+    world.path_stones("PATH", [(-6.6, 4.9), (-4.2, 2.6), (-2.9, 0.4), (-3.3, -2.6), (-5.4, -4.4)], seed=2, z=-0.02)
+    world.butterflies("BFLY", (-3.5, 4.5, 0.4, 3.6), count=5, seed=4, frames=frames)
+    world.hills("HILL_far", 34.0, height=7.0, color="#a9d38a", seed=21, x0=-90.0, x1=100.0)
+    world.hills("HILL_near", 26.0, height=4.0, color="#82bd5f", seed=22, x0=-90.0, x1=100.0)
 
     fence("FBACK", -7.5, 12.5, 5.6)
     fence("FFRONT", -7.5, 12.5, -8.6)

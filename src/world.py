@@ -361,7 +361,7 @@ TORCH_SUP = (Vector((-0.62, -0.34, 0.99)), Vector((-0.45, -0.29, 0.88)))
 HERO_XY = [   # (f0, f1, posisi | fungsi): di antara dua baris pemeran BERJALAN; jeda 1 frame = pindah di balik transisi
     (0, 92, (0.79, -0.55)), (93, 201, (-1.05, -0.45)), (202, 250, lambda f: (cut_x(f) + 0.55, -0.62)),
     (262, 300, (0.95, -0.22)), (316, 392, (0.92, 0.30)), (408, 439, (0.98, -0.22)), (440, 488, (-0.75, 0.65)),
-    (502, 558, (-0.90, 0.36)), (559, 611, (-0.95, 0.05)), (624, 655, (-1.15, -0.30)), (656, 765, (1.05, -0.42)),
+    (502, 546, (-0.90, 0.36)), (559, 611, (-0.95, 0.05)), (624, 655, (-1.15, -0.30)), (656, 752, (1.05, -0.42)),
     (766, 816, (0.95, -0.32)), (830, 848, (0.72, -0.55)), (860, 894, (0.95, -0.55)), (906, 940, (0.76, -0.52)),
     (952, 1007, (0.52, -0.62)), (1008, 1310, (1.65, 0.8)), (1311, 1366, (-0.55, -0.62)), (1384, 1422, (-0.95, -0.55)),
     (1434, 1503, (-1.0, -0.62)), (1515, 1620, (-1.0, -0.55)), (1638, 1722, (-0.92, -0.40)), (1734, 1768, (-0.95, -0.45)),
@@ -462,22 +462,22 @@ HERO_LEAN = [(0, 0.04), (80, 0.14), (94, 0.0), (201, 0.0), (202, 0.26), (249, 0.
 # (f0, f1, tangan, fungsi titik genggam, ramp)
 HERO_HANDS = [
     (26, 84, "R", lambda f: roll_center(f) + ROLL_Q @ ROLL_GRIP, 8),
-    (94, 143, "R", lambda f: steak_hold(f) + Vector((-0.03, 0.0, -0.05)), 7),
-    (202, 251, "L", lambda f: grinder_at(f) + Vector((0.22, -0.05, 0.01)), 4),
-    (202, 251, "R", lambda f: grinder_at(f) + Vector((0.11, -0.04, 0.09)), 4),
-    (320, 392, "R", lambda f: lid_point(f, (0.60, -0.69, 0.0)), 10),
+    (94, 143, "R", lambda f: steak_hold(f) + Vector((-0.03, 0.0, -0.05)), 7, "under"),
+    (202, 251, "L", lambda f: grinder_at(f) + Vector((0.22, -0.05, 0.01)), 9),
+    (202, 251, "R", lambda f: grinder_at(f) + Vector((0.11, -0.04, 0.09)), 9, "top"),
+    (320, 392, "R", lambda f: lid_point(f, (0.60, -0.69, 0.0)), 10, "top"),
     (452, 482, "R", lambda f: Vector((-0.34, R + 0.11, R + 0.02)), 8),
-    (506, 530, "L", lambda f: lid_point(f, (-0.60, -0.69, 0.0)), 9),
-    (556, 611, "L", lambda f: sack_at(f) + Vector((-0.03, 0.17, -0.05)), 6),
-    (556, 611, "R", lambda f: sack_at(f) + Vector((-0.03, -0.17, -0.05)), 6),
+    (506, 530, "L", lambda f: lid_point(f, (-0.60, -0.69, 0.0)), 9, "top"),
+    (556, 611, "L", lambda f: sack_at(f) + Vector((-0.03, 0.17, -0.05)), 10, "side"),
+    (556, 611, "R", lambda f: sack_at(f) + Vector((-0.03, -0.17, -0.05)), 10),
     (660, 698, "R", lambda f: TORCH_LEG[0] + Vector((0.0, 0.0, 0.008 * math.sin(f * 1.7))), 7),
     (828, 850, "R", lambda f: Vector((0.43, -0.29, 1.18)), 8),
-    (851, 876, "R", lambda f: Vector((0.68 + 0.03 * math.sin(f * 1.6), -0.76, 1.02 + 0.09 * math.sin(f * 1.45))), 5),
-    (942, 972, "L", lambda f: lid_point(f, GRIP_HANDLE) + Vector((0.15, 0.0, 0.0)), 12),
-    (1340, 1374, "R", lambda f: lid_point(f, GRIP_HANDLE) + Vector((-0.15, 0.0, 0.0)), 12),
+    (851, 876, "R", lambda f: Vector((0.68 + 0.02 * math.sin(f * 0.85), -0.76, 1.02 + 0.07 * math.sin(f * 0.75))), 9),
+    (942, 972, "L", lambda f: lid_point(f, GRIP_HANDLE) + Vector((0.15, 0.0, 0.0)), 12, "top"),
+    (1340, 1374, "R", lambda f: lid_point(f, GRIP_HANDLE) + Vector((-0.15, 0.0, 0.0)), 12, "top"),
     (1434, 1508, "R", lambda f: drill1_state(f)[0] + drill1_state(f)[1] @ DRILL_GRIP, 12),
     (1736, 1768, "L", lambda f: TORCH_SUP[0] + Vector((0.0, 0.0, 0.008 * math.sin(f * 1.7))), 7),
-    (2216, 2399, "R", lambda f: plate_at(min(f, 2394)) + Vector((-0.19, 0.0, -0.035)), 6),
+    (2216, 2399, "R", lambda f: plate_at(min(f, 2394)) + Vector((-0.19, 0.0, -0.035)), 6, "under"),
     (2636, 2690, "L", lambda f: drill2_state(f)[0] + drill2_state(f)[1] @ DRILL_GRIP, 8),
     (2838, 2872, "R", lambda f: Vector((XS - 0.33, -0.36, 0.71 + 0.035 * math.sin(f * 0.5))), 8),
     (2912, 2944, "R", lambda f: Vector((XS - 0.33, -0.36, 0.71 - 0.035 * math.sin(f * 0.5))), 8),
@@ -486,16 +486,68 @@ HERO_HANDS = [
 
 def hero_hands(f):
     out = {}
-    for f0, f1, side, fn, ramp in HERO_HANDS:
+    for f0, f1, side, fn, ramp, *grip in HERO_HANDS:
         if f0 < f < f1:
             w = smooth((f - f0) / float(ramp)) * smooth((f1 - f) / float(ramp))
             if w > out.get(side, (None, 0.0))[1]:
-                out[side] = (fn(f), w)
+                out[side] = (fn(f), w, grip[0] if grip else "side")
     return out
 
 
 HERO_NODS = (86, 736, 752, 1612, 1894, 2072, 2704, 2956, 3108, 3128)
 HERO_SHAKES = ((174, 199), (1390, 1424), (1694, 1724), (2508, 2546), (3014, 3062))
+
+
+def tired_friend(n, path, face, t0, t1):
+    """Setelah mendorong: membungkuk bertumpu pada lutut sambil ngos-ngosan, lalu bangun, menoleh ke Budi,
+    mengangguk, dan bergeser dari titik berhenti (path[0]) ke tempat istirahat (path[-1]) pada frame t0..t1."""
+    start = path[0]
+    dx, dy = face[0] - start[0], face[1] - start[1]
+    fx_, fy_ = dx / math.hypot(dx, dy), dy / math.hypot(dx, dy)
+    up = 2096 + n * 8
+    knee = {s: Vector((start[0] + fx_ * 0.20 - fy_ * k * 0.13, start[1] + fy_ * 0.20 + fx_ * k * 0.13, 0.56))
+            for s, k in (("L", 1.0), ("R", -1.0))}
+    lens = [math.dist(a, b) for a, b in zip(path, path[1:])]
+
+    def xy(f):
+        u = max(0.0, min(1.0, (f - t0) / float(t1 - t0)))
+        u = (u * u * (3 - 2 * u) * 0.4 + u * 0.6) * sum(lens)
+        for (a, b), ln in zip(zip(path, path[1:]), lens):
+            if u <= ln or (a, b) == (path[-2], path[-1]):
+                w = min(1.0, u / ln)
+                return (a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w)
+            u -= ln
+
+    def speed(f):
+        return math.dist(xy(f - 2), xy(f + 2)) / 4.0
+
+    def facing(f):
+        x, y = xy(f)
+        if speed(f) > 0.012 and sum(lens) > 0.6:                      # jalan jauh: badan menghadap arah jalan
+            a, b = xy(f - 2), xy(f + 2)
+            return (x + (b[0] - a[0]) * 20, y + (b[1] - a[1]) * 20)
+        return face if f < t1 else (x + (5.5 - x) * 0.4, -6.0)
+
+    def hands(f):
+        w = smooth((f - 2056) / 12.0) * smooth((up - f) / 16.0)
+        return {s: (p, w, "top") for s, p in knee.items()} if w > 0.001 else {}
+
+    def look(f):
+        x, y = xy(f)
+        if f < up:
+            return Vector((x + fx_, y + fy_, 0.3))
+        if f < up + 50:
+            hx, hy = hero_xy(f)
+            return Vector((hx, hy, 1.45))
+        if speed(f) > 0.012:
+            return Vector((5.6, 0.0, 0.8))
+        return Vector((x + (5.5 - x) * 0.3, -6.0, 1.55))
+
+    return dict(kind="work", f0=2056, f1=2225, at_xy=xy, face_xy=facing, speed=speed, look=look, hands=hands,
+                crouch=track([(2056, 0.17), (up - 14, 0.17), (up + 4, 0.0)]),
+                lean=track([(2056, 0.40), (up - 14, 0.40), (up + 6, 0.0)]),
+                pant=track([(2056, 1.0), (up, 0.8), (up + 45, 0.0)]),
+                nods=(up + 26, t1 + 12 + n * 7))
 
 
 def animate_cast(cast):
@@ -517,19 +569,19 @@ def animate_cast(cast):
     ])
     worst = {}
     for f, side, err in errors:
-        for f0, f1, sd, _, _ in HERO_HANDS:
+        for f0, f1, sd, *_ in HERO_HANDS:
             if sd == side and f0 < f < f1:
                 worst[(f0, sd)] = max(worst.get((f0, sd), 0.0), err)
     print("[REACH] jarak tangan ke benda (m):", {f"{k[0]}{k[1]}": round(v, 3) for k, v in sorted(worst.items())}, flush=True)
-    # tiga teman: menggeser pemanggang berat, lalu berdiri santai
-    for n, (rig, kind, start, stop, rest) in enumerate(((a, "shove", (-1.0, 0.27), (4.6, 0.27), (4.4, 0.95)),
-                                                        (b, "shove", (-1.55, 0.03), (4.05, 0.03), (4.95, 1.45)),
-                                                        (c, "haul", (0.98, -0.02), (6.58, -0.02), (6.55, 1.05)))):
+    # tiga teman: menggeser pemanggang berat, capek, lalu menepi
+    for n, (rig, kind, start, stop, via, face, t0, t1) in enumerate((
+            (a, "shove", (-1.0, 0.27), (4.6, 0.27), ((5.5, 0.85), (6.25, 0.92)), (6.6, -2.5), 2112, 2176),
+            (b, "shove", (-1.55, 0.03), (4.05, 0.03), ((4.12, -0.30),), (5.4, -1.3), 2122, 2150),
+            (c, "haul", (0.98, -0.02), (6.58, -0.02), ((7.08, 0.42),), (5.7, -1.4), 2128, 2162))):
         animate_sequence(rig, [
             still("brace" if kind == "shove" else "tug", 1900, 1924, start, (start[0] + 6.0, start[1])),
             move(kind, 1925, 2055, start, stop),
-            dict(kind="work", f0=2056, f1=2225, at_xy=rest, face_xy=(5.6, -6.0), look=(5.4, -0.3, 0.5),
-                 nods=(2078 + n * 9, 2150 + n * 7)),
+            tired_friend(n, (stop, *via), face, t0, t1),
         ])
         G.key_vis(rig["parts"], [(0, False), (1913, True), (2218, False)])
 
@@ -1070,9 +1122,9 @@ def camera_path():
     for f in range(1932, 2056, 12):
         x = grill_x(f)
         at(f, (x + 0.1, -5.1, 1.9), (x - 0.15, 0.0, 0.85))
-    at(2066, (5.7, -4.3, 1.6), (5.45, 0.0, 0.72))
-    at(2110, (5.55, -3.5, 1.1), (5.4, 0.0, 0.5))
-    at(2180, (5.6, -3.6, 1.2), (5.45, 0.0, 0.55))
+    at(2066, (5.65, -4.8, 1.7), (5.42, 0.0, 0.74))
+    at(2110, (5.55, -4.5, 1.35), (5.45, 0.0, 0.62))
+    at(2180, (5.65, -4.3, 1.35), (5.52, 0.0, 0.62))
     at(2210, (6.0, -3.9, 1.5), (5.9, 0.0, 0.75))
     # 12 rak
     p12 = ((5.75, -3.45, 1.7), (5.82, 0.0, 0.95))
