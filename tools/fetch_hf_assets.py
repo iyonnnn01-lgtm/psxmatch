@@ -5,6 +5,7 @@ Sumber (semua GLB siap-game, BUKAN CC0 — wajib kredit):
   simready  codepawl/simready-glb     NVIDIA SimReady        CC BY 4.0     2.595 aset, 63 kategori
   poly      codepawl/google-poly-glb  Google Poly (per-penulis) CC BY 3.0  9.971 model
   0ad       codepawl/0ad-art-glb      0 A.D. (Wildfire Games) CC BY-SA 3.0 1.670 GLB  (SHARE-ALIKE!)
+  quaternius codepawl/quaternius-glb  Quaternius             CC0           797 GLB (termasuk karakter ber-rig)
 
 Untuk Blender SELALU dipakai tier `engine/<id>/<id>.glb` (tanpa meshopt, tekstur JPEG/PNG).
 Tier `glb/`, `objects/`, `mobile/`, `lods/`, `*_ktx2` memakai meshopt / KTX2 / WebP dan TIDAK
@@ -85,6 +86,16 @@ SOURCES: Dict[str, dict] = {
         "origin_url": "https://huggingface.co/datasets/codepawl/0ad-art-glb",
         "share_alike": True,
         "sample_queries": ["house", "tree", "tower", "wall", "barracks", "market", "bush", "rock"],
+    },
+    "quaternius": {  # karakter ber-rig + hewan; CC0 (kredit tidak wajib, tetap dicatat)
+        "repo": "codepawl/quaternius-glb",
+        "license": "CC0-1.0",
+        "license_name": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "author": "Quaternius",
+        "origin_url": "https://quaternius.com",
+        "share_alike": False,
+        "sample_queries": ["Smooth_Male", "Smooth_Female", "animal", "tree", "car", "house"],
     },
 }
 
