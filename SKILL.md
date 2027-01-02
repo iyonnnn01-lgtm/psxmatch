@@ -1,6 +1,6 @@
 ---
 name: psxmatch
-description: Make a vertical (1080x1920, 30 fps) animated short in Clean Indie-Hybrid PSX / early-2000s 3D style with Blender Cycles CPU on GitHub Actions - story skits, and explainer / 3D reconstruction / simulation videos ("bagaimana X dibangun", rekonstruksi kejadian, video penjelasan) with step titles, labels, path trails and counters. Strict ZERO-HARDCUT semi one-take camera (every location change needs a trigger - wipe, whip pan, sky tilt, zoom-through, impact/rewind glitch), zero templates, realistic 1:7.8 Microsoft Rocketbox humans (no mini/chibi), original code-written score and SFX at -14 LUFS, and visual QA gates. Use whenever the user asks for a retro 3D / PSX / hybrid animated short, explainer video, YouTube Shorts / TikTok / Reels story, ide cerita, naskah video, video animasi, or attaches a voiceover to be turned into a video.
+description: Make a vertical (1080x1920, 30 fps) animated short in Clean Indie-Hybrid PSX / early-2000s 3D style with Blender Cycles CPU on GitHub Actions - story skits, and explainer / 3D reconstruction / simulation videos ("bagaimana X dibangun", rekonstruksi kejadian, video penjelasan) with step titles, labels, path trails and counters, including a bright kid-friendly 3D look (cutaway soil layers, diagram studio, cloud transitions, smooth low-poly humans). Strict ZERO-HARDCUT semi one-take camera (every location change needs a trigger - wipe, whip pan, sky tilt, zoom-through, impact/rewind glitch), zero templates, realistic 1:7.8 Microsoft Rocketbox humans (no mini/chibi), original code-written score and SFX at -14 LUFS, and visual QA gates. Use whenever the user asks for a retro 3D / PSX / hybrid animated short, explainer video, YouTube Shorts / TikTok / Reels story, ide cerita, naskah video, video animasi, or attaches a voiceover to be turned into a video.
 ---
 
 # psxmatch (v35 — Clean Indie-Hybrid PSX + ZERO-HARDCUT SEMI ONE TAKE + Rocketbox 1:7,8 + GitHub ↔ Claude QA)
@@ -26,6 +26,8 @@ Baca **`docs/explainer.md`** lebih dulu. Susun: hook (pertanyaan) → 3–4 lang
 **Gerak karakter:** lengan turun santai, tangan hanya naik saat memegang/mengerjakan benda (`engine_bpy/choreo.py`, preset `work`); jalankan `pose_check.py` sebelum render (bagian "Gerak karakter" di `docs/explainer.md`). Kaki otomatis menapak (`footplan.py`).
 
 **Dunia kartun:** `engine_bpy/toon_world.py` (tema halaman/taman/desa/pantai, rumput dan daun ber-instancing tertiup angin, kolam dan laut bergerak); bagian "Dunia kartun prosedural" di `docs/explainer.md`.
+
+**Gaya "3D cerah"** (video penjelasan halus dan ramah anak: penampang tanah, studio diagram, transisi awan, label penunjuk, karakter Quaternius CC0): baca **`docs/gaya-3d-cerah.md`**; modul `cerah_look`, `cerah_world`, `cerah_anim`, `cerah_char`, caption gaya `cerah`.
 
 ## Alur Produksi 8 Tahap (GitHub Actions ↔ Claude AI)
 1. **Intake:** Tanyakan titik mulai (ide, naskah, voiceover). Susun cerita ~2,8 kata/detik (55–75 detik) dengan **8–10 visual gag** & transisi berpemicu.

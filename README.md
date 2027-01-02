@@ -58,7 +58,7 @@ Task `support.yml`: `stills`, `castsheet`, `anim_preview`, `timing`, `props_gall
 
 | Folder | Isi |
 |---|---|
-| `engine_bpy/` | mesin Blender: `config`, `lighting_volumetric`, `onetake_cam`, `materials_hybrid`, `asset_restyle`, `world_realism`, `complex_props`, `psx_props`, `psx_overlays`, `human_mpfb`, `rig_lowpoly`, `animation_kit`, `visual_modes`, `render_worker`, `props_gallery`, `compat`, `pose_kit`, `footplan`, `choreo`, `toon_kit`, `toon_world`, `toon_char` |
+| `engine_bpy/` | mesin Blender: `config`, `lighting_volumetric`, `onetake_cam`, `materials_hybrid`, `asset_restyle`, `world_realism`, `complex_props`, `psx_props`, `psx_overlays`, `human_mpfb`, `rig_lowpoly`, `animation_kit`, `visual_modes`, `render_worker`, `props_gallery`, `compat`, `pose_kit`, `footplan`, `choreo`, `toon_kit`, `toon_world`, `toon_char`, `cerah_look`, `cerah_world`, `cerah_anim`, `cerah_char` |
 | `tools/` | `setup.sh`, `local_check.sh`, `gh_support.sh`, `audit_episode.py`, `fetch_hf_assets.py`, `fetch_cc0_library.py`, `fetch_rocketbox.py`, `sheet.py`, `fillcheck.py`, `gallery_sheet.py`, dll. |
 | `ci/` + `.github/workflows/` | template workflow dan salinannya (`ci_guard`, `engine`, `psx_assets`, `render`, `publish`, `support`) |
 | `docs/` | panduan (di bawah) |
@@ -68,6 +68,7 @@ Task `support.yml`: `stills`, `castsheet`, `anim_preview`, `timing`, `props_gall
 
 - `CLAUDE.md` — aturan keras v35 (wajib dibaca)
 - `SKILL.md` — alur kerja skill
+- `docs/gaya-3d-cerah.md` — gaya "3D cerah": bedah video referensi, karakter Quaternius, penampang, transisi awan, caption berwarna
 - `docs/explainer.md` — video penjelasan / rekonstruksi (judul langkah, label, lintasan, angka), termasuk gaya "paham tanpa suara" (`engine_bpy/fx_kit.py`) dan gaya kartun bergaris hitam (`engine_bpy/toon_kit.py`, `toon_char.py`; caption 1 baris maks. 3 kata)
 - `docs/customization.md` — semua pengaturan di satu tempat (assets.json, mood, sampel, variabel lingkungan, CI)
 - `docs/asset-sources.md` — sumber aset luar, lisensi, tier file, katalog 74 link Retro3D
