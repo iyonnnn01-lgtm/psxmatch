@@ -228,6 +228,7 @@ def setup(scene, sky: str = "siang", *, haze_near: float = 22.0, haze_far: float
     cy.glossy_bounces = 2
     cy.transmission_bounces = 4
     cy.transparent_max_bounces = 16
+    scene.render.use_persistent_data = True      # animasi: BVH dipakai ulang antar frame
     cy.sample_clamp_indirect = 4.0
     _world(spec)
     light = bpy.data.lights.new("matahari", "SUN")

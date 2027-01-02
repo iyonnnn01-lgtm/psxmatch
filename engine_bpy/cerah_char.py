@@ -48,6 +48,33 @@ def weld(mesh, dist: float = 0.0004):
     mesh.update()
 
 
+GIRTH = {"thigh": 1.22, "shin": 1.20, "upper_arm": 1.12, "forearm": 1.10}
+
+
+def thicken(arm, meshes, girth: dict = GIRTH):
+    """Lengan dan kaki asli model ini ramping sekali: jauhkan titik dari sumbu tulangnya sesuai bobot."""
+    axis = {}
+    for name, k in girth.items():
+        for side in ("L", "R"):
+            b = arm.data.bones.get(f"{name}_{side}")
+            if b is not None:
+                axis[b.name] = (b.head_local.copy(), b.tail_local - b.head_local, k)
+    for o in meshes:
+        names = {g.index: g.name for g in o.vertex_groups}
+        for v in o.data.vertices:
+            total = sum(g.weight for g in v.groups) or 1.0
+            move = Vector((0.0, 0.0, 0.0))
+            for g in v.groups:
+                seg = axis.get(names.get(g.group))
+                if seg is None:
+                    continue
+                head, d, k = seg
+                u = max(0.0, min(1.0, (v.co - head).dot(d) / max(1e-9, d.length_squared)))
+                move += (v.co - (head + d * u)) * ((k - 1.0) * g.weight / total)
+            v.co += move
+        o.data.update()
+
+
 def adapt(arm, meshes, height: float = 1.72, ankle: float = ANKLE):
     """Skala ke meter, sambungkan kaki ke betis, ganti nama tulang & grup bobot. Armature berdiri di z=0."""
     scene = bpy.context.scene
@@ -107,6 +134,7 @@ def adapt(arm, meshes, height: float = 1.72, ankle: float = ANKLE):
     arm.rotation_mode = "XYZ"
     arm["psx_feet_offset"] = 0.0
     arm["psx_home_z"] = 0.0
+    thicken(arm, meshes)
     return arm
 
 
@@ -115,11 +143,11 @@ def _hat(arm, meshes, kind: str, color: str, height: float):
     # pusat topi = tengah puncak kepala (bukan pangkal tulang kepala, yang ada di leher)
     puncak = [v.co for o in meshes for v in o.data.vertices if v.co.z > height * 0.95]
     c = Vector(((min(v.x for v in puncak) + max(v.x for v in puncak)) / 2,
-                (min(v.y for v in puncak) + max(v.y for v in puncak)) / 2, height * 0.943))
+                (min(v.y for v in puncak) + max(v.y for v in puncak)) / 2, height * 0.958))
     m = look.mat(f"topi_{color}", color, rough=0.45, vary=0.05)
     seg = 24
     if kind == "caping":
-        profile = [(0.170, -0.012), (0.108, 0.046), (0.004, 0.118)]
+        profile = [(0.170, -0.020), (0.122, 0.030), (0.070, 0.074), (0.004, 0.104)]
     elif kind == "helm":
         profile = [(0.093, -0.012), (0.094, 0.0), (0.074, 0.005), (0.068, 0.045), (0.042, 0.070), (0.002, 0.078)]
     else:
