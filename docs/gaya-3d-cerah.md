@@ -73,6 +73,15 @@ Bila butuh wajah foto, pakai Rocketbox seperti gaya biasa.
 - Benda penting tidak berada di belakang caption (sekitar 68–78% tinggi layar).
 - Angka diverifikasi dan diberi `±`; yang diperdebatkan ditulis "diduga"; tanpa adegan kekerasan.
 
+## Menambal sebagian video
+
+Kalau hanya beberapa detik yang salah, isi input `total` workflow `render` dengan rentang frame
+(`527-553,647-673`). Hasilnya video berisi rentang itu saja; sambungkan ke video penuh dengan ffmpeg:
+
+```bash
+python3 tools/patch_video.py penuh.mp4 tambalan.mp4 527-553,647-673 hasil.mp4
+```
+
 ## 4. Periksa sebelum render penuh
 
 - `python pose_check.py --project .` bersih (CUT, HIGH, JERK, SLIDE, FREEZE).

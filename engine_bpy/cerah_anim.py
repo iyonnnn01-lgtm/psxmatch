@@ -381,7 +381,8 @@ def cloud_wipe(cam, f_mid: int, *, path=None, half=11, hold=2, color="#f4f9ff", 
     dist = 0.35
     for f in range(f_mid - half - hold, f_mid + half + hold + 1):
         u = 1.0 - max(0.0, abs(f - f_mid) - hold) / half
-        amount.outputs[0].default_value = _smooth(u) * 1.05
+        # awan hanya terlihat berubah pada jumlah 0,2..0,56: petakan lurus ke rentang itu supaya masuk bertahap
+        amount.outputs[0].default_value = 0.0 if u <= 0.0 else 0.20 + 0.42 * min(1.0, u)
         amount.outputs[0].keyframe_insert("default_value", frame=f)
         lens = path.lens[min(f, len(path.lens) - 1)] if path is not None and path.lens else cam.data.lens
         h = dist * 36.0 / max(1.0, lens) * 0.8
