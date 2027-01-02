@@ -405,6 +405,9 @@ class Hud:
         """Kotak judul + nilai, garis ke titik dunia `anchor`. dx, dy = geser kotak dalam piksel 1080x1920.
         `value` boleh daftar [(frame, teks), ...] untuk angka yang berubah."""
         for f in range(f0, min(f1, self.total)):
+            # saat awan transisi menutup layar (di sekitar lompatan kamera) label tidak digambar
+            if any(abs(f - j) <= 11 for j in getattr(self.cam, "jumps", ())):
+                continue
             p = self.cam.project(f, anchor)
             if p is None:
                 continue
