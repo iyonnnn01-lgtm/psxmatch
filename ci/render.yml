@@ -7,7 +7,7 @@ on:
       title:   { description: "Output file title", default: "short" }
       chunk:   { description: "Target frames per chunk (auto-capped at 20 parallel jobs)", default: "90" }
       samples: { description: "Cycles CPU samples (16=fast, 20=standard, 28=high)", default: "24" }
-      total:   { description: "Frames to render (empty = whole story)", default: "" }
+      total:   { description: "Frames to render (empty = whole story; ranges like 527-553,647-673 to patch)", default: "" }
 
 permissions:
   contents: read

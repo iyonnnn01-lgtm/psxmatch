@@ -16,7 +16,7 @@ name: support
 on:
   workflow_dispatch:
     inputs:
-      task:        { description: "stills | castsheet | anim_preview | timing | props_gallery", required: true }
+      task:        { description: "stills | castsheet | anim_preview | timing | props_gallery | char_probe", required: true }
       frames:      { description: "stills/anim_preview: frames or range, e.g. 30,200,500 or 0-180 (stills: one runner per frame, max 20)", default: "30,200,500,900" }
       samples:     { description: "Cycles CPU samples: 8 anim_preview | 24 fast bug check (default) | 64 final look", default: "24" }
       allow_unwritten: { description: "kit self-test only (true/false)", default: "false" }
@@ -300,6 +300,68 @@ jobs:
           zip -qr "${PREFIX}.zip" gallery credits.txt ATTRIBUTION.json
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
           gh release upload "$TAG" "${PREFIX}_sheet.jpg" "${PREFIX}_fill.txt" "${PREFIX}_audit.txt" "${PREFIX}.zip" --clobber
+
+  # ---------------------------------------------------------------- char_probe: karakter HuggingFace -> tulang, material, gambar
+  char_probe:
+    if: inputs.task == 'char_probe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore Blender LTS Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/psxmatch-blender
+            ~/.config/blender
+          key: blender-gallery-linux-x64-${{ env.BLENDER_SERIES }}-v35
+      - name: Install Blender & tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends python3-pil zip
+          bash ci/install_blender.sh
+      - name: Download characters (engine/ tier)
+        env:
+          ASSETS: ${{ inputs.assets }}
+        run: |
+          set -e
+          mkdir -p props/chars
+          IFS=',' read -ra ITEMS <<< "$ASSETS"
+          for it in "${ITEMS[@]}"; do
+            IFS=':' read -r src id <<< "$it"
+            python3 tools/fetch_hf_assets.py get "$src" "$id" --as "$id" --style photo --out props/chars
+          done
+          ls -la props/chars
+      - name: Probe & render
+        env:
+          SAMPLES: ${{ inputs.samples }}
+        run: |
+          set -e
+          blender --background --python tools/char_probe.py -- --dir props/chars --out probe --samples "$SAMPLES" 2>&1 | grep -E "PROBE|Error|Traceback|File " || true
+          test -s probe/report.json
+          python3 - <<'PYC'
+          import glob, os
+          from PIL import Image, ImageDraw
+          files = sorted(glob.glob("probe/*.png"))
+          rows = {}
+          for f in files:
+              rows.setdefault(os.path.basename(f).rsplit("_", 1)[0], []).append(f)
+          w, h = 360, 640
+          cols = max(len(v) for v in rows.values())
+          sheet = Image.new("RGB", (w * cols, h * len(rows)), "white")
+          d = ImageDraw.Draw(sheet)
+          for r, (cid, fs) in enumerate(rows.items()):
+              for c, f in enumerate(fs):
+                  sheet.paste(Image.open(f).convert("RGB"), (c * w, r * h))
+                  d.text((c * w + 6, r * h + 6), os.path.basename(f)[:-4], fill="black")
+          sheet.save("sheet.jpg", quality=88)
+          PYC
+      - name: Publish report & sheet (tanpa file model)
+        run: |
+          set -e
+          cp sheet.jpg "char_probe_${RUN}_sheet.jpg"
+          cp probe/report.json "char_probe_${RUN}_report.json"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "Small QA outputs for Claude (safe to delete)" --prerelease --latest=false
+          gh release upload "$TAG" "char_probe_${RUN}_sheet.jpg" "char_probe_${RUN}_report.json" --clobber
 
   timing:
     if: inputs.task == 'timing'
