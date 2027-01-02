@@ -12,9 +12,13 @@ Styles:
   classic:       Original Archivo Black white fill + black outline + soft drop shadow.
   toon:          Video penjelasan gaya kartun: Poppins Bold putih bergaris tipis, SATU baris, maks. 3 kata.
                  words.json berbentuk {"style": "toon", "phrases": [{"s": detik, "e": detik, "t": "teks"}]}.
+  cerah:         Video penjelasan gaya "3D cerah": Poppins Bold putih bergaris gelap tebal, SATU baris, maks. 3 kata,
+                 ganti seketika. Kata kunci berwarna: *kuning* = kunci, ~biru~ = air/udara, !merah! = bahaya.
+                 words.json {"style": "cerah", "y": 0.724, "phrases": [{"s":, "e":, "t":, "y": opsional}]}.
+                 Bila ada work/hud.json (engine_bpy.cerah_anim.Hud), label bergaris penunjuk ikut digambar.
 """
 import json, os, re, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = next((p for p in (os.path.join(HERE, "fonts", "ArchivoBlack-Regular.ttf"),) if os.path.exists(p)), None)
@@ -215,6 +219,100 @@ def draw_caption_toon(im, text, age=99):
     return Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
 
 
+CERAH_FONT_PX = 80
+CERAH_Y = 0.724
+CERAH_COLORS = {"*": (255, 214, 51), "~": (74, 222, 255), "!": (255, 91, 91)}
+CERAH_INK = (16, 20, 32, 255)
+CERAH_MARKUP = re.compile(r"(\*[^*\s][^*]*\*|~[^~\s][^~]*~|![^!\s][^!]*!)")
+
+
+def cerah_segments(text):
+    """"Dari *hujan*!" -> [("Dari ", putih), ("hujan", kuning), ("!", putih)]."""
+    out = []
+    for part in CERAH_MARKUP.split(text):
+        if not part:
+            continue
+        if CERAH_MARKUP.fullmatch(part):
+            out.append((part[1:-1], CERAH_COLORS[part[0]]))
+        else:
+            out.append((part, (255, 255, 255)))
+    return out
+
+
+def cerah_timeline(phrases, fps=30):
+    plain = [dict(p, t="".join(t for t, _ in cerah_segments(str(p["t"]).strip()))) for p in phrases]
+    toon_timeline(plain, fps)  # aturan yang sama: 1 baris, maks. 3 kata, tidak bertumpuk
+    return [(int(round(float(p["s"]) * fps)), int(round(float(p["e"]) * fps)), (str(p["t"]).strip(), p.get("y")))
+            for p in phrases]
+
+
+def draw_caption_cerah(im, text, y_frac=CERAH_Y):
+    k = im.height / 1920.0
+    segs = cerah_segments(text)
+    plain = "".join(t for t, _ in segs)
+    size = max(8, int(round(CERAH_FONT_PX * k)))
+    font = ImageFont.truetype(TOON_FONT, size)
+    while font.getlength(plain) > im.width * MAX_W and size > 8:
+        size -= 2; font = ImageFont.truetype(TOON_FONT, size)
+    ow = max(1, int(round(8 * k)))
+    y = y_frac * im.height
+    places, x = [], (im.width - font.getlength(plain)) / 2.0
+    for t, col in segs:
+        places.append((x, t, col)); x += font.getlength(t)
+    shadow = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(shadow)
+    for x, t, _ in places:
+        d.text((x, y + ow), t, font=font, anchor="lm", fill=(0, 0, 0, 150), stroke_width=ow, stroke_fill=(0, 0, 0, 150))
+    layer = shadow.filter(ImageFilter.GaussianBlur(max(1.0, 5 * k)))
+    d = ImageDraw.Draw(layer)
+    for x, t, _ in places:
+        d.text((x, y), t, font=font, anchor="lm", fill=CERAH_INK, stroke_width=ow, stroke_fill=CERAH_INK)
+    for x, t, col in places:
+        d.text((x, y), t, font=font, anchor="lm", fill=col + (255,))
+    return Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
+
+
+def _hex_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def draw_hud(im, items):
+    """Label penunjuk dari work/hud.json: titik di benda, garis tumbuh, kotak muncul sedikit membesar."""
+    k = im.height / 1920.0
+    layer = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    for it in items:
+        if it.get("k") != "label":
+            continue
+        age, col = int(it.get("age", 99)), _hex_rgb(it.get("color", "#ffd21f"))
+        ax, ay = it["a"][0] * k, it["a"][1] * k
+        pop = {4: 0.72, 5: 0.90, 6: 1.08, 7: 1.04}.get(age, 1.0)
+        f_title = ImageFont.truetype(TOON_FONT, max(6, int(round(30 * k * pop))))
+        f_value = ImageFont.truetype(TOON_FONT, max(8, int(round(54 * k * pop))))
+        title, value = str(it.get("title", "")), str(it.get("value", ""))
+        w = max(f_title.getlength(title), f_value.getlength(value)) + 44 * k * pop
+        h = (112 if value else 62) * k * pop
+        m = 28 * k
+        cx = min(max(ax + it["d"][0] * k, m + w / 2), im.width - m - w / 2)
+        cy = min(max(ay + it["d"][1] * k, m + h / 2), im.height - m - h / 2)
+        grow = min(1.0, (age + 1) / 6.0)
+        ex, ey = ax + (cx - ax) * grow, ay + (cy - ay) * grow
+        d.line((ax, ay, ex, ey), fill=CERAH_INK, width=max(2, int(round(10 * k))))
+        d.line((ax, ay, ex, ey), fill=(255, 255, 255, 255), width=max(1, int(round(4 * k))))
+        r = 13 * k * min(1.0, (age + 2) / 5.0)
+        d.ellipse((ax - r, ay - r, ax + r, ay + r), fill=col + (255,), outline=(255, 255, 255, 255),
+                  width=max(1, int(round(4 * k))))
+        if age < 4:
+            continue
+        d.rounded_rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), radius=18 * k, fill=(18, 24, 40, 232),
+                            outline=col + (255,), width=max(1, int(round(4 * k))))
+        if value:
+            d.text((cx, cy - h / 2 + 30 * k * pop), title, font=f_title, anchor="mm", fill=(225, 233, 245, 255))
+            d.text((cx, cy + 17 * k * pop), value, font=f_value, anchor="mm", fill=col + (255,))
+        else:
+            d.text((cx, cy), title, font=f_title, anchor="mm", fill=col + (255,))
+    return Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
+
+
 def draw_caption(im, text, scale=SCALE, style="psx"):
     resolved = resolve_caption_style(style)
     return draw_caption_classic(im, text, scale) if resolved == "classic" and FONT else draw_caption_psx(im, text, scale, resolved)
@@ -224,17 +322,31 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     opt = lambda n, d=None: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else d
     words = json.load(open(a[0], encoding="utf-8")); src = a[1]; out = opt("--out", "frames_cap")
-    toon = isinstance(words, dict) and words.get("style") == "toon"
-    scale = float(opt("--scale", SCALE)); style = "toon" if toon else resolve_caption_style(opt("--style", "auto"))
+    kind = words.get("style") if isinstance(words, dict) else None
+    toon, cerah = kind == "toon", kind == "cerah"
+    scale = float(opt("--scale", SCALE))
+    style = kind if (toon or cerah) else resolve_caption_style(opt("--style", "auto"))
     os.makedirs(out, exist_ok=True)
     files = sorted(f for f in os.listdir(src) if re.match(r"f\d{4}\.jpg$", f))
     rng = opt("--frames")
     if rng: lo, hi = map(int, rng.split("-")); files = [f for f in files if lo <= int(f[1:5]) <= hi]
-    tl = toon_timeline(words["phrases"]) if toon else timeline(groups(words))
+    hud = {}
+    hud_file = os.path.join(os.path.dirname(os.path.abspath(a[0])), "hud.json")
+    if cerah and os.path.exists(hud_file):
+        hud = json.load(open(hud_file, encoding="utf-8")).get("frames", {})
+    if cerah:
+        tl = cerah_timeline(words["phrases"])
+    else:
+        tl = toon_timeline(words["phrases"]) if toon else timeline(groups(words))
     for f in files:
         n = int(f[1:5]); im = Image.open(os.path.join(src, f)).convert("RGB")
         hit = next(((s, c) for s, e, c in tl if s <= n < e), None)
-        if hit: im = draw_caption_toon(im, hit[1], n - hit[0]) if toon else draw_caption(im, hit[1], scale, style)
+        if hud.get(str(n)): im = draw_hud(im, hud[str(n)])
+        if hit and cerah:
+            text, y = hit[1]
+            im = draw_caption_cerah(im, text, float(y if y is not None else words.get("y", CERAH_Y)))
+        elif hit:
+            im = draw_caption_toon(im, hit[1], n - hit[0]) if toon else draw_caption(im, hit[1], scale, style)
         im.save(os.path.join(out, f), quality=95, subsampling=0)
     print(f"{len(files)} frames -> {out}  ({len(tl)} captions, style {style}, scale {scale})")
 

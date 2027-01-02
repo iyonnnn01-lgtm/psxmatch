@@ -70,6 +70,8 @@ cp "$KIT"/props/*.glb "$P/props/" 2>/dev/null || true
 mkdir -p "$P/tools" "$P/props/characters"
 cp "$KIT"/tools/audit_episode.py "$KIT"/tools/dna_pick.py "$KIT"/tools/psx_assets.py "$KIT"/tools/fetch_cc0_library.py "$KIT"/tools/captions.py "$P/"
 cp "$KIT"/tools/fetch_cc0_library.py "$P/tools/fetch_cc0_library.py"
+# sync-manifest memanggil fetch_hf_assets untuk item {"source": ...} (mis. karakter Quaternius)
+cp "$KIT"/tools/fetch_hf_assets.py "$P/tools/fetch_hf_assets.py"
 cp "$KIT"/tools/fetch_rocketbox.py "$P/tools/fetch_rocketbox.py"
 cp "$KIT"/tools/fetch_rocketbox.py "$P/fetch_rocketbox.py"
 mkdir -p "$P/props/animations"
