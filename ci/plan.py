@@ -13,14 +13,26 @@ def main():
     chunk = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1] else 90
     total_override = sys.argv[2] if len(sys.argv) > 2 else ""
 
-    if total_override.strip():
-        total = int(total_override.strip())
+    # "total" boleh berupa rentang untuk menambal sebagian video: "527-553,647-673"
+    ranges = []
+    if "-" in total_override:
+        for part in total_override.split(","):
+            m = re.fullmatch(r"\s*(\d+)\s*-\s*(\d+)\s*", part)
+            if not m or int(m.group(2)) < int(m.group(1)):
+                raise SystemExit(f"Rentang frame tidak valid: {part!r} (contoh: 527-553,647-673)")
+            ranges.append((int(m.group(1)), int(m.group(2))))
+        total = sum(b - a + 1 for a, b in ranges)
     else:
-        st = Path("src/story.py").read_text(encoding="utf-8")
-        m = re.search(r"TOTAL\s*=\s*(\d+)", st)
-        if not m:
-            raise SystemExit("TOTAL not found in src/story.py")
-        total = int(m.group(1))
+        if total_override.strip():
+            total = int(total_override.strip())
+        else:
+            st = Path("src/story.py").read_text(encoding="utf-8")
+            m = re.search(r"TOTAL\s*=\s*(\d+)", st)
+            if not m:
+                raise SystemExit("TOTAL not found in src/story.py")
+            total = int(m.group(1))
+        if total > 0:
+            ranges = [(0, total - 1)]
 
     if total <= 0:
         raise SystemExit(f"Invalid TOTAL={total}")
@@ -29,10 +41,10 @@ def main():
     chunk = max(chunk, math.ceil(total / 20.0))
     include = []
     idx = 0
-    for a in range(0, total, chunk):
-        b = min(total - 1, a + chunk - 1)
-        include.append({"i": idx, "a": a, "b": b})
-        idx += 1
+    for first, last in ranges:
+        for a in range(first, last + 1, chunk):
+            include.append({"i": idx, "a": a, "b": min(last, a + chunk - 1)})
+            idx += 1
 
     matrix_json = json.dumps({"include": include})
     gh_out = os.environ.get("GITHUB_OUTPUT")
