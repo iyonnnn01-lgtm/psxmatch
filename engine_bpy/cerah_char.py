@@ -5,13 +5,15 @@ Pakai:        rig = build_character(props / "animatedmen__Smooth_Male_Casual.glb
               animate_sequence(rig, [...])      # pose_kit / choreo, sama seperti toon_char
 
 Rig aslinya memasang tulang kaki di akar (untuk IK). Di sini kaki disambungkan ke betis, tulang diberi nama
-yang dikenal pose_kit, tinggi diatur dalam meter, warna diganti, dan mesh dihaluskan.
+yang dikenal pose_kit, tinggi diatur dalam meter, warna diganti, titik mesh disatukan, dan bayangan dihaluskan.
+Subdivisi (smooth_levels) dimatikan: lengan dan kaki model ini sudah ramping dan akan mengerut.
 """
 
 import math
 from pathlib import Path
 
 try:
+    import bmesh
     import bpy
     from mathutils import Matrix, Vector
 except ImportError:  # pragma: no cover
@@ -30,6 +32,20 @@ ANKLE = 0.060          # tinggi pergelangan kaki sebagai bagian tinggi badan
 
 PALETTE = {"Skin": "#d99a6c", "Eyes": "#1d1a1a", "Hair": "#3a2418", "Hair2": "#5a3a22", "HairBase": "#33201a",
            "Shirt": "#2f8fd6", "Shirt2": "#f2f2f2", "Pants": "#31445f", "Socks": "#e9e6df", "Shoes": "#5a3a26"}
+
+
+def weld(mesh, dist: float = 0.0004):
+    """GLB berbidang datar menyimpan tiap sisi dengan titiknya sendiri. Satukan dulu, kalau tidak, bayangan halus
+    atau subdivisi membuat badan tampak berlubang seperti jaring."""
+    attr = mesh.attributes.get("custom_normal")
+    if attr is not None:
+        mesh.attributes.remove(attr)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
 
 
 def adapt(arm, meshes, height: float = 1.72, ankle: float = ANKLE):
@@ -55,6 +71,7 @@ def adapt(arm, meshes, height: float = 1.72, ankle: float = ANKLE):
     for o in meshes:
         o.parent = arm
         o.matrix_parent_inverse = Matrix.Identity(4)
+        weld(o.data)
 
     for o in scene.collection.all_objects:
         o.select_set(False)
@@ -93,15 +110,16 @@ def adapt(arm, meshes, height: float = 1.72, ankle: float = ANKLE):
     return arm
 
 
-def _hat(arm, kind: str, color: str, height: float):
+def _hat(arm, meshes, kind: str, color: str, height: float):
     """Topi dipasang di tulang kepala: "helm" (proyek), "caping", "topi"."""
-    head = arm.data.bones["head"]
-    top = height
-    c = Vector((head.head_local.x, head.head_local.y - height * 0.004, top - height * 0.048))
+    # pusat topi = tengah puncak kepala (bukan pangkal tulang kepala, yang ada di leher)
+    puncak = [v.co for o in meshes for v in o.data.vertices if v.co.z > height * 0.95]
+    c = Vector(((min(v.x for v in puncak) + max(v.x for v in puncak)) / 2,
+                (min(v.y for v in puncak) + max(v.y for v in puncak)) / 2, height * 0.943))
     m = look.mat(f"topi_{color}", color, rough=0.45, vary=0.05)
     seg = 24
     if kind == "caping":
-        profile = [(0.125, -0.005), (0.07, 0.04), (0.005, 0.085)]
+        profile = [(0.170, -0.012), (0.108, 0.046), (0.004, 0.118)]
     elif kind == "helm":
         profile = [(0.093, -0.012), (0.094, 0.0), (0.074, 0.005), (0.068, 0.045), (0.042, 0.070), (0.002, 0.078)]
     else:
@@ -133,7 +151,7 @@ def _to_bone(o, arm, bone: str):
     o.matrix_basis = mw
 
 
-def style(meshes, colors: dict, tag: str, smooth_levels: int = 1):
+def style(meshes, colors: dict, tag: str, smooth_levels: int = 0):
     pal = {**PALETTE, **colors}
     for o in meshes:
         for slot in o.material_slots:
@@ -146,13 +164,14 @@ def style(meshes, colors: dict, tag: str, smooth_levels: int = 1):
                                          vary=0.04 if part in ("Skin", "Eyes") else 0.10, vary_scale=11.0,
                                          bump=0.25 if part in ("Shirt", "Shirt2", "Pants") else 0.0, bump_scale=140.0)
         o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+        o.data.set_sharp_from_angle(angle=math.radians(62))
         if smooth_levels:
             sub = o.modifiers.new("halus", "SUBSURF")
             sub.levels = sub.render_levels = smooth_levels
 
 
 def build_character(glb, cid: str, *, height: float = 1.72, hat: str = "", hat_color: str = "#ffc31f",
-                    smooth_levels: int = 1, **colors):
+                    smooth_levels: int = 0, **colors):
     """Impor GLB Quaternius dan kembalikan rig {"armature", "parts", "id"} siap untuk pose_kit.
     Warna: skin=, hair=, shirt=, pants=, shoes=, socks= (hex)."""
     glb = Path(glb)
@@ -180,5 +199,5 @@ def build_character(glb, cid: str, *, height: float = 1.72, hat: str = "", hat_c
     style(meshes, cols, cid, smooth_levels)
     parts = list(meshes)
     if hat:
-        parts.append(_hat(arm, hat, hat_color, height))
+        parts.append(_hat(arm, meshes, hat, hat_color, height))
     return {"armature": arm, "parts": parts, "id": cid}
