@@ -1,0 +1,274 @@
+[
+ {
+  "t": 0.267,
+  "sfx": "thunk",
+  "level": -10,
+  "params": {
+   "mat": "stone"
+  }
+ },
+ {
+  "t": 0.467,
+  "sfx": "thunk",
+  "level": -10,
+  "params": {
+   "mat": "stone"
+  }
+ },
+ {
+  "t": 0.667,
+  "sfx": "thunk",
+  "level": -10,
+  "params": {
+   "mat": "stone"
+  }
+ },
+ {
+  "t": 0.867,
+  "sfx": "thunk",
+  "level": -10,
+  "params": {
+   "mat": "stone"
+  }
+ },
+ {
+  "t": 1.667,
+  "sfx": "thunk",
+  "level": -12,
+  "params": {
+   "mat": "wood"
+  }
+ },
+ {
+  "t": 1.867,
+  "sfx": "thunk",
+  "level": -12,
+  "params": {
+   "mat": "wood"
+  }
+ },
+ {
+  "t": 2.067,
+  "sfx": "thunk",
+  "level": -12,
+  "params": {
+   "mat": "wood"
+  }
+ },
+ {
+  "t": 2.067,
+  "sfx": "pop",
+  "level": -10
+ },
+ {
+  "t": 2.4,
+  "sfx": "whoosh",
+  "level": -12
+ },
+ {
+  "t": 3.4,
+  "sfx": "rain",
+  "level": -22,
+  "kind": "bed",
+  "dur": 7.8
+ },
+ {
+  "t": 3.833,
+  "sfx": "drip",
+  "level": -14
+ },
+ {
+  "t": 4.5,
+  "sfx": "drip",
+  "level": -14
+ },
+ {
+  "t": 5.333,
+  "sfx": "drip",
+  "level": -14
+ },
+ {
+  "t": 6.167,
+  "sfx": "drip",
+  "level": -14
+ },
+ {
+  "t": 6.933,
+  "sfx": "whoosh",
+  "level": -8,
+  "params": {
+   "dir": "down"
+  }
+ },
+ {
+  "t": 7.0,
+  "sfx": "rumble",
+  "level": -14
+ },
+ {
+  "t": 8.4,
+  "sfx": "pop",
+  "level": -9
+ },
+ {
+  "t": 9.133,
+  "sfx": "pop",
+  "level": -9
+ },
+ {
+  "t": 9.933,
+  "sfx": "pop",
+  "level": -9
+ },
+ {
+  "t": 10.0,
+  "sfx": "water_pour",
+  "level": -12
+ },
+ {
+  "t": 11.733,
+  "sfx": "chime",
+  "level": -12
+ },
+ {
+  "t": 12.2,
+  "sfx": "thunk",
+  "level": -10,
+  "params": {
+   "mat": "earth"
+  }
+ },
+ {
+  "t": 14.333,
+  "sfx": "debris",
+  "level": -15,
+  "dur": 0.5
+ },
+ {
+  "t": 14.567,
+  "sfx": "debris",
+  "level": -15,
+  "dur": 0.5
+ },
+ {
+  "t": 14.8,
+  "sfx": "debris",
+  "level": -15,
+  "dur": 0.5
+ },
+ {
+  "t": 15.033,
+  "sfx": "debris",
+  "level": -15,
+  "dur": 0.5
+ },
+ {
+  "t": 15.2,
+  "sfx": "splash",
+  "level": -10
+ },
+ {
+  "t": 15.4,
+  "sfx": "creak",
+  "level": -14
+ },
+ {
+  "t": 16.267,
+  "sfx": "splash",
+  "level": -9
+ },
+ {
+  "t": 16.533,
+  "sfx": "creak",
+  "level": -14
+ },
+ {
+  "t": 17.267,
+  "sfx": "creak",
+  "level": -14
+ },
+ {
+  "t": 18.0,
+  "sfx": "whoosh",
+  "level": -8
+ },
+ {
+  "t": 18.233,
+  "sfx": "pop",
+  "level": -10
+ },
+ {
+  "t": 18.533,
+  "sfx": "pop",
+  "level": -10
+ },
+ {
+  "t": 18.833,
+  "sfx": "pop",
+  "level": -10
+ },
+ {
+  "t": 19.0,
+  "sfx": "stream",
+  "level": -26,
+  "kind": "bed",
+  "dur": 3.0
+ },
+ {
+  "t": 20.133,
+  "sfx": "boing",
+  "level": -12
+ },
+ {
+  "t": 20.533,
+  "sfx": "boing",
+  "level": -12
+ },
+ {
+  "t": 20.933,
+  "sfx": "boing",
+  "level": -12
+ },
+ {
+  "t": 22.0,
+  "sfx": "whoosh",
+  "level": -8
+ },
+ {
+  "t": 22.4,
+  "sfx": "clang",
+  "level": -12
+ },
+ {
+  "t": 22.5,
+  "sfx": "fire",
+  "level": -22,
+  "kind": "bed",
+  "dur": 2.4
+ },
+ {
+  "t": 23.0,
+  "sfx": "bubbles",
+  "level": -12
+ },
+ {
+  "t": 23.733,
+  "sfx": "bubbles",
+  "level": -14
+ },
+ {
+  "t": 23.867,
+  "sfx": "pop",
+  "level": -8
+ },
+ {
+  "t": 24.0,
+  "sfx": "clink",
+  "level": -12
+ },
+ {
+  "t": 24.4,
+  "sfx": "sparkle",
+  "level": -10
+ }
+]

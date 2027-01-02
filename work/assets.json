@@ -1,0 +1,9 @@
+{
+  "slug": "air-sumur",
+  "rocketbox_characters": [],
+  "rocketbox_animations": [],
+  "characters": [],
+  "props": [
+    {"source": "quaternius", "id": "animatedmen__Smooth_Male_Casual", "as": "animatedmen__Smooth_Male_Casual", "style": "photo"}
+  ]
+}
